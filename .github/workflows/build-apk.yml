@@ -688,8 +688,10 @@ jobs:
                   checklistBar.setProgress(DailyData.completed(this));''')
           s=s.replace('private static final int BG=Color.rgb(3,3,3), PANEL=Color.rgb(17,17,17), PANEL2=Color.rgb(29,29,29);',
                       'private static final int BG=Color.rgb(5,7,12), PANEL=Color.argb(218,20,24,34), PANEL2=Color.argb(230,31,37,51);')
-          s=s.replace('private static final int RED=Color.rgb(255,56,56), GREEN=Color.rgb(53,212,119), BLUE=Color.rgb(57,139,255);',
+          s=s.replace('private static final int RED=Color.rgb(240,120,131), GREEN=Color.rgb(117,217,162), BLUE=Color.rgb(131,169,255);',
                       'private static final int RED=Color.rgb(255,83,105), GREEN=Color.rgb(82,245,155), BLUE=Color.rgb(99,164,255), VIOLET=Color.rgb(184,139,255);')
+          s=s.replace('private static final int BG=Color.rgb(7,9,14), PANEL=Color.argb(205,25,29,40), PANEL2=Color.argb(220,37,42,56);',
+                      'private static final int BG=Color.rgb(5,7,12), PANEL=Color.argb(218,20,24,34), PANEL2=Color.argb(230,31,37,51);')
           s=s.replace('bg.setColor(PANEL);bg.setCornerRadius(dp(16));bg.setStroke(dp(1),Color.rgb(37,37,37));',
                       'bg.setColor(PANEL);bg.setCornerRadius(dp(18));bg.setStroke(dp(1),Color.argb(105,145,165,205));')
           p.write_text(s)
