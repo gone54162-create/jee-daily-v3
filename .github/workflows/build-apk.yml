@@ -616,14 +616,16 @@ jobs:
               }
           '''
           if 'static int[] weekQuestions(Context c)' not in s:
-              if marker not in s: raise SystemExit("weekLectures method not found")
-              s=s.replace(marker,marker+'''              static int[] weekQuestions(Context c) {
+              method='''              static int[] weekQuestions(Context c) {
                   ensureToday(c); int[] out=new int[7]; SharedPreferences p=prefs(c);
                   Calendar cal=Calendar.getInstance(); cal.add(Calendar.DAY_OF_YEAR,-6);
                   for(int i=0;i<7;i++){String d=key(cal);out[i]=d.equals(todayKey())?p.getInt("questions",0):p.getInt("history_q_"+d,0);cal.add(Calendar.DAY_OF_YEAR,1);}
                   return out;
               }
-          ''')
+          '''
+              pos=s.rfind("}")
+              if pos<0: raise SystemExit("DailyData class closing brace not found")
+              s=s[:pos]+method+s[pos:]
           p.write_text(s)
 
           p=Path("app/src/main/java/com/jeedaily/v3/MainActivity.java")
