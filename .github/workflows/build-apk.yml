@@ -18,6 +18,36 @@ jobs:
       - name: Extract Android project ZIP
         run: unzip -o JEE-Daily-V3-Android-Project.zip -d .
 
+      - name: Fix widget RemoteViews layout
+        shell: bash
+        run: |
+          cat > app/src/main/res/layout/jee_widget.xml <<'WIDGET_XML'
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent"
+              android:orientation="vertical" android:padding="14dp" android:background="#151519">
+              <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                  <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="JEE DAILY" android:textColor="#E8E8ED" android:textStyle="bold" android:textSize="14sp" android:letterSpacing="0.08" />
+                  <TextView android:id="@+id/widget_date" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#92929D" android:textSize="11sp" android:text="Today" />
+              </LinearLayout>
+              <TextView android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="10dp" android:layout_marginBottom="10dp" android:background="#303039" android:text="" />
+              <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                  <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                      <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="LECTURES" android:textColor="#92929D" android:textSize="10sp" />
+                      <TextView android:id="@+id/widget_lectures" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="0" android:textColor="#E8E8ED" android:textSize="25sp" android:textStyle="bold" />
+                      <TextView android:id="@+id/widget_lecture_add" android:layout_width="wrap_content" android:layout_height="32dp" android:gravity="center" android:paddingLeft="13dp" android:paddingRight="13dp" android:background="#282830" android:text="+ Lecture" android:textColor="#D5D5DE" android:textSize="11sp" />
+                  </LinearLayout>
+                  <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                      <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="QUESTIONS" android:textColor="#92929D" android:textSize="10sp" />
+                      <TextView android:id="@+id/widget_questions" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="0 / 30" android:textColor="#E8E8ED" android:textSize="25sp" android:textStyle="bold" />
+                      <TextView android:id="@+id/widget_question_add" android:layout_width="wrap_content" android:layout_height="32dp" android:gravity="center" android:paddingLeft="13dp" android:paddingRight="13dp" android:background="#282830" android:text="+ 5 Questions" android:textColor="#D5D5DE" android:textSize="11sp" />
+                  </LinearLayout>
+              </LinearLayout>
+              <ProgressBar android:id="@+id/widget_progress" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="5dp" android:layout_marginTop="12dp" android:progress="0" android:max="30" android:progressTint="#8B7CF6" android:progressBackgroundTint="#383842" />
+              <TextView android:id="@+id/widget_checklist" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="TODAY  ·  0/4 complete" android:textColor="#92929D" android:textSize="11sp" />
+              <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:text="Tap card to open JEE Daily" android:textColor="#777782" android:textSize="10sp" />
+          </LinearLayout>
+          WIDGET_XML
+
       - name: Inspect widget source
         shell: bash
         run: |
