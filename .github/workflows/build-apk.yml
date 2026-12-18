@@ -592,6 +592,135 @@ jobs:
           print("Applied Van Gogh-inspired painted J, resizable interactive widget, smoked-glass RGB surfaces, and explicit widget receiver metadata.")
           PY
 
+
+      - name: Add neon glass statistics and question history
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("app/src/main/java/com/jeedaily/v3/DailyData.java")
+          s=p.read_text()
+          s=s.replace('p.edit().putInt("history_"+d,p.getInt("lectures",0)).apply();',
+                      'p.edit().putInt("history_"+d,p.getInt("lectures",0)).putInt("history_q_"+d,p.getInt("questions",0)).apply();')
+          s=s.replace('p.edit().putInt("questions",Math.max(0,old+amount)).apply();',
+                      'int next=Math.max(0,old+amount); p.edit().putInt("questions",next).putInt("history_q_"+todayKey(),next).apply();')
+          s=s.replace('else if("questions".equals(type)) e.putInt("questions",value);',
+                      'else if("questions".equals(type)) e.putInt("questions",value).putInt("history_q_"+todayKey(),value);')
+          marker='''              static int[] weekLectures(Context c) {
+                  ensureToday(c); int[] out=new int[7]; SharedPreferences p=prefs(c);
+                  Calendar cal=Calendar.getInstance(); cal.add(Calendar.DAY_OF_YEAR,-6);
+                  for(int i=0;i<7;i++){String d=key(cal);out[i]=d.equals(todayKey())?p.getInt("lectures",0):p.getInt("history_"+d,0);cal.add(Calendar.DAY_OF_YEAR,1);}
+                  return out;
+              }
+          '''
+          addition=marker+'''              static int[] weekQuestions(Context c) {
+                  ensureToday(c); int[] out=new int[7]; SharedPreferences p=prefs(c);
+                  Calendar cal=Calendar.getInstance(); cal.add(Calendar.DAY_OF_YEAR,-6);
+                  for(int i=0;i<7;i++){String d=key(cal);out[i]=d.equals(todayKey())?p.getInt("questions",0):p.getInt("history_q_"+d,0);cal.add(Calendar.DAY_OF_YEAR,1);}
+                  return out;
+              }
+          '''
+          if marker not in s: raise SystemExit("Could not locate weekLectures()")
+          s=s.replace(marker,addition)
+          p.write_text(s)
+
+          p=Path("app/src/main/java/com/jeedaily/v3/MainActivity.java")
+          s=p.read_text()
+          s=s.replace('private TextView dateLabel, lectureValue, questionValue, progressLabel, checklistProgress, streakValue;',
+                      'private TextView dateLabel, lectureValue, questionValue, progressLabel, checklistProgress, streakValue;\n              private ProgressBar checklistBar;')
+          s=s.replace('''                  content.addView(historyCard(),params(-1,-2,0,0,0,14));
+
+                  LinearLayout checklist=card();''',
+                      '''                  LinearLayout checklist=card();''')
+          s=s.replace('''                  checklist.addView(titleRow,params(-1,-2,0,0,0,8));
+                  for(int i=0;i<tasks.length;i++) {''',
+                      '''                  checklist.addView(titleRow,params(-1,-2,0,0,0,8));
+                  checklistBar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+                  checklistBar.setMax(3);
+                  checklistBar.setProgressTintList(android.content.res.ColorStateList.valueOf(BLUE));
+                  checklistBar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(45,49,65)));
+                  checklist.addView(checklistBar,params(-1,dp(5),0,0,0,7));
+                  for(int i=0;i<tasks.length;i++) {''')
+          s=s.replace('''                  content.addView(checklist,params(-1,-2,0,0,0,14));
+              }
+
+              private LinearLayout historyCard() {
+                  LinearLayout box=card();
+                  LinearLayout row=new LinearLayout(this); row.setGravity(Gravity.CENTER_VERTICAL);
+                  row.addView(text("STUDY STREAK",11,GREEN,true),new LinearLayout.LayoutParams(0,-2,1));
+                  streakValue=text("0 days",17,GREEN,true); row.addView(streakValue); box.addView(row);
+                  box.addView(text("LECTURES · LAST 7 DAYS",10,MUTED,true),params(-1,-2,0,12,0,7));
+                  String[] labels=DailyData.weekLabels();
+                  for(int i=0;i<7;i++) {
+                      LinearLayout line=new LinearLayout(this); line.setGravity(Gravity.CENTER_VERTICAL);
+                      TextView day=text(labels[i],10,MUTED,false); line.addView(day,new LinearLayout.LayoutParams(dp(34),-2));
+                      ProgressBar bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+                      bar.setMax(6); bar.setProgressTintList(android.content.res.ColorStateList.valueOf(BLUE));
+                      bar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(50,50,50)));
+                      line.addView(bar,new LinearLayout.LayoutParams(0,dp(5),1));
+                      TextView val=text("0",10,WHITE,false); LinearLayout.LayoutParams vp=params(dp(20),-2,7,0,0,0); val.setGravity(Gravity.RIGHT); line.addView(val,vp);
+                      box.addView(line,params(-1,dp(16),0,2,0,2)); weekBars.add(bar); weekValues.add(val);
+                  }
+                  return box;
+              }
+          ''',
+                      '''                  content.addView(checklist,params(-1,-2,0,0,0,14));
+                  content.addView(historyCard(),params(-1,-2,0,0,0,14));
+              }
+
+              private void addWeekRows(LinearLayout box,String heading,int[] values,int max,int color) {
+                  int total=0; for(int value:values) total+=value;
+                  box.addView(text(heading+"  ·  "+total+" TOTAL  ·  AVG "+(total/7),10,color,true),params(-1,-2,0,12,0,7));
+                  String[] labels=DailyData.weekLabels();
+                  for(int i=0;i<7;i++) {
+                      LinearLayout line=new LinearLayout(this); line.setGravity(Gravity.CENTER_VERTICAL);
+                      line.addView(text(labels[i].toUpperCase(),9,MUTED,false),new LinearLayout.LayoutParams(dp(31),-2));
+                      ProgressBar bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+                      bar.setMax(Math.max(1,max)); bar.setProgressTintList(android.content.res.ColorStateList.valueOf(color));
+                      bar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(48,51,62)));
+                      bar.setProgress(Math.min(values[i],Math.max(1,max)));
+                      line.addView(bar,new LinearLayout.LayoutParams(0,dp(5),1));
+                      TextView val=text(String.valueOf(values[i]),10,WHITE,true);
+                      LinearLayout.LayoutParams vp=params(dp(30),-2,7,0,0,0); val.setGravity(Gravity.RIGHT); line.addView(val,vp);
+                      box.addView(line,params(-1,dp(15),0,2,0,2));
+                  }
+              }
+
+              private LinearLayout historyCard() {
+                  LinearLayout box=card();
+                  LinearLayout row=new LinearLayout(this); row.setGravity(Gravity.CENTER_VERTICAL);
+                  row.addView(text("STUDY STREAK",11,VIOLET,true),new LinearLayout.LayoutParams(0,-2,1));
+                  streakValue=text("0 days",17,VIOLET,true); row.addView(streakValue); box.addView(row);
+                  addWeekRows(box,"LECTURES · LAST 7 DAYS",DailyData.weekLectures(this),6,RED);
+                  addWeekRows(box,"QUESTIONS · LAST 7 DAYS",DailyData.weekQuestions(this),Math.max(1,maxQuestions(DailyData.weekQuestions(this))),GREEN);
+                  return box;
+              }
+              private int maxQuestions(int[] values) { int m=0; for(int v:values)m=Math.max(m,v); return m; }
+          ''')
+          if 'addWeekRows(box,"QUESTIONS' not in s: raise SystemExit("Could not patch history card")
+          # Replace palette with restrained neon on smoked glass.
+          s=s.replace('private static final int BG=Color.rgb(3,3,3), PANEL=Color.rgb(17,17,17), PANEL2=Color.rgb(29,29,29);',
+                      'private static final int BG=Color.rgb(5,7,12), PANEL=Color.argb(218,20,24,34), PANEL2=Color.argb(230,31,37,51);')
+          s=s.replace('private static final int RED=Color.rgb(255,56,56), GREEN=Color.rgb(53,212,119), BLUE=Color.rgb(57,139,255);',
+                      'private static final int RED=Color.rgb(255,83,105), GREEN=Color.rgb(82,245,155), BLUE=Color.rgb(99,164,255), VIOLET=Color.rgb(184,139,255);')
+          s=s.replace('bg.setColor(PANEL);bg.setCornerRadius(dp(16));bg.setStroke(dp(1),Color.rgb(37,37,37));',
+                      'bg.setColor(PANEL);bg.setCornerRadius(dp(18));bg.setStroke(dp(1),Color.argb(105,145,165,205));')
+          p.write_text(s)
+
+          # Align the widget's neon palette with the app; keep its glass surface.
+          p=Path("app/src/main/res/layout/jee_widget.xml")
+          x=p.read_text()
+          x=x.replace("#F07883","#FF5369").replace("#75D9A2","#52F59B").replace("#83A9FF","#63A6FF")
+          x=x.replace("#EAEAEA","#E8ECF5").replace("#878787","#9AA3B5")
+          p.write_text(x)
+
+          # Give the resizable widget a taller default footprint for the full dashboard.
+          p=Path("app/src/main/res/xml/jee_widget_info.xml")
+          x=p.read_text().replace('android:minHeight="285dp"','android:minHeight="390dp"')
+          p.write_text(x)
+          print("Added question history, dual weekly bar charts, checklist progress, and neon smoked-glass palette.")
+          PY
+
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
