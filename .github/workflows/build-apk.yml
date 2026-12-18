@@ -1127,6 +1127,145 @@ jobs:
           x = layout.read_text().replace("LAST 7 DAYS", "THIS WEEK · MON–SUN")
           layout.write_text(x)
 
+          # Use Android's supported collection-backed ListView for a genuinely scrollable
+          # weekly section inside the home-screen widget.
+          import xml.etree.ElementTree as ET
+          A = "{http://schemas.android.com/apk/res/android}"
+          ET.register_namespace("android", A[1:-1])
+          widget_xml = Path("app/src/main/res/layout/jee_widget.xml")
+          tree = ET.parse(widget_xml)
+          root = tree.getroot()
+          week_rows = []
+          for parent in root.iter():
+              for child in list(parent):
+                  if any(e.get(A+"id") == "@+id/widget_week_day_0" for e in child.iter()):
+                      week_rows.append((parent, child))
+          if not week_rows:
+              raise SystemExit("Could not find transformed weekly widget rows")
+          parent, first_row = week_rows[0]
+          insert_at = list(parent).index(first_row)
+          for par, row in week_rows:
+              par.remove(row)
+          lv = ET.Element("ListView", {
+              A+"id":"@+id/widget_week_list",
+              A+"layout_width":"match_parent",
+              A+"layout_height":"112dp",
+              A+"divider":"#33434A58",
+              A+"dividerHeight":"1dp",
+              A+"scrollbars":"vertical",
+              A+"smoothScrollbar":"true",
+              A+"clipToPadding":"false"
+          })
+          parent.insert(insert_at, lv)
+          tree.write(widget_xml, encoding="utf-8", xml_declaration=True)
+
+          row_xml = Path("app/src/main/res/layout/widget_week_row.xml")
+          row_xml.write_text("""<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:layout_width="match_parent" android:layout_height="24dp"
+              android:orientation="horizontal" android:gravity="center_vertical">
+              <TextView android:id="@+id/week_day" android:layout_width="34dp" android:layout_height="match_parent" android:gravity="center_vertical" android:textColor="#A5AEC2" android:textSize="9sp"/>
+              <TextView android:layout_width="10dp" android:layout_height="match_parent" android:gravity="center_vertical" android:text="L" android:textColor="#FF5268" android:textSize="8sp" android:textStyle="bold"/>
+              <ProgressBar android:id="@+id/week_lectures_bar" style="?android:attr/progressBarStyleHorizontal" android:layout_width="0dp" android:layout_height="4dp" android:layout_weight="1" android:max="6" android:progress="0" android:progressTint="#FF5268" android:progressBackgroundTint="#55434A58"/>
+              <TextView android:id="@+id/week_lectures_value" android:layout_width="18dp" android:layout_height="match_parent" android:gravity="center" android:textColor="#E8ECF8" android:textSize="8sp"/>
+              <TextView android:layout_width="10dp" android:layout_height="match_parent" android:gravity="center_vertical" android:text="Q" android:textColor="#50F0C0" android:textSize="8sp" android:textStyle="bold"/>
+              <ProgressBar android:id="@+id/week_questions_bar" style="?android:attr/progressBarStyleHorizontal" android:layout_width="0dp" android:layout_height="4dp" android:layout_weight="1" android:max="100" android:progress="0" android:progressTint="#50F0C0" android:progressBackgroundTint="#55434A58"/>
+              <TextView android:id="@+id/week_questions_value" android:layout_width="22dp" android:layout_height="match_parent" android:gravity="center" android:textColor="#E8ECF8" android:textSize="8sp"/>
+          </LinearLayout>""")
+
+          service = Path("app/src/main/java/com/jeedaily/v3/WeekStatsWidgetService.java")
+          service.write_text("""package com.jeedaily.v3;
+
+          import android.content.Context;
+          import android.content.Intent;
+          import android.widget.RemoteViews;
+          import android.widget.RemoteViewsService;
+          import java.util.Locale;
+
+          public class WeekStatsWidgetService extends RemoteViewsService {
+              @Override public RemoteViewsFactory onGetViewFactory(Intent intent) {
+                  return new WeekStatsFactory(getApplicationContext());
+              }
+              private static final class WeekStatsFactory implements RemoteViewsFactory {
+                  private final Context context;
+                  private String[] days = new String[0];
+                  private int[] lectures = new int[0], questions = new int[0];
+                  WeekStatsFactory(Context c) { context=c; }
+                  @Override public void onCreate() {}
+                  @Override public void onDataSetChanged() {
+                      days=DailyData.weekLabels();
+                      lectures=DailyData.weekLectures(context);
+                      questions=DailyData.weekQuestions(context);
+                  }
+                  @Override public void onDestroy() { days=new String[0]; lectures=new int[0]; questions=new int[0]; }
+                  @Override public int getCount() { return 7; }
+                  @Override public RemoteViews getViewAt(int position) {
+                      if(position<0||position>=7)return null;
+                      RemoteViews row=new RemoteViews(context.getPackageName(),R.layout.widget_week_row);
+                      row.setTextViewText(R.id.week_day,days[position].toUpperCase(Locale.getDefault()));
+                      row.setProgressBar(R.id.week_lectures_bar,6,Math.min(lectures[position],6),false);
+                      row.setTextViewText(R.id.week_lectures_value,String.valueOf(lectures[position]));
+                      row.setProgressBar(R.id.week_questions_bar,100,Math.min(questions[position],100),false);
+                      row.setTextViewText(R.id.week_questions_value,String.valueOf(questions[position]));
+                      return row;
+                  }
+                  @Override public RemoteViews getLoadingView() { return null; }
+                  @Override public int getViewTypeCount() { return 1; }
+                  @Override public long getItemId(int position) { return position; }
+                  @Override public boolean hasStableIds() { return true; }
+              }
+          }
+          """)
+
+          provider = Path("app/src/main/java/com/jeedaily/v3/JeeWidgetProvider.java")
+          w = provider.read_text()
+          if "import android.net.Uri;" not in w:
+              w = w.replace("import android.content.Intent;", "import android.content.Intent;\\nimport android.net.Uri;")
+          start = w.find("int[] weekL=DailyData.weekLectures(c), weekQ=DailyData.weekQuestions(c);")
+          if start < 0: raise SystemExit("Weekly widget provider block not found")
+          loop = w.find("for(int i=0;i<7;i++) {", start)
+          if loop < 0: raise SystemExit("Weekly widget provider loop not found")
+          brace = w.find("{", loop); depth=0; end=None
+          for i in range(brace,len(w)):
+              if w[i]=="{": depth+=1
+              elif w[i]=="}":
+                  depth-=1
+                  if depth==0: end=i+1; break
+          if end is None: raise SystemExit("Weekly widget provider loop is unclosed")
+          adapter = """Intent weekIntent=new Intent(c,WeekStatsWidgetService.class);
+                  weekIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id);
+                  weekIntent.setData(Uri.parse(weekIntent.toUri(Intent.URI_INTENT_SCHEME)));
+                  v.setRemoteAdapter(R.id.widget_week_list,weekIntent);
+                  v.setEmptyView(R.id.widget_week_list,R.id.widget_week_empty);"""
+          w=w[:start]+adapter+w[end:]
+          provider.write_text(w)
+
+          # Empty state and service registration are required by AppWidget collection views.
+          empty = ET.SubElement(parent, "TextView", {
+              A+"id":"@+id/widget_week_empty",
+              A+"layout_width":"match_parent", A+"layout_height":"wrap_content",
+              A+"text":"No weekly data yet", A+"textColor":"#A5AEC2",
+              A+"textSize":"9sp", A+"gravity":"center"
+          })
+          tree = ET.parse(widget_xml)
+          tree.getroot().append(empty)
+          tree.write(widget_xml, encoding="utf-8", xml_declaration=True)
+
+          manifest=Path("app/src/main/AndroidManifest.xml")
+          mt=ET.parse(manifest); app=mt.getroot().find("application")
+          if app is None: raise SystemExit("Manifest application node missing")
+          if not any(x.get(A+"name") in (".WeekStatsWidgetService","com.jeedaily.v3.WeekStatsWidgetService") for x in app.findall("service")):
+              svc=ET.SubElement(app,"service")
+              svc.set(A+"name",".WeekStatsWidgetService")
+              svc.set(A+"label","J.D.C weekly stats")
+              svc.set(A+"exported","false")
+              svc.set(A+"permission","android.permission.BIND_REMOTEVIEWS")
+          mt.write(manifest,encoding="utf-8",xml_declaration=True)
+
+          # Collection contents must be invalidated after each widget update.
+          w=provider.read_text()
+          w=w.replace("manager.updateAppWidget(id,v);","manager.updateAppWidget(id,v);\\n                  manager.notifyAppWidgetViewDataChanged(id,R.id.widget_week_list);")
+          provider.write_text(w)
+          print("Replaced fixed weekly rows with a native scrollable ListView collection.")
           required = ["static int[] weekQuestions(Context c)", "Calendar.MONDAY",
                       'putBoolean("active_"+todayKey(),true)', "THIS WEEK · MON–SUN"]
           for token in required:
