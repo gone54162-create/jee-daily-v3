@@ -251,7 +251,7 @@ jobs:
                   GradientDrawable d=new GradientDrawable();d.setColor(PANEL2);d.setCornerRadius(dp(9));b.setBackground(d);return b;
               }
               private TextView text(String value,int size,int color,boolean bold) {
-                  TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;
+                  TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(color);if(color==RED||color==GREEN||color==BLUE||color==VIOLET)t.setShadowLayer(dp(7),0,0,color);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;
               }
               private LinearLayout.LayoutParams params(int w,int h,int l,int top,int r,int bottom) {
                   LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(w,h);p.setMargins(dp(l),dp(top),dp(r),dp(bottom));return p;
