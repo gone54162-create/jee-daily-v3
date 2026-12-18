@@ -774,6 +774,30 @@ jobs:
           print("Patched live weekly widget stats and rainy mirror-glass styling.")
           PY
 
+      - name: Ensure both 7-day charts refresh on every counter change
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("app/src/main/java/com/jeedaily/v3/MainActivity.java")
+          s = p.read_text()
+          anchor = 'questionValue.setText(String.valueOf(DailyData.questions(this)));'
+          if anchor not in s:
+              raise SystemExit("Could not find question counter refresh anchor")
+          if 'refreshWeeklyStats();' not in s:
+              s = s.replace(anchor, anchor + '\\n                  refreshWeeklyStats();', 1)
+          if 'private void refreshWeeklyStats()' not in s:
+              raise SystemExit("Weekly statistics renderer is missing")
+          if 'addWeekRows(box,"QUESTIONS · LAST 7 DAYS"' not in s:
+              raise SystemExit("7-day questions chart is missing")
+          if 'addWeekRows(box,"LECTURES · LAST 7 DAYS"' not in s:
+              raise SystemExit("7-day lectures chart is missing")
+          if 'weekLectureBars.get(i).setProgress(lectures[i])' not in s or 'weekQuestionBars.get(i).setProgress(questions[i])' not in s:
+              raise SystemExit("One or both weekly chart update loops are missing")
+          p.write_text(s)
+          print("Verified and wired both 7-day charts into the main refresh path.")
+          PY
+
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
