@@ -887,9 +887,17 @@ jobs:
                       v.setProgressBar(qbar[i],maxQ,weekQ[i],false);
                       v.setTextViewText(qval[i],String.valueOf(weekQ[i]));
                   }"""
-          if old not in s:
-              raise SystemExit("Could not find existing weekly widget stats code")
-          provider.write_text(s.replace(old,new,1))
+          if old in s:
+              s = s.replace(old,new,1)
+          else:
+              # Match the weekly block independent of indentation/line wrapping.
+              import re
+              pattern = r'(?s)int\\[\\] weekL=DailyData\\.weekLectures\\(c\\), weekQ=DailyData\\.weekQuestions\\(c\\);.*?for\\(int i=0;i<7;i\\+\\+\\) v\\.setTextViewText\\(weekRowIds\\[i\\],weekDays\\[i\\].*?;'
+              match = re.search(pattern,s)
+              if not match:
+                  raise SystemExit("Could not locate weekly stats block in widget provider")
+              s = s[:match.start()] + new.strip() + s[match.end():]
+          provider.write_text(s)
 
           main = Path("app/src/main/java/com/jeedaily/v3/MainActivity.java")
           s = main.read_text()
