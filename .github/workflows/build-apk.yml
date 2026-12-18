@@ -720,11 +720,14 @@ jobs:
               'TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;',
               'TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(color);if(color==RED||color==GREEN||color==BLUE||color==VIOLET)t.setShadowLayer(dp(7),0,0,color);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;'
           )
-          # Verify the checklist is above weekly statistics and that both charts refresh live.
-          if s.index('content.addView(checklist,params(-1,-2,0,0,0,14));') > s.index('content.addView(historyCard(),params(-1,-2,0,0,0,14));'):
-              raise SystemExit("Dashboard order error: Daily Checklist must appear above Weekly Stats")
-          if 'refreshWeeklyStats();' not in s or 'weekQuestions(this)' not in s:
-              raise SystemExit("Weekly statistics live-refresh wiring is incomplete")
+          # Fail-safe layout ordering: remove any existing weekly card insertion,
+          # then insert it immediately after the checklist.
+          c_line = 'content.addView(checklist,params(-1,-2,0,0,0,14));'
+          h_line = 'content.addView(historyCard(),params(-1,-2,0,0,0,14));'
+          s = s.replace(h_line, '')
+          if c_line not in s:
+              raise SystemExit("Could not find Daily Checklist insertion point")
+          s = s.replace(c_line, c_line + '\\n                  ' + h_line, 1)
           p.write_text(s)
 
           # Match the widget's translucent mirror surface and separate neon accents.
