@@ -27,6 +27,7 @@ jobs:
           import android.content.Context;
           import android.content.SharedPreferences;
           import java.text.SimpleDateFormat;
+          import java.util.Calendar;
           import java.util.Date;
           import java.util.Locale;
 
@@ -37,21 +38,86 @@ jobs:
               static SharedPreferences prefs(Context c) { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
               static String todayKey() { return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date()); }
               static String displayDate() { return new SimpleDateFormat("EEE, d MMM yyyy", Locale.getDefault()).format(new Date()); }
+              private static String key(Calendar cal) { return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cal.getTime()); }
+              private static void saveHistory(Context c) {
+                  SharedPreferences p=prefs(c); String d=p.getString("date",todayKey());
+                  p.edit().putInt("history_"+d,p.getInt("lectures",0)).apply();
+              }
               static void ensureToday(Context c) {
-                  SharedPreferences p = prefs(c);
-                  String today = todayKey();
-                  if (!today.equals(p.getString("date", ""))) {
-                      p.edit().putString("date", today).putInt("lectures", 0).putInt("questions", 0)
-                          .putBoolean("check_0", false).putBoolean("check_1", false).putBoolean("check_2", false).apply();
+                  SharedPreferences p=prefs(c); String today=todayKey(), stored=p.getString("date","");
+                  if (!today.equals(stored)) {
+                      if (!stored.isEmpty()) saveHistory(c);
+                      p.edit().putString("date",today).putInt("lectures",0).putInt("questions",0)
+                          .putBoolean("check_0",false).putBoolean("check_1",false).putBoolean("check_2",false)
+                          .remove("undo_type").apply();
                   }
               }
-              static int lectures(Context c) { ensureToday(c); return prefs(c).getInt("lectures", 0); }
-              static int questions(Context c) { ensureToday(c); return prefs(c).getInt("questions", 0); }
-              static void addLectures(Context c, int amount) { ensureToday(c); SharedPreferences p=prefs(c); p.edit().putInt("lectures", Math.max(0,p.getInt("lectures",0)+amount)).apply(); }
-              static void addQuestions(Context c, int amount) { ensureToday(c); SharedPreferences p=prefs(c); p.edit().putInt("questions", Math.max(0,p.getInt("questions",0)+amount)).apply(); }
-              static boolean checked(Context c, int i) { ensureToday(c); return prefs(c).getBoolean("check_"+i,false); }
-              static void setChecked(Context c, int i, boolean value) { ensureToday(c); prefs(c).edit().putBoolean("check_"+i,value).apply(); }
+              static int lectures(Context c) { ensureToday(c); return prefs(c).getInt("lectures",0); }
+              static int questions(Context c) { ensureToday(c); return prefs(c).getInt("questions",0); }
+              private static void remember(Context c,String type,int oldValue,int index,boolean oldChecked) {
+                  prefs(c).edit().putString("undo_type",type).putString("undo_date",todayKey())
+                      .putInt("undo_value",oldValue).putInt("undo_index",index)
+                      .putBoolean("undo_checked",oldChecked).apply();
+              }
+              static void addLectures(Context c,int amount) {
+                  ensureToday(c); SharedPreferences p=prefs(c); int old=p.getInt("lectures",0);
+                  remember(c,"lectures",old,-1,false);
+                  int next=Math.max(0,old+amount); p.edit().putInt("lectures",next).putInt("history_"+todayKey(),next).apply();
+              }
+              static void addQuestions(Context c,int amount) {
+                  ensureToday(c); SharedPreferences p=prefs(c); int old=p.getInt("questions",0);
+                  remember(c,"questions",old,-1,false);
+                  p.edit().putInt("questions",Math.max(0,old+amount)).apply();
+              }
+              static boolean checked(Context c,int i) { ensureToday(c); return prefs(c).getBoolean("check_"+i,false); }
+              static void setChecked(Context c,int i,boolean value) {
+                  ensureToday(c); SharedPreferences p=prefs(c); boolean old=p.getBoolean("check_"+i,false);
+                  if(old==value)return;
+                  remember(c,"check",0,i,old);
+                  p.edit().putBoolean("check_"+i,value).apply();
+                  p.edit().putBoolean("done_"+todayKey(),completed(c)==CHECK_COUNT).apply();
+              }
               static int completed(Context c) { int n=0; for(int i=0;i<CHECK_COUNT;i++) if(checked(c,i)) n++; return n; }
+              static boolean canUndo(Context c) {
+                  SharedPreferences p=prefs(c);
+                  return todayKey().equals(p.getString("undo_date","")) && p.contains("undo_type");
+              }
+              static boolean undo(Context c) {
+                  ensureToday(c); SharedPreferences p=prefs(c);
+                  if(!canUndo(c))return false;
+                  String type=p.getString("undo_type",""); int value=p.getInt("undo_value",0);
+                  SharedPreferences.Editor e=p.edit();
+                  if("lectures".equals(type)) e.putInt("lectures",value).putInt("history_"+todayKey(),value);
+                  else if("questions".equals(type)) e.putInt("questions",value);
+                  else if("check".equals(type)) {
+                      int i=p.getInt("undo_index",-1);
+                      if(i>=0&&i<CHECK_COUNT)e.putBoolean("check_"+i,p.getBoolean("undo_checked",false));
+                      boolean all=true;
+                      for(int j=0;j<CHECK_COUNT;j++) if(j!=i&&!p.getBoolean("check_"+j,false)) all=false;
+                      if(i>=0&&i<CHECK_COUNT) all=all&&p.getBoolean("undo_checked",false);
+                      e.putBoolean("done_"+todayKey(),all);
+                  } else return false;
+                  e.remove("undo_type").apply(); return true;
+              }
+              static int streak(Context c) {
+                  ensureToday(c); SharedPreferences p=prefs(c); Calendar cal=Calendar.getInstance();
+                  if(!p.getBoolean("done_"+key(cal),false))cal.add(Calendar.DAY_OF_YEAR,-1);
+                  int count=0;
+                  while(count<365 && p.getBoolean("done_"+key(cal),false)) { count++; cal.add(Calendar.DAY_OF_YEAR,-1); }
+                  return count;
+              }
+              static String[] weekLabels() {
+                  String[] out=new String[7]; Calendar cal=Calendar.getInstance(); cal.add(Calendar.DAY_OF_YEAR,-6);
+                  SimpleDateFormat fmt=new SimpleDateFormat("EEE",Locale.getDefault());
+                  for(int i=0;i<7;i++){out[i]=fmt.format(cal.getTime());cal.add(Calendar.DAY_OF_YEAR,1);}
+                  return out;
+              }
+              static int[] weekLectures(Context c) {
+                  ensureToday(c); int[] out=new int[7]; SharedPreferences p=prefs(c);
+                  Calendar cal=Calendar.getInstance(); cal.add(Calendar.DAY_OF_YEAR,-6);
+                  for(int i=0;i<7;i++){String d=key(cal);out[i]=d.equals(todayKey())?p.getInt("lectures",0):p.getInt("history_"+d,0);cal.add(Calendar.DAY_OF_YEAR,1);}
+                  return out;
+              }
           }
           JAVA
 
@@ -80,8 +146,10 @@ jobs:
               private final String[] tasks={"Complete lectures","Question practice","Revision + mistake review"};
               private final ArrayList<CheckBox> checks=new ArrayList<>();
               private LinearLayout content;
-              private TextView dateLabel, lectureValue, questionValue, progressLabel, checklistProgress;
+              private TextView dateLabel, lectureValue, questionValue, progressLabel, checklistProgress, streakValue;
               private ProgressBar lectureProgress;
+              private final ArrayList<ProgressBar> weekBars=new ArrayList<>();
+              private final ArrayList<TextView> weekValues=new ArrayList<>();
 
               @Override protected void onCreate(Bundle state) {
                   super.onCreate(state);
@@ -98,8 +166,10 @@ jobs:
                   scroll.addView(content,new ScrollView.LayoutParams(-1,-2)); setContentView(scroll);
 
                   LinearLayout header=new LinearLayout(this); header.setGravity(Gravity.CENTER_VERTICAL);
-                  TextView brand=text("JEE Daily",20,WHITE,true); header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
+                  TextView brand=text("J.D.C",20,WHITE,true); header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
                   dateLabel=text("Today",11,MUTED,false); header.addView(dateLabel);
+                  Button undo=smallButton("UNDO"); undo.setOnClickListener(v->{if(DailyData.undo(this)){refresh();WidgetRefresh.update(this);}}); 
+                  LinearLayout.LayoutParams undoParams=params(-2,dp(34),10,0,0,0); header.addView(undo,undoParams);
                   content.addView(header,params(-1,-2,0,0,0,20));
 
                   LinearLayout counters=new LinearLayout(this);
@@ -120,6 +190,7 @@ jobs:
                   lectureProgress.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(50,50,50)));
                   progress.addView(lectureProgress,params(-1,dp(7),0,0,0,0));
                   content.addView(progress,params(-1,-2,0,0,0,14));
+                  content.addView(historyCard(),params(-1,-2,0,0,0,14));
 
                   LinearLayout checklist=card();
                   LinearLayout titleRow=new LinearLayout(this); titleRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -136,6 +207,26 @@ jobs:
                       checks.add(cb); checklist.addView(cb,params(-1,-2,0,0,0,0));
                   }
                   content.addView(checklist,params(-1,-2,0,0,0,14));
+              }
+
+              private LinearLayout historyCard() {
+                  LinearLayout box=card();
+                  LinearLayout row=new LinearLayout(this); row.setGravity(Gravity.CENTER_VERTICAL);
+                  row.addView(text("STUDY STREAK",11,GREEN,true),new LinearLayout.LayoutParams(0,-2,1));
+                  streakValue=text("0 days",17,GREEN,true); row.addView(streakValue); box.addView(row);
+                  box.addView(text("LECTURES · LAST 7 DAYS",10,MUTED,true),params(-1,-2,0,12,0,7));
+                  String[] labels=DailyData.weekLabels();
+                  for(int i=0;i<7;i++) {
+                      LinearLayout line=new LinearLayout(this); line.setGravity(Gravity.CENTER_VERTICAL);
+                      TextView day=text(labels[i],10,MUTED,false); line.addView(day,new LinearLayout.LayoutParams(dp(34),-2));
+                      ProgressBar bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+                      bar.setMax(6); bar.setProgressTintList(android.content.res.ColorStateList.valueOf(BLUE));
+                      bar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(50,50,50)));
+                      line.addView(bar,new LinearLayout.LayoutParams(0,dp(5),1));
+                      TextView val=text("0",10,WHITE,false); LinearLayout.LayoutParams vp=params(dp(20),-2,7,0,0,0); val.setGravity(Gravity.RIGHT); line.addView(val,vp);
+                      box.addView(line,params(-1,dp(16),0,2,0,2)); weekBars.add(bar); weekValues.add(val);
+                  }
+                  return box;
               }
 
               private LinearLayout counterCard(String label, boolean lecture) {
@@ -169,6 +260,9 @@ jobs:
               private void refresh() {
                   if(content==null)return;
                   dateLabel.setText(DailyData.displayDate());
+                  streakValue.setText(DailyData.streak(this)+" days");
+                  int[] week=DailyData.weekLectures(this);
+                  for(int i=0;i<weekBars.size();i++){weekBars.get(i).setProgress(Math.min(week[i],6));weekValues.get(i).setText(String.valueOf(week[i]));}
                   lectureValue.setText(String.valueOf(DailyData.lectures(this)));
                   questionValue.setText(String.valueOf(DailyData.questions(this)));
                   int count=DailyData.lectures(this);
