@@ -304,6 +304,10 @@ jobs:
                   v.setTextViewText(R.id.widget_progress_label,Math.min(DailyData.lectures(c),6)+" / 6 lectures");
                   v.setProgressBar(R.id.widget_progress,6,Math.min(DailyData.lectures(c),6),false);
                   v.setTextViewText(R.id.widget_checklist_count,DailyData.completed(c)+"/3");
+                  int[] weekL=DailyData.weekLectures(c), weekQ=DailyData.weekQuestions(c);
+                  String[] weekDays=DailyData.weekLabels();
+                  int[] weekRowIds={R.id.widget_week_0,R.id.widget_week_1,R.id.widget_week_2,R.id.widget_week_3,R.id.widget_week_4,R.id.widget_week_5,R.id.widget_week_6};
+                  for(int i=0;i<7;i++) v.setTextViewText(weekRowIds[i],weekDays[i]+"     L  "+weekL[i]+"       Q  "+weekQ[i]);
                   int[] rowIds={R.id.widget_check_0,R.id.widget_check_1,R.id.widget_check_2};
                   String[] labels={"Complete lectures","Question practice","Revision + mistake review"};
                   for(int i=0;i<3;i++) {
@@ -364,6 +368,14 @@ jobs:
               <TextView android:id="@+id/widget_check_0" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingTop="4dp" android:paddingBottom="3dp" android:text="□  Complete lectures" android:textColor="#EAEAEA" android:textSize="11sp"/>
               <TextView android:id="@+id/widget_check_1" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingTop="3dp" android:paddingBottom="3dp" android:text="□  Question practice" android:textColor="#EAEAEA" android:textSize="11sp"/>
               <TextView android:id="@+id/widget_check_2" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingTop="3dp" android:paddingBottom="3dp" android:text="□  Revision + mistake review" android:textColor="#EAEAEA" android:textSize="11sp"/>
+              <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="LAST 7 DAYS  ·  LECTURES / QUESTIONS" android:textColor="#FFFFFF" android:textStyle="bold" android:textSize="9sp"/>
+              <TextView android:id="@+id/widget_week_0" android:layout_width="match_parent" android:layout_height="16dp" android:gravity="center_vertical" android:text="Day     L  0       Q  0" android:textColor="#E8ECF8" android:textSize="9sp"/>
+              <TextView android:id="@+id/widget_week_1" android:layout_width="match_parent" android:layout_height="16dp" android:gravity="center_vertical" android:text="Day     L  0       Q  0" android:textColor="#E8ECF8" android:textSize="9sp"/>
+              <TextView android:id="@+id/widget_week_2" android:layout_width="match_parent" android:layout_height="16dp" android:gravity="center_vertical" android:text="Day     L  0       Q  0" android:textColor="#E8ECF8" android:textSize="9sp"/>
+              <TextView android:id="@+id/widget_week_3" android:layout_width="match_parent" android:layout_height="16dp" android:gravity="center_vertical" android:text="Day     L  0       Q  0" android:textColor="#E8ECF8" android:textSize="9sp"/>
+              <TextView android:id="@+id/widget_week_4" android:layout_width="match_parent" android:layout_height="16dp" android:gravity="center_vertical" android:text="Day     L  0       Q  0" android:textColor="#E8ECF8" android:textSize="9sp"/>
+              <TextView android:id="@+id/widget_week_5" android:layout_width="match_parent" android:layout_height="16dp" android:gravity="center_vertical" android:text="Day     L  0       Q  0" android:textColor="#E8ECF8" android:textSize="9sp"/>
+              <TextView android:id="@+id/widget_week_6" android:layout_width="match_parent" android:layout_height="16dp" android:gravity="center_vertical" android:text="Day     L  0       Q  0" android:textColor="#E8ECF8" android:textSize="9sp"/>
           </LinearLayout>
           XML
 
@@ -741,7 +753,25 @@ jobs:
           x = x.replace('android:textColor="#48A4FF"','android:textColor="#48A4FF" android:shadowColor="#FF48A4FF" android:shadowRadius="7" android:shadowDx="0" android:shadowDy="0"')
           p.write_text(x)
 
-          print("Patched live lecture/question charts, daily rollover history, checklist progress and neon glass styling.")
+          # Rain-dark car-mirror glass with a fine white neon frame.
+          mirror = Path("app/src/main/res/drawable/widget_mirror.xml")
+          mirror.write_text("""<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+              <item><shape android:shape="rectangle">
+                  <gradient android:angle="270" android:startColor="#F01A2230" android:centerColor="#D9090D16" android:endColor="#F006080D"/>
+                  <corners android:radius="18dp"/>
+              </shape></item>
+              <item android:left="1dp" android:top="1dp" android:right="1dp" android:bottom="1dp">
+                  <shape android:shape="rectangle">
+                      <solid android:color="#00101520"/>
+                      <corners android:radius="17dp"/>
+                      <stroke android:width="1.5dp" android:color="#E6FFFFFF"/>
+                  </shape>
+              </item>
+          </layer-list>""")
+          wx = p.read_text().replace('android:background="#99070A12"', 'android:background="@drawable/widget_mirror"')
+          p.write_text(wx)
+
+          print("Patched live weekly widget stats and rainy mirror-glass styling.")
           PY
 
       - name: Set up Java 17
