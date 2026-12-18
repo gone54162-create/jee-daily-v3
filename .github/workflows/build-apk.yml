@@ -727,7 +727,7 @@ jobs:
           s = s.replace(h_line, '')
           if c_line not in s:
               raise SystemExit("Could not find Daily Checklist insertion point")
-          s = s.replace(c_line, c_line + '\\n                  ' + h_line, 1)
+          s = s.replace(c_line, c_line + '\n                  ' + h_line, 1)
           p.write_text(s)
 
           # Match the widget's translucent mirror surface and separate neon accents.
