@@ -692,9 +692,10 @@ jobs:
 
               private void refreshWeeklyStats() {
                   int[] lectures=DailyData.weekLectures(this), questions=DailyData.weekQuestions(this);
-                  int lectureTotal=0,questionTotal=0,lectureMax=1,questionMax=1;
-                  for(int v:lectures){lectureTotal+=v;lectureMax=Math.max(lectureMax,v);}
-                  for(int v:questions){questionTotal+=v;questionMax=Math.max(questionMax,v);}
+                  int lectureTotal=0,questionTotal=0;
+                  for(int v:lectures){lectureTotal+=v;}
+                  for(int v:questions){questionTotal+=v;}
+                  final int lectureMax=6, questionMax=100;
                   weekLectureSummary.setText("LECTURES · LAST 7 DAYS   "+lectureTotal+" TOTAL · AVG "+(lectureTotal/7));
                   weekQuestionSummary.setText("QUESTIONS · LAST 7 DAYS   "+questionTotal+" TOTAL · AVG "+(questionTotal/7));
                   for(int i=0;i<7;i++) {
