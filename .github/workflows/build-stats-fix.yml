@@ -1,0 +1,153 @@
+name: Build J.D.C Stats Fix APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Extract Android project
+        run: unzip -o JEE-Daily-V3-Android-Project.zip -d .
+
+      - name: Fix Monday-to-Sunday statistics and activity streak
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("app/src/main/java/com/jeedaily/v3/DailyData.java")
+          s = p.read_text()
+
+          # Persist an activity marker for each date. This preserves streak history
+          # even when the user studied without completing all checklist items.
+          start = s.index("private static void saveHistory(Context c)")
+          end = s.index("static void ensureToday(Context c)", start)
+          s = s[:start] + """private static void saveHistory(Context c) {
+                  SharedPreferences p=prefs(c);
+                  String d=p.getString("date",todayKey());
+                  int lectures=p.getInt("lectures",0), questions=p.getInt("questions",0);
+                  boolean checked=p.getBoolean("check_0",false)||p.getBoolean("check_1",false)||p.getBoolean("check_2",false);
+                  SharedPreferences.Editor e=p.edit()
+                      .putInt("history_"+d,lectures)
+                      .putInt("history_q_"+d,questions);
+                  if(lectures>0||questions>0||checked) e.putBoolean("active_"+d,true);
+                  e.apply();
+              }
+              """ + s[end:]
+
+          # Count real study activity (lectures, questions, or checklist progress).
+          # A current inactive day does not break a streak until the day ends.
+          start = s.index("static int streak(Context c)")
+          end = s.rfind("}")
+          replacement = """private static boolean activeOn(SharedPreferences p,String d) {
+                  return p.getBoolean("active_"+d,false)
+                      || p.getBoolean("done_"+d,false)
+                      || p.getInt("history_"+d,0)>0
+                      || p.getInt("history_q_"+d,0)>0;
+              }
+              static int streak(Context c) {
+                  ensureToday(c);
+                  SharedPreferences p=prefs(c);
+                  Calendar cal=Calendar.getInstance();
+                  if(!activeOn(p,key(cal))) cal.add(Calendar.DAY_OF_YEAR,-1);
+                  int count=0;
+                  while(count<365 && activeOn(p,key(cal))) {
+                      count++;
+                      cal.add(Calendar.DAY_OF_YEAR,-1);
+                  }
+                  return count;
+              }
+              static String[] weekLabels() {
+                  String[] out=new String[7];
+                  Calendar cal=Calendar.getInstance();
+                  cal.setFirstDayOfWeek(Calendar.MONDAY);
+                  cal.set(Calendar.DAY_OF_WEEK,Calendar.MONDAY);
+                  SimpleDateFormat fmt=new SimpleDateFormat("EEE",Locale.getDefault());
+                  for(int i=0;i<7;i++) {
+                      out[i]=fmt.format(cal.getTime());
+                      cal.add(Calendar.DAY_OF_YEAR,1);
+                  }
+                  return out;
+              }
+              static int[] weekLectures(Context c) {
+                  ensureToday(c);
+                  int[] out=new int[7];
+                  SharedPreferences p=prefs(c);
+                  Calendar cal=Calendar.getInstance();
+                  cal.setFirstDayOfWeek(Calendar.MONDAY);
+                  cal.set(Calendar.DAY_OF_WEEK,Calendar.MONDAY);
+                  for(int i=0;i<7;i++) {
+                      String d=key(cal);
+                      out[i]=d.equals(todayKey())?p.getInt("lectures",0):
+                          (cal.after(Calendar.getInstance())?0:p.getInt("history_"+d,0));
+                      cal.add(Calendar.DAY_OF_YEAR,1);
+                  }
+                  return out;
+              }
+              static int[] weekQuestions(Context c) {
+                  ensureToday(c);
+                  int[] out=new int[7];
+                  SharedPreferences p=prefs(c);
+                  Calendar cal=Calendar.getInstance();
+                  cal.setFirstDayOfWeek(Calendar.MONDAY);
+                  cal.set(Calendar.DAY_OF_WEEK,Calendar.MONDAY);
+                  for(int i=0;i<7;i++) {
+                      String d=key(cal);
+                      out[i]=d.equals(todayKey())?p.getInt("questions",0):
+                          (cal.after(Calendar.getInstance())?0:p.getInt("history_q_"+d,0));
+                      cal.add(Calendar.DAY_OF_YEAR,1);
+                  }
+                  return out;
+              }
+          """
+          s = s[:start] + replacement + s[end:]
+          
+          # Mark activity immediately when a positive counter increment is recorded.
+          old = 'int next=Math.max(0,old+amount); p.edit().putInt("lectures",next).putInt("history_"+todayKey(),next).apply();'
+          new = 'int next=Math.max(0,old+amount); SharedPreferences.Editor e=p.edit().putInt("lectures",next).putInt("history_"+todayKey(),next); if(amount>0) e.putBoolean("active_"+todayKey(),true); e.apply();'
+          if old in s: s=s.replace(old,new,1)
+          old = 'int next=Math.max(0,old+amount); p.edit().putInt("questions",next).putInt("history_q_"+todayKey(),next).apply();'
+          new = 'int next=Math.max(0,old+amount); SharedPreferences.Editor e=p.edit().putInt("questions",next).putInt("history_q_"+todayKey(),next); if(amount>0) e.putBoolean("active_"+todayKey(),true); e.apply();'
+          if old in s: s=s.replace(old,new,1)
+
+          old = 'p.edit().putBoolean("check_"+i,value).apply();'
+          new = 'SharedPreferences.Editor edit=p.edit().putBoolean("check_"+i,value); if(value) edit.putBoolean("active_"+todayKey(),true); edit.apply();'
+          if old in s: s=s.replace(old,new,1)
+
+          # Guard against accidentally building if a required method was missed.
+          for token in ["static int[] weekQuestions(Context c)", "static int streak(Context c)", "Calendar.MONDAY", 'putBoolean("active_"+todayKey(),true)']:
+              if token not in s:
+                  raise SystemExit("Stats patch verification failed: missing " + token)
+          p.write_text(s)
+          print("Patched DailyData: Monday-Sunday weekly arrays and activity-based streak.")
+          PY
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build corrected debug APK
+        run: gradle --no-daemon assembleDebug
+
+      - name: Upload corrected APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: JDC-Stats-Fix-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
