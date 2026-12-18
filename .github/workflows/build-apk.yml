@@ -41,7 +41,7 @@ jobs:
               private static String key(Calendar cal) { return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cal.getTime()); }
               private static void saveHistory(Context c) {
                   SharedPreferences p=prefs(c); String d=p.getString("date",todayKey());
-                  p.edit().putInt("history_"+d,p.getInt("lectures",0)).apply();
+                  p.edit().putInt("history_"+d,p.getInt("lectures",0)).putInt("history_q_"+d,p.getInt("questions",0)).apply();
               }
               static void ensureToday(Context c) {
                   SharedPreferences p=prefs(c); String today=todayKey(), stored=p.getString("date","");
@@ -67,7 +67,7 @@ jobs:
               static void addQuestions(Context c,int amount) {
                   ensureToday(c); SharedPreferences p=prefs(c); int old=p.getInt("questions",0);
                   remember(c,"questions",old,-1,false);
-                  p.edit().putInt("questions",Math.max(0,old+amount)).apply();
+                  int next=Math.max(0,old+amount); p.edit().putInt("questions",next).putInt("history_q_"+todayKey(),next).apply();
               }
               static boolean checked(Context c,int i) { ensureToday(c); return prefs(c).getBoolean("check_"+i,false); }
               static void setChecked(Context c,int i,boolean value) {
@@ -88,7 +88,7 @@ jobs:
                   String type=p.getString("undo_type",""); int value=p.getInt("undo_value",0);
                   SharedPreferences.Editor e=p.edit();
                   if("lectures".equals(type)) e.putInt("lectures",value).putInt("history_"+todayKey(),value);
-                  else if("questions".equals(type)) e.putInt("questions",value);
+                  else if("questions".equals(type)) e.putInt("questions",value).putInt("history_q_"+todayKey(),value);
                   else if("check".equals(type)) {
                       int i=p.getInt("undo_index",-1);
                       if(i>=0&&i<CHECK_COUNT)e.putBoolean("check_"+i,p.getBoolean("undo_checked",false));
@@ -631,7 +631,7 @@ jobs:
           p=Path("app/src/main/java/com/jeedaily/v3/MainActivity.java")
           s=p.read_text()
           s=s.replace('private TextView dateLabel, lectureValue, questionValue, progressLabel, checklistProgress, streakValue;',
-                      'private TextView dateLabel, lectureValue, questionValue, progressLabel, checklistProgress, streakValue;\n              private ProgressBar checklistBar;')
+                      'private TextView dateLabel, lectureValue, questionValue, progressLabel, checklistProgress, streakValue, weekLectureSummary, weekQuestionSummary;\\n              private ProgressBar checklistBar;\\n              private final ArrayList<ProgressBar> weekLectureBars=new ArrayList<>(), weekQuestionBars=new ArrayList<>();\\n              private final ArrayList<TextView> weekLectureValues=new ArrayList<>(), weekQuestionValues=new ArrayList<>();')
           s=s.replace('                  content.addView(historyCard(),params(-1,-2,0,0,0,14));\n','',1)
           s=s.replace('''                  checklist.addView(titleRow,params(-1,-2,0,0,0,8));
                   for(int i=0;i<tasks.length;i++) {''',
@@ -647,21 +647,21 @@ jobs:
                       '''                  content.addView(checklist,params(-1,-2,0,0,0,14));
                   content.addView(historyCard(),params(-1,-2,0,0,0,14));
               }''',1)
-          new_func='''              private void addWeekRows(LinearLayout box,String heading,int[] values,int max,int color) {
-                  int total=0; for(int value:values) total+=value;
-                  box.addView(text(heading+"  ·  "+total+" TOTAL  ·  AVG "+(total/7),10,color,true),params(-1,-2,0,12,0,7));
+          new_func='''              private void addWeekRows(LinearLayout box,String heading,int[] values,int color,ArrayList<ProgressBar> bars,ArrayList<TextView> nums) {
+                  TextView summary=text(heading,10,color,true);
+                  box.addView(summary,params(-1,-2,0,12,0,7));
+                  if(heading.startsWith("LECTURES")) weekLectureSummary=summary; else weekQuestionSummary=summary;
                   String[] labels=DailyData.weekLabels();
                   for(int i=0;i<7;i++) {
                       LinearLayout line=new LinearLayout(this); line.setGravity(Gravity.CENTER_VERTICAL);
                       line.addView(text(labels[i].toUpperCase(),9,MUTED,false),new LinearLayout.LayoutParams(dp(31),-2));
                       ProgressBar bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
-                      bar.setMax(Math.max(1,max)); bar.setProgressTintList(android.content.res.ColorStateList.valueOf(color));
+                      bar.setMax(1); bar.setProgressTintList(android.content.res.ColorStateList.valueOf(color));
                       bar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(48,51,62)));
-                      bar.setProgress(Math.min(values[i],Math.max(1,max)));
                       line.addView(bar,new LinearLayout.LayoutParams(0,dp(5),1));
-                      TextView val=text(String.valueOf(values[i]),10,WHITE,true);
+                      TextView val=text("0",10,WHITE,true);
                       LinearLayout.LayoutParams vp=params(dp(30),-2,7,0,0,0); val.setGravity(Gravity.RIGHT); line.addView(val,vp);
-                      box.addView(line,params(-1,dp(15),0,2,0,2));
+                      box.addView(line,params(-1,dp(15),0,2,0,2)); bars.add(bar); nums.add(val);
                   }
               }
 
@@ -670,11 +670,24 @@ jobs:
                   LinearLayout row=new LinearLayout(this); row.setGravity(Gravity.CENTER_VERTICAL);
                   row.addView(text("STUDY STREAK",11,VIOLET,true),new LinearLayout.LayoutParams(0,-2,1));
                   streakValue=text("0 days",17,VIOLET,true); row.addView(streakValue); box.addView(row);
-                  addWeekRows(box,"LECTURES · LAST 7 DAYS",DailyData.weekLectures(this),6,RED);
-                  int[] qs=DailyData.weekQuestions(this);
-                  int max=1; for(int q:qs) max=Math.max(max,q);
-                  addWeekRows(box,"QUESTIONS · LAST 7 DAYS",qs,max,GREEN);
+                  addWeekRows(box,"LECTURES · LAST 7 DAYS",DailyData.weekLectures(this),RED,weekLectureBars,weekLectureValues);
+                  addWeekRows(box,"QUESTIONS · LAST 7 DAYS",DailyData.weekQuestions(this),GREEN,weekQuestionBars,weekQuestionValues);
                   return box;
+              }
+
+              private void refreshWeeklyStats() {
+                  int[] lectures=DailyData.weekLectures(this), questions=DailyData.weekQuestions(this);
+                  int lectureTotal=0,questionTotal=0,lectureMax=1,questionMax=1;
+                  for(int v:lectures){lectureTotal+=v;lectureMax=Math.max(lectureMax,v);}
+                  for(int v:questions){questionTotal+=v;questionMax=Math.max(questionMax,v);}
+                  weekLectureSummary.setText("LECTURES · LAST 7 DAYS   "+lectureTotal+" TOTAL · AVG "+(lectureTotal/7));
+                  weekQuestionSummary.setText("QUESTIONS · LAST 7 DAYS   "+questionTotal+" TOTAL · AVG "+(questionTotal/7));
+                  for(int i=0;i<7;i++) {
+                      weekLectureBars.get(i).setMax(lectureMax); weekLectureBars.get(i).setProgress(lectures[i]);
+                      weekLectureValues.get(i).setText(String.valueOf(lectures[i]));
+                      weekQuestionBars.get(i).setMax(questionMax); weekQuestionBars.get(i).setProgress(questions[i]);
+                      weekQuestionValues.get(i).setText(String.valueOf(questions[i]));
+                  }
               }
 
               private LinearLayout counterCard'''
@@ -685,19 +698,28 @@ jobs:
           s=s.replace(needle,methods+needle,1)
           s=s.replace('''                  checklistProgress.setText(DailyData.completed(this)+"/3");''',
                       '''                  checklistProgress.setText(DailyData.completed(this)+"/3");
+                  checklistBar.setProgress(DailyData.completed(this));
+                  refreshWeeklyStats();''')
+          s=s.replace("private LinearLayout historyCard() {","private LinearLayout historyCardOld() {",1)
+          needle="    private LinearLayout counterCard(String label, boolean lecture) {"
+          methods=new_func.rsplit("    private LinearLayout counterCard",1)[0]
+          if needle not in s: raise SystemExit("counterCard insertion point not found")
+          s=s.replace(needle,methods+needle,1)
+          s=s.replace('''                  checklistProgress.setText(DailyData.completed(this)+"/3");''',
+                      '''                  checklistProgress.setText(DailyData.completed(this)+"/3");
                   checklistBar.setProgress(DailyData.completed(this));''')
-          s=s.replace('private static final int BG=Color.rgb(3,3,3), PANEL=Color.rgb(17,17,17), PANEL2=Color.rgb(29,29,29);',
-                      'private static final int BG=Color.rgb(5,7,12), PANEL=Color.argb(218,20,24,34), PANEL2=Color.argb(230,31,37,51);')
+           s=s.replace('private static final int BG=Color.rgb(3,3,3), PANEL=Color.rgb(17,17,17), PANEL2=Color.rgb(29,29,29);',
+                      'private static final int BG=Color.rgb(5,7,12), PANEL=Color.argb(145,45,54,76), PANEL2=Color.argb(155,36,43,61);')
           s=s.replace('private static final int RED=Color.rgb(240,120,131), GREEN=Color.rgb(117,217,162), BLUE=Color.rgb(131,169,255);',
-                      'private static final int RED=Color.rgb(255,83,105), GREEN=Color.rgb(82,245,155), BLUE=Color.rgb(99,164,255), VIOLET=Color.rgb(184,139,255);')
+                      'private static final int RED=Color.rgb(255,64,96), GREEN=Color.rgb(62,255,158), BLUE=Color.rgb(72,164,255), VIOLET=Color.rgb(190,112,255);')
           s=s.replace('private static final int BG=Color.rgb(7,9,14), PANEL=Color.argb(205,25,29,40), PANEL2=Color.argb(220,37,42,56);',
-                      'private static final int BG=Color.rgb(5,7,12), PANEL=Color.argb(218,20,24,34), PANEL2=Color.argb(230,31,37,51);')
+                      'private static final int BG=Color.rgb(5,7,12), PANEL=Color.argb(145,45,54,76), PANEL2=Color.argb(155,36,43,61);')
           s=s.replace('bg.setColor(PANEL);bg.setCornerRadius(dp(16));bg.setStroke(dp(1),Color.rgb(37,37,37));',
-                      'bg.setColor(PANEL);bg.setCornerRadius(dp(18));bg.setStroke(dp(1),Color.argb(105,145,165,205));')
+                      'bg.setColor(PANEL);bg.setCornerRadius(dp(18));bg.setStroke(dp(1),Color.argb(145,150,175,230));')
           p.write_text(s)
 
           p=Path("app/src/main/res/layout/jee_widget.xml")
-          x=p.read_text().replace("#F07883","#FF5369").replace("#75D9A2","#52F59B").replace("#83A9FF","#63A6FF")
+          x=p.read_text().replace("#030303","#99070A12").replace("#1D1D1D","#55252D42").replace("#FF3838","#FF4060").replace("#35D477","#3EFF9E").replace("#398BFF","#48A4FF").replace("#F0F0F0","#E8ECF8").replace("#878787","#A5AEC2")
           p.write_text(x)
           p=Path("app/src/main/res/xml/jee_widget_info.xml")
           p.write_text(p.read_text().replace('android:minHeight="285dp"','android:minHeight="390dp"'))
