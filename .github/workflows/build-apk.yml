@@ -649,7 +649,6 @@ jobs:
           )
           # Keep the old chart method unused; the new one stores references for live refresh.
           s = s.replace("private LinearLayout historyCard() {","private LinearLayout historyCardOld() {",1)
-          needle = "              private LinearLayout counterCard(String label, boolean lecture) {"
           methods = """
               private void addWeekRows(LinearLayout box,String heading,int[] values,int color,ArrayList<ProgressBar> bars,ArrayList<TextView> nums) {
                   TextView summary=text(heading,10,color,true);
@@ -695,9 +694,10 @@ jobs:
               }
 
           """
-          if needle not in s:
-              raise SystemExit("Could not locate counterCard insertion point")
-          s = s.replace(needle,methods+needle,1)
+          class_end = s.rfind("}")
+          if class_end < 0:
+              raise SystemExit("Could not locate MainActivity class end")
+          s = s[:class_end] + methods + s[class_end:]
           s = s.replace(
               '                  checklistProgress.setText(DailyData.completed(this)+"/3");',
               '                  checklistProgress.setText(DailyData.completed(this)+"/3");\n                  checklistBar.setProgress(DailyData.completed(this));\n                  refreshWeeklyStats();'
