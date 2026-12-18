@@ -332,6 +332,101 @@ jobs:
           </resources>
           XML
 
+      - name: Apply glass design and register home-screen widget
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          base = Path("app/src/main")
+          java = base / "java/com/jeedaily/v3/MainActivity.java"
+          s = java.read_text()
+          s = s.replace(
+              "private static final int BG=Color.rgb(3,3,3), PANEL=Color.rgb(17,17,17), PANEL2=Color.rgb(29,29,29);",
+              "private static final int BG=Color.rgb(7,9,14), PANEL=Color.argb(205,25,29,40), PANEL2=Color.argb(220,37,42,56);"
+          )
+          s = s.replace(
+              "private static final int RED=Color.rgb(255,56,56), GREEN=Color.rgb(53,212,119), BLUE=Color.rgb(57,139,255);",
+              "private static final int RED=Color.rgb(240,120,131), GREEN=Color.rgb(117,217,162), BLUE=Color.rgb(131,169,255);"
+          )
+          s = s.replace(
+              "bg.setColor(PANEL);bg.setCornerRadius(dp(16));bg.setStroke(dp(1),Color.rgb(37,37,37));",
+              "bg.setColor(PANEL);bg.setCornerRadius(dp(18));bg.setStroke(dp(1),Color.argb(105,150,165,195));"
+          )
+          s = s.replace(
+              "getWindow().setStatusBarColor(BG); getWindow().setNavigationBarColor(BG);",
+              "getWindow().setStatusBarColor(BG); getWindow().setNavigationBarColor(BG);"
+          )
+          java.write_text(s)
+
+          # Smoked-glass surface for the full widget.
+          drawable = base / "res/drawable/widget_glass_background.xml"
+          drawable.write_text('''<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <corners android:radius="18dp"/>
+              <solid android:color="#E6171B27"/>
+              <stroke android:width="1dp" android:color="#557F8DA8"/>
+              <padding android:left="1dp" android:top="1dp" android:right="1dp" android:bottom="1dp"/>
+          </shape>''')
+
+          layout = base / "res/layout/jee_widget.xml"
+          x = layout.read_text()
+          x = x.replace('android:background="#030303"', 'android:background="@drawable/widget_glass_background"')
+          x = x.replace('android:padding="13dp"', 'android:padding="15dp"')
+          x = x.replace('#FF3838', '#F07883').replace('#35D477', '#75D9A2').replace('#398BFF', '#83A9FF')
+          x = x.replace('#030303', '#07090E').replace('#111111', '#191D28')
+          layout.write_text(x)
+
+          # Replace the old radial flower mark with a single continuous abstract loop/J path.
+          icon = base / "res/drawable/ic_jee_mark.xml"
+          icon.write_text('''<vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="#07090E" android:pathData="M0,0h108v108h-108z"/>
+              <path android:fillColor="#00000000" android:strokeColor="#C2C8D2" android:strokeWidth="2.35"
+                  android:strokeLineCap="round" android:strokeLineJoin="round"
+                  android:pathData="M53,13 C72,13 83,29 76,43 C71,54 55,60 43,53 C31,46 31,31 42,25 C53,19 67,26 68,38 C69,49 59,55 50,62 C39,71 31,83 38,92 C45,101 62,98 69,87 C75,77 68,66 57,66 C46,66 39,76 31,85 C24,93 17,91 19,82 C21,73 32,69 39,64 C49,57 54,49 54,39"/>
+              <path android:fillColor="#00000000" android:strokeColor="#6F7888" android:strokeWidth="0.8"
+                  android:strokeLineCap="round" android:pathData="M53,13 C72,13 83,29 76,43 C71,54 55,60 43,53 C31,46 31,31 42,25"/>
+          </vector>''')
+
+          # Ensure Android knows this is a home-screen widget. Missing receiver metadata
+          # is a common reason the widget never appears in the launcher picker.
+          manifest = base / "AndroidManifest.xml"
+          tree = ET.parse(manifest)
+          root = tree.getroot()
+          A = "{http://schemas.android.com/apk/res/android}"
+          app = root.find("application")
+          if app is None:
+              raise SystemExit("AndroidManifest.xml has no application element")
+          app.set(A+"icon", "@drawable/ic_jee_mark")
+          app.set(A+"roundIcon", "@drawable/ic_jee_mark")
+          receiver = None
+          for item in app.findall("receiver"):
+              if item.get(A+"name") in (".JeeWidgetProvider", "com.jeedaily.v3.JeeWidgetProvider"):
+                  receiver = item
+                  break
+          if receiver is None:
+              receiver = ET.SubElement(app, "receiver")
+          receiver.set(A+"name", ".JeeWidgetProvider")
+          receiver.set(A+"label", "JEE Daily")
+          receiver.set(A+"exported", "true")
+          meta = receiver.find("meta-data")
+          if meta is None:
+              meta = ET.SubElement(receiver, "meta-data")
+          meta.set(A+"name", "android.appwidget.provider")
+          meta.set(A+"resource", "@xml/jee_widget_info")
+          intent = receiver.find("intent-filter")
+          if intent is None:
+              intent = ET.SubElement(receiver, "intent-filter")
+          action = intent.find("action")
+          if action is None:
+              action = ET.SubElement(intent, "action")
+          action.set(A+"name", "android.appwidget.action.APPWIDGET_UPDATE")
+          tree.write(manifest, encoding="utf-8", xml_declaration=True)
+
+          print("Applied muted RGB glass surfaces, abstract loop-J mark, and explicit widget receiver metadata.")
+          PY
+
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
