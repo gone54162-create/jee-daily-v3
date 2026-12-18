@@ -563,7 +563,7 @@ jobs:
           wi = ET.parse(widget_info)
           wroot = wi.getroot()
           wroot.set(A+"minWidth", "250dp")
-          wroot.set(A+"minHeight", "285dp")
+          wroot.set(A+"minHeight", "410dp")
           # Allow two-axis resizing, including shrinking below the default footprint.
           wroot.set(A+"minResizeWidth", "110dp")
           wroot.set(A+"minResizeHeight", "110dp")
