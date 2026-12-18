@@ -18,53 +18,319 @@ jobs:
       - name: Extract Android project ZIP
         run: unzip -o JEE-Daily-V3-Android-Project.zip -d .
 
-      - name: Fix widget RemoteViews layout
+      - name: Apply final app and widget design
         shell: bash
         run: |
-          cat > app/src/main/res/layout/jee_widget.xml <<'WIDGET_XML'
+          cat > app/src/main/java/com/jeedaily/v3/DailyData.java <<'JAVA'
+          package com.jeedaily.v3;
+
+          import android.content.Context;
+          import android.content.SharedPreferences;
+          import java.text.SimpleDateFormat;
+          import java.util.Date;
+          import java.util.Locale;
+
+          final class DailyData {
+              static final String PREFS = "jee_daily_data";
+              static final int CHECK_COUNT = 3;
+              private DailyData() {}
+              static SharedPreferences prefs(Context c) { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
+              static String todayKey() { return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date()); }
+              static String displayDate() { return new SimpleDateFormat("EEE, d MMM yyyy", Locale.getDefault()).format(new Date()); }
+              static void ensureToday(Context c) {
+                  SharedPreferences p = prefs(c);
+                  String today = todayKey();
+                  if (!today.equals(p.getString("date", ""))) {
+                      p.edit().putString("date", today).putInt("lectures", 0).putInt("questions", 0)
+                          .putBoolean("check_0", false).putBoolean("check_1", false).putBoolean("check_2", false).apply();
+                  }
+              }
+              static int lectures(Context c) { ensureToday(c); return prefs(c).getInt("lectures", 0); }
+              static int questions(Context c) { ensureToday(c); return prefs(c).getInt("questions", 0); }
+              static void addLectures(Context c, int amount) { ensureToday(c); SharedPreferences p=prefs(c); p.edit().putInt("lectures", Math.max(0,p.getInt("lectures",0)+amount)).apply(); }
+              static void addQuestions(Context c, int amount) { ensureToday(c); SharedPreferences p=prefs(c); p.edit().putInt("questions", Math.max(0,p.getInt("questions",0)+amount)).apply(); }
+              static boolean checked(Context c, int i) { ensureToday(c); return prefs(c).getBoolean("check_"+i,false); }
+              static void setChecked(Context c, int i, boolean value) { ensureToday(c); prefs(c).edit().putBoolean("check_"+i,value).apply(); }
+              static int completed(Context c) { int n=0; for(int i=0;i<CHECK_COUNT;i++) if(checked(c,i)) n++; return n; }
+          }
+          JAVA
+
+          cat > app/src/main/java/com/jeedaily/v3/MainActivity.java <<'JAVA'
+          package com.jeedaily.v3;
+
+          import android.app.Activity;
+          import android.graphics.Color;
+          import android.graphics.Typeface;
+          import android.graphics.drawable.GradientDrawable;
+          import android.os.Bundle;
+          import android.view.Gravity;
+          import android.widget.Button;
+          import android.widget.CheckBox;
+          import android.widget.LinearLayout;
+          import android.widget.ProgressBar;
+          import android.widget.ScrollView;
+          import android.widget.TextView;
+          import java.util.ArrayList;
+
+          public class MainActivity extends Activity {
+              private static final int BG=Color.rgb(3,3,3), PANEL=Color.rgb(17,17,17), PANEL2=Color.rgb(29,29,29);
+              private static final int WHITE=Color.rgb(240,240,240), MUTED=Color.rgb(135,135,135);
+              private static final int RED=Color.rgb(255,56,56), GREEN=Color.rgb(53,212,119), BLUE=Color.rgb(57,139,255);
+              private static final int LECTURE_GOAL=6;
+              private final String[] tasks={"Complete lectures","Question practice","Revision + mistake review"};
+              private final ArrayList<CheckBox> checks=new ArrayList<>();
+              private LinearLayout content;
+              private TextView dateLabel, lectureValue, questionValue, progressLabel, checklistProgress;
+              private ProgressBar lectureProgress;
+
+              @Override protected void onCreate(Bundle state) {
+                  super.onCreate(state);
+                  getWindow().setStatusBarColor(BG); getWindow().setNavigationBarColor(BG);
+                  DailyData.ensureToday(this); MidnightResetReceiver.schedule(this);
+                  buildLayout(); refresh();
+              }
+              @Override protected void onResume() { super.onResume(); DailyData.ensureToday(this); if(content!=null) refresh(); }
+
+              private void buildLayout() {
+                  ScrollView scroll=new ScrollView(this); scroll.setFillViewport(true); scroll.setBackgroundColor(BG);
+                  content=new LinearLayout(this); content.setOrientation(LinearLayout.VERTICAL);
+                  content.setPadding(dp(18),dp(22),dp(18),dp(26));
+                  scroll.addView(content,new ScrollView.LayoutParams(-1,-2)); setContentView(scroll);
+
+                  LinearLayout header=new LinearLayout(this); header.setGravity(Gravity.CENTER_VERTICAL);
+                  TextView brand=text("JEE Daily",20,WHITE,true); header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
+                  dateLabel=text("Today",11,MUTED,false); header.addView(dateLabel);
+                  content.addView(header,params(-1,-2,0,0,0,20));
+
+                  LinearLayout counters=new LinearLayout(this);
+                  LinearLayout.LayoutParams left=new LinearLayout.LayoutParams(0,-2,1); left.setMargins(0,0,dp(6),0);
+                  LinearLayout.LayoutParams right=new LinearLayout.LayoutParams(0,-2,1); right.setMargins(dp(6),0,0,0);
+                  counters.addView(counterCard("LECTURES TODAY",true),left);
+                  counters.addView(counterCard("QUESTIONS SOLVED",false),right);
+                  content.addView(counters,params(-1,-2,0,0,0,14));
+
+                  LinearLayout progress=card();
+                  progress.addView(text("DAILY LECTURE PROGRESS",12,GREEN,true));
+                  LinearLayout progressMeta=new LinearLayout(this); progressMeta.setGravity(Gravity.CENTER_VERTICAL);
+                  progressLabel=text("0 / 6 lectures",12,MUTED,false);
+                  progressMeta.addView(progressLabel,new LinearLayout.LayoutParams(0,-2,1));
+                  progress.addView(progressMeta,params(-1,-2,0,10,0,7));
+                  lectureProgress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+                  lectureProgress.setMax(LECTURE_GOAL); lectureProgress.setProgressTintList(android.content.res.ColorStateList.valueOf(GREEN));
+                  lectureProgress.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(50,50,50)));
+                  progress.addView(lectureProgress,params(-1,dp(7),0,0,0,0));
+                  content.addView(progress,params(-1,-2,0,0,0,14));
+
+                  LinearLayout checklist=card();
+                  LinearLayout titleRow=new LinearLayout(this); titleRow.setGravity(Gravity.CENTER_VERTICAL);
+                  titleRow.addView(text("DAILY CHECKLIST",12,BLUE,true),new LinearLayout.LayoutParams(0,-2,1));
+                  checklistProgress=text("0/3",12,BLUE,true); titleRow.addView(checklistProgress);
+                  checklist.addView(titleRow,params(-1,-2,0,0,0,8));
+                  for(int i=0;i<tasks.length;i++) {
+                      final int index=i;
+                      CheckBox cb=new CheckBox(this); cb.setText(tasks[i]); cb.setTextColor(WHITE); cb.setTextSize(14);
+                      cb.setButtonTintList(new android.content.res.ColorStateList(
+                          new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{BLUE,MUTED}));
+                      cb.setPadding(0,dp(6),0,dp(6));
+                      cb.setOnCheckedChangeListener((button,checked)->{DailyData.setChecked(this,index,checked); refresh(); WidgetRefresh.update(this);});
+                      checks.add(cb); checklist.addView(cb,params(-1,-2,0,0,0,0));
+                  }
+                  content.addView(checklist,params(-1,-2,0,0,0,14));
+              }
+
+              private LinearLayout counterCard(String label, boolean lecture) {
+                  LinearLayout box=card(); box.setMinimumHeight(dp(132));
+                  box.addView(text(label,10,RED,true));
+                  TextView value=text("0",32,RED,true); box.addView(value,params(-1,-2,0,10,0,8));
+                  if(lecture) lectureValue=value; else questionValue=value;
+                  LinearLayout controls=new LinearLayout(this); controls.setGravity(Gravity.CENTER_VERTICAL);
+                  Button minus=smallButton("−"), plus=smallButton(lecture?"+ 1":"+ 5");
+                  minus.setOnClickListener(v->{if(lecture)DailyData.addLectures(this,-1);else DailyData.addQuestions(this,-1);refresh();WidgetRefresh.update(this);});
+                  plus.setOnClickListener(v->{if(lecture)DailyData.addLectures(this,1);else DailyData.addQuestions(this,5);refresh();WidgetRefresh.update(this);});
+                  controls.addView(minus,new LinearLayout.LayoutParams(0,dp(38),1));
+                  LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(0,dp(38),1);pp.setMargins(dp(5),0,0,0);controls.addView(plus,pp);
+                  box.addView(controls); return box;
+              }
+              private LinearLayout card() {
+                  LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(dp(14),dp(14),dp(14),dp(14));
+                  GradientDrawable bg=new GradientDrawable();bg.setColor(PANEL);bg.setCornerRadius(dp(16));bg.setStroke(dp(1),Color.rgb(37,37,37));box.setBackground(bg);return box;
+              }
+              private Button smallButton(String label) {
+                  Button b=new Button(this);b.setText(label);b.setTextSize(12);b.setTextColor(WHITE);b.setAllCaps(false);b.setMinHeight(0);b.setMinimumHeight(0);b.setPadding(dp(6),0,dp(6),0);
+                  GradientDrawable d=new GradientDrawable();d.setColor(PANEL2);d.setCornerRadius(dp(9));b.setBackground(d);return b;
+              }
+              private TextView text(String value,int size,int color,boolean bold) {
+                  TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;
+              }
+              private LinearLayout.LayoutParams params(int w,int h,int l,int top,int r,int bottom) {
+                  LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(w,h);p.setMargins(dp(l),dp(top),dp(r),dp(bottom));return p;
+              }
+              private int dp(float n) { return (int)(n*getResources().getDisplayMetrics().density+0.5f); }
+              private void refresh() {
+                  if(content==null)return;
+                  dateLabel.setText(DailyData.displayDate());
+                  lectureValue.setText(String.valueOf(DailyData.lectures(this)));
+                  questionValue.setText(String.valueOf(DailyData.questions(this)));
+                  int count=DailyData.lectures(this);
+                  progressLabel.setText(count+" / "+LECTURE_GOAL+" lectures");
+                  lectureProgress.setProgress(Math.min(count,LECTURE_GOAL));
+                  checklistProgress.setText(DailyData.completed(this)+"/3");
+                  for(int i=0;i<checks.size();i++) {
+                      CheckBox cb=checks.get(i);cb.setOnCheckedChangeListener(null);cb.setChecked(DailyData.checked(this,i));
+                      final int index=i;cb.setOnCheckedChangeListener((button,checked)->{DailyData.setChecked(this,index,checked);refresh();WidgetRefresh.update(this);});
+                  }
+              }
+          }
+          JAVA
+
+          cat > app/src/main/java/com/jeedaily/v3/JeeWidgetProvider.java <<'JAVA'
+          package com.jeedaily.v3;
+
+          import android.app.PendingIntent;
+          import android.appwidget.AppWidgetManager;
+          import android.appwidget.AppWidgetProvider;
+          import android.content.ComponentName;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.widget.RemoteViews;
+
+          public class JeeWidgetProvider extends AppWidgetProvider {
+              static final String ACTION_LECTURE="com.jeedaily.v3.ADD_LECTURE";
+              static final String ACTION_QUESTION="com.jeedaily.v3.ADD_QUESTIONS";
+              static final String ACTION_CHECK="com.jeedaily.v3.TOGGLE_CHECK";
+              @Override public void onUpdate(Context context,AppWidgetManager manager,int[] ids) {
+                  DailyData.ensureToday(context);MidnightResetReceiver.schedule(context);
+                  for(int id:ids)updateOne(context,manager,id);
+              }
+              private void updateOne(Context c,AppWidgetManager manager,int id) {
+                  RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.jee_widget);
+                  v.setTextViewText(R.id.widget_date,DailyData.displayDate());
+                  v.setTextViewText(R.id.widget_lectures,String.valueOf(DailyData.lectures(c)));
+                  v.setTextViewText(R.id.widget_questions,String.valueOf(DailyData.questions(c)));
+                  v.setTextViewText(R.id.widget_progress_label,Math.min(DailyData.lectures(c),6)+" / 6 lectures");
+                  v.setProgressBar(R.id.widget_progress,6,Math.min(DailyData.lectures(c),6),false);
+                  v.setTextViewText(R.id.widget_checklist_count,DailyData.completed(c)+"/3");
+                  int[] rowIds={R.id.widget_check_0,R.id.widget_check_1,R.id.widget_check_2};
+                  String[] labels={"Complete lectures","Question practice","Revision + mistake review"};
+                  for(int i=0;i<3;i++) {
+                      boolean checked=DailyData.checked(c,i);
+                      v.setTextViewText(rowIds[i],(checked?"✓  ":"□  ")+labels[i]);
+                      Intent toggle=new Intent(c,JeeWidgetProvider.class).setAction(ACTION_CHECK).putExtra("check_index",i);
+                      PendingIntent pi=PendingIntent.getBroadcast(c,4200+i,toggle,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+                      v.setOnClickPendingIntent(rowIds[i],pi);
+                  }
+                  Intent open=new Intent(c,MainActivity.class);
+                  PendingIntent openPi=PendingIntent.getActivity(c,4100,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+                  v.setOnClickPendingIntent(R.id.widget_root,openPi);
+                  Intent lecture=new Intent(c,JeeWidgetProvider.class).setAction(ACTION_LECTURE);
+                  v.setOnClickPendingIntent(R.id.widget_lecture_add,PendingIntent.getBroadcast(c,4101,lecture,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
+                  Intent question=new Intent(c,JeeWidgetProvider.class).setAction(ACTION_QUESTION);
+                  v.setOnClickPendingIntent(R.id.widget_question_add,PendingIntent.getBroadcast(c,4103,question,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
+                  manager.updateAppWidget(id,v);
+              }
+              @Override public void onReceive(Context c,Intent intent) {
+                  super.onReceive(c,intent);String action=intent.getAction();
+                  if(ACTION_LECTURE.equals(action))DailyData.addLectures(c,1);
+                  else if(ACTION_QUESTION.equals(action))DailyData.addQuestions(c,5);
+                  else if(ACTION_CHECK.equals(action)){int i=intent.getIntExtra("check_index",-1);if(i>=0&&i<3)DailyData.setChecked(c,i,!DailyData.checked(c,i));}
+                  else return;
+                  WidgetRefresh.update(c);
+              }
+          }
+          JAVA
+
+          cat > app/src/main/res/layout/jee_widget.xml <<'XML'
           <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
               android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent"
-              android:orientation="vertical" android:padding="14dp" android:background="#151519">
+              android:orientation="vertical" android:padding="13dp" android:background="#030303">
               <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
-                  <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="JEE DAILY" android:textColor="#E8E8ED" android:textStyle="bold" android:textSize="14sp" android:letterSpacing="0.08" />
-                  <TextView android:id="@+id/widget_date" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#92929D" android:textSize="11sp" android:text="Today" />
+                  <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="JEE DAILY" android:textColor="#F0F0F0" android:textStyle="bold" android:textSize="14sp" android:letterSpacing="0.08"/>
+                  <TextView android:id="@+id/widget_date" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#878787" android:textSize="10sp" android:text="Today"/>
               </LinearLayout>
-              <TextView android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="10dp" android:layout_marginBottom="10dp" android:background="#303039" android:text="" />
+              <TextView android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="8dp" android:layout_marginBottom="8dp" android:background="#292929" android:text=""/>
               <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
                   <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
-                      <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="LECTURES" android:textColor="#92929D" android:textSize="10sp" />
-                      <TextView android:id="@+id/widget_lectures" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="0" android:textColor="#E8E8ED" android:textSize="25sp" android:textStyle="bold" />
-                      <TextView android:id="@+id/widget_lecture_add" android:layout_width="wrap_content" android:layout_height="32dp" android:gravity="center" android:paddingLeft="13dp" android:paddingRight="13dp" android:background="#282830" android:text="+ Lecture" android:textColor="#D5D5DE" android:textSize="11sp" />
+                      <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="LECTURES TODAY" android:textColor="#FF3838" android:textSize="9sp" android:textStyle="bold"/>
+                      <TextView android:id="@+id/widget_lectures" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="0" android:textColor="#FF3838" android:textSize="24sp" android:textStyle="bold"/>
+                      <TextView android:id="@+id/widget_lecture_add" android:layout_width="wrap_content" android:layout_height="30dp" android:gravity="center" android:paddingLeft="12dp" android:paddingRight="12dp" android:background="#1D1D1D" android:text="+ 1" android:textColor="#EEEEEE" android:textSize="11sp"/>
                   </LinearLayout>
                   <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
-                      <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="QUESTIONS" android:textColor="#92929D" android:textSize="10sp" />
-                      <TextView android:id="@+id/widget_questions" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="0 / 30" android:textColor="#E8E8ED" android:textSize="25sp" android:textStyle="bold" />
-                      <TextView android:id="@+id/widget_question_add" android:layout_width="wrap_content" android:layout_height="32dp" android:gravity="center" android:paddingLeft="13dp" android:paddingRight="13dp" android:background="#282830" android:text="+ 5 Questions" android:textColor="#D5D5DE" android:textSize="11sp" />
+                      <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="QUESTIONS SOLVED" android:textColor="#FF3838" android:textSize="9sp" android:textStyle="bold"/>
+                      <TextView android:id="@+id/widget_questions" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="0" android:textColor="#FF3838" android:textSize="24sp" android:textStyle="bold"/>
+                      <TextView android:id="@+id/widget_question_add" android:layout_width="wrap_content" android:layout_height="30dp" android:gravity="center" android:paddingLeft="12dp" android:paddingRight="12dp" android:background="#1D1D1D" android:text="+ 5" android:textColor="#EEEEEE" android:textSize="11sp"/>
                   </LinearLayout>
               </LinearLayout>
-              <ProgressBar android:id="@+id/widget_progress" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="5dp" android:layout_marginTop="12dp" android:progress="0" android:max="30" android:progressTint="#8B7CF6" android:progressBackgroundTint="#383842" />
-              <TextView android:id="@+id/widget_checklist" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="TODAY  ·  0/4 complete" android:textColor="#92929D" android:textSize="11sp" />
-              <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:text="Tap card to open JEE Daily" android:textColor="#777782" android:textSize="10sp" />
+              <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="9dp" android:text="DAILY LECTURE PROGRESS" android:textColor="#35D477" android:textStyle="bold" android:textSize="10sp"/>
+              <TextView android:id="@+id/widget_progress_label" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="0 / 6 lectures" android:textColor="#AAAAAA" android:textSize="10sp"/>
+              <ProgressBar android:id="@+id/widget_progress" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="6dp" android:layout_marginTop="4dp" android:progress="0" android:max="6" android:progressTint="#35D477" android:progressBackgroundTint="#333333"/>
+              <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="9dp">
+                  <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="DAILY CHECKLIST" android:textColor="#398BFF" android:textStyle="bold" android:textSize="10sp"/>
+                  <TextView android:id="@+id/widget_checklist_count" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0/3" android:textColor="#398BFF" android:textSize="10sp" android:textStyle="bold"/>
+              </LinearLayout>
+              <TextView android:id="@+id/widget_check_0" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingTop="4dp" android:paddingBottom="3dp" android:text="□  Complete lectures" android:textColor="#EAEAEA" android:textSize="11sp"/>
+              <TextView android:id="@+id/widget_check_1" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingTop="3dp" android:paddingBottom="3dp" android:text="□  Question practice" android:textColor="#EAEAEA" android:textSize="11sp"/>
+              <TextView android:id="@+id/widget_check_2" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingTop="3dp" android:paddingBottom="3dp" android:text="□  Revision + mistake review" android:textColor="#EAEAEA" android:textSize="11sp"/>
           </LinearLayout>
-          WIDGET_XML
+          XML
 
-      - name: Inspect widget source
-        shell: bash
-        run: |
-          echo "=== PROJECT FILES ==="
-          find app/src/main -type f | sort
-          while IFS= read -r f; do
-            case "$f" in
-              *.java|*AndroidManifest.xml|*jee_widget*.xml|*/values/*.xml)
-                echo "===== $f ====="
-                cat "$f"
-                ;;
-            esac
-          done < <(find app/src/main -type f | sort)
-          echo "===== app/build.gradle ====="
-          cat app/build.gradle
-          echo "===== settings.gradle ====="
-          cat settings.gradle
+          cat > app/src/main/res/xml/jee_widget_info.xml <<'XML'
+          <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+              android:minWidth="250dp" android:minHeight="270dp"
+              android:targetCellWidth="3" android:targetCellHeight="4"
+              android:updatePeriodMillis="0" android:initialLayout="@layout/jee_widget"
+              android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen"
+              android:description="@string/widget_description"/>
+          XML
+
+          cat > app/src/main/res/drawable/ic_jee_mark.xml <<'XML'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="#030303" android:pathData="M0,0h108v108h-108z"/>
+              <group android:pivotX="54" android:pivotY="54">
+                  <path android:fillColor="#00000000" android:strokeColor="#A7A7A7" android:strokeWidth="1.8" android:pathData="M54,12 C66,12 66,96 54,96 C42,96 42,12 54,12 Z"/>
+              </group>
+              <group android:pivotX="54" android:pivotY="54" android:rotation="30"><path android:fillColor="#00000000" android:strokeColor="#A7A7A7" android:strokeWidth="1.8" android:pathData="M54,12 C66,12 66,96 54,96 C42,96 42,12 54,12 Z"/></group>
+              <group android:pivotX="54" android:pivotY="54" android:rotation="60"><path android:fillColor="#00000000" android:strokeColor="#A7A7A7" android:strokeWidth="1.8" android:pathData="M54,12 C66,12 66,96 54,96 C42,96 42,12 54,12 Z"/></group>
+              <group android:pivotX="54" android:pivotY="54" android:rotation="90"><path android:fillColor="#00000000" android:strokeColor="#A7A7A7" android:strokeWidth="1.8" android:pathData="M54,12 C66,12 66,96 54,96 C42,96 42,12 54,12 Z"/></group>
+              <group android:pivotX="54" android:pivotY="54" android:rotation="120"><path android:fillColor="#00000000" android:strokeColor="#A7A7A7" android:strokeWidth="1.8" android:pathData="M54,12 C66,12 66,96 54,96 C42,96 42,12 54,12 Z"/></group>
+              <group android:pivotX="54" android:pivotY="54" android:rotation="150"><path android:fillColor="#00000000" android:strokeColor="#A7A7A7" android:strokeWidth="1.8" android:pathData="M54,12 C66,12 66,96 54,96 C42,96 42,12 54,12 Z"/></group>
+              <group android:pivotX="54" android:pivotY="54" android:rotation="180"><path android:fillColor="#00000000" android:strokeColor="#A7A7A7" android:strokeWidth="1.8" android:pathData="M54,12 C66,12 66,96 54,96 C42,96 42,12 54,12 Z"/></group>
+              <group android:pivotX="54" android:pivotY="54" android:rotation="210"><path android:fillColor="#00000000" android:strokeColor="#A7A7A7" android:strokeWidth="1.8" android:pathData="M54,12 C66,12 66,96 54,96 C42,96 42,12 54,12 Z"/></group>
+              <group android:pivotX="54" android:pivotY="54" android:rotation="240"><path android:fillColor="#00000000" android:strokeColor="#A7A7A7" android:strokeWidth="1.8" android:pathData="M54,12 C66,12 66,96 54,96 C42,96 42,12 54,12 Z"/></group>
+              <group android:pivotX="54" android:pivotY="54" android:rotation="270"><path android:fillColor="#00000000" android:strokeColor="#A7A7A7" android:strokeWidth="1.8" android:pathData="M54,12 C66,12 66,96 54,96 C42,96 42,12 54,12 Z"/></group>
+              <group android:pivotX="54" android:pivotY="54" android:rotation="300"><path android:fillColor="#00000000" android:strokeColor="#A7A7A7" android:strokeWidth="1.8" android:pathData="M54,12 C66,12 66,96 54,96 C42,96 42,12 54,12 Z"/></group>
+              <group android:pivotX="54" android:pivotY="54" android:rotation="330"><path android:fillColor="#00000000" android:strokeColor="#A7A7A7" android:strokeWidth="1.8" android:pathData="M54,12 C66,12 66,96 54,96 C42,96 42,12 54,12 Z"/></group>
+              <path android:fillColor="#D0D0D0" android:pathData="M39,34h31v8h-11v26c0,12 -7,19 -19,19 -9,0 -16,-4 -20,-11l8,-5c3,5 7,7 12,7 7,0 11,-4 11,-11V42H39z"/>
+          </vector>
+          XML
+
+          cat > app/src/main/res/values/colors.xml <<'XML'
+          <resources>
+              <color name="black">#030303</color>
+              <color name="charcoal">#111111</color>
+              <color name="panel">#111111</color>
+              <color name="panel_light">#1D1D1D</color>
+              <color name="violet">#398BFF</color>
+              <color name="violet_dim">#245A9D</color>
+              <color name="silver">#F0F0F0</color>
+              <color name="muted">#878787</color>
+              <color name="line">#292929</color>
+          </resources>
+          XML
+
+          cat > app/src/main/res/values/styles.xml <<'XML'
+          <resources>
+              <style name="AppTheme" parent="android:style/Theme.Material.NoActionBar">
+                  <item name="android:fontFamily">sans</item>
+                  <item name="android:colorAccent">#398BFF</item>
+                  <item name="android:windowLightStatusBar">false</item>
+                  <item name="android:statusBarColor">#030303</item>
+                  <item name="android:navigationBarColor">#030303</item>
+                  <item name="android:windowBackground">#030303</item>
+                  <item name="android:windowActionModeOverlay">true</item>
+              </style>
+          </resources>
+          XML
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
