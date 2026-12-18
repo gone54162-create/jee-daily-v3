@@ -891,12 +891,16 @@ jobs:
               s = s.replace(old,new,1)
           else:
               # Match the weekly block independent of indentation/line wrapping.
-              import re
-              pattern = r'(?s)int\\[\\] weekL=DailyData\\.weekLectures\\(c\\), weekQ=DailyData\\.weekQuestions\\(c\\);.*?for\\(int i=0;i<7;i\\+\\+\\) v\\.setTextViewText\\(weekRowIds\\[i\\],weekDays\\[i\\].*?;'
-              match = re.search(pattern,s)
-              if not match:
-                  raise SystemExit("Could not locate weekly stats block in widget provider")
-              s = s[:match.start()] + new.strip() + s[match.end():]
+              start = s.find("int[] weekL=DailyData.weekLectures(c), weekQ=DailyData.weekQuestions(c);")
+              if start < 0:
+                  raise SystemExit("Could not locate weekly stats start")
+              loop = s.find("for(int i=0;i<7;i++)", start)
+              if loop < 0:
+                  raise SystemExit("Could not locate weekly stats loop")
+              finish = s.find(";", loop) + 1
+              if finish <= loop:
+                  raise SystemExit("Could not locate weekly stats end")
+              s = s[:start] + new.strip() + s[finish:]
           provider.write_text(s)
 
           main = Path("app/src/main/java/com/jeedaily/v3/MainActivity.java")
