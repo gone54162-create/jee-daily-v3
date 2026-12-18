@@ -167,7 +167,7 @@ jobs:
 
                   LinearLayout header=new LinearLayout(this); header.setGravity(Gravity.CENTER_VERTICAL);
                   TextView brand=text("J.D.C",20,WHITE,true); header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
-                  dateLabel=text("Today",11,MUTED,false); header.addView(dateLabel);
+                  dateLabel=text("Today",14,WHITE,true); header.addView(dateLabel);
                   Button undo=smallButton("UNDO"); undo.setOnClickListener(v->{if(DailyData.undo(this)){refresh();WidgetRefresh.update(this);}}); 
                   LinearLayout.LayoutParams undoParams=params(-2,dp(34),10,0,0,0); header.addView(undo,undoParams);
                   content.addView(header,params(-1,-2,0,0,0,20));
