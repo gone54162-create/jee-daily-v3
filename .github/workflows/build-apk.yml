@@ -809,6 +809,103 @@ jobs:
           JAVA
           echo "Installed direct synchronous refresh for all J.D.C widget instances."
 
+      - name: Complete weekly widget bars and editorial typography
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          A = "{http://schemas.android.com/apk/res/android}"
+          ET.register_namespace("android", A[1:-1])
+          layout = Path("app/src/main/res/layout/jee_widget.xml")
+          tree = ET.parse(layout)
+          root = tree.getroot()
+          for i in range(7):
+              old_id = "@+id/widget_week_" + str(i)
+              old = next((e for e in root.iter() if e.get(A+"id") == old_id), None)
+              if old is None:
+                  raise SystemExit("Missing weekly widget row " + str(i))
+              parent = next((p for p in root.iter() if old in list(p)), None)
+              if parent is None:
+                  raise SystemExit("Weekly row has no parent")
+              pos = list(parent).index(old)
+              parent.remove(old)
+              row = ET.Element("LinearLayout", {
+                  A+"layout_width":"match_parent", A+"layout_height":"18dp",
+                  A+"orientation":"horizontal", A+"gravity":"center_vertical"
+              })
+              def tv(name, width, color, size, bold=False):
+                  e = ET.SubElement(row, "TextView", {
+                      A+"id":"@+id/"+name, A+"layout_width":width,
+                      A+"layout_height":"match_parent", A+"gravity":"center_vertical",
+                      A+"textColor":color, A+"textSize":size
+                  })
+                  if bold: e.set(A+"textStyle","bold")
+                  return e
+              tv("widget_week_day_"+str(i),"30dp","#A5AEC2","9sp")
+              tv("widget_week_l_label_"+str(i),"10dp","#FF5268","8sp",True)
+              bar = ET.SubElement(row,"ProgressBar",{
+                  A+"id":"@+id/widget_week_lbar_"+str(i),
+                  A+"layout_width":"0dp",A+"layout_height":"4dp",
+                  A+"layout_weight":"1",A+"max":"6",A+"progress":"0",
+                  A+"progressTint":"#FF5268",A+"progressBackgroundTint":"#55434A58",
+                  A+"indeterminate":"false", "style":"?android:attr/progressBarStyleHorizontal"
+              })
+              tv("widget_week_lvalue_"+str(i),"18dp","#E8ECF8","8sp")
+              tv("widget_week_q_label_"+str(i),"10dp","#50F0C0","8sp",True)
+              bar = ET.SubElement(row,"ProgressBar",{
+                  A+"id":"@+id/widget_week_qbar_"+str(i),
+                  A+"layout_width":"0dp",A+"layout_height":"4dp",
+                  A+"layout_weight":"1",A+"max":"100",A+"progress":"0",
+                  A+"progressTint":"#50F0C0",A+"progressBackgroundTint":"#55434A58",
+                  A+"indeterminate":"false", "style":"?android:attr/progressBarStyleHorizontal"
+              })
+              tv("widget_week_qvalue_"+str(i),"22dp","#E8ECF8","8sp")
+              parent.insert(pos,row)
+          tree.write(layout,encoding="utf-8",xml_declaration=True)
+
+          provider = Path("app/src/main/java/com/jeedaily/v3/JeeWidgetProvider.java")
+          s = provider.read_text()
+          old = """                  int[] weekL=DailyData.weekLectures(c), weekQ=DailyData.weekQuestions(c);
+                  String[] weekDays=DailyData.weekLabels();
+                  int[] weekRowIds={R.id.widget_week_0,R.id.widget_week_1,R.id.widget_week_2,R.id.widget_week_3,R.id.widget_week_4,R.id.widget_week_5,R.id.widget_week_6};
+                  for(int i=0;i<7;i++) v.setTextViewText(weekRowIds[i],weekDays[i]+"     L  "+weekL[i]+"       Q  "+weekQ[i]);"""
+          new = """                  int[] weekL=DailyData.weekLectures(c), weekQ=DailyData.weekQuestions(c);
+                  String[] weekDays=DailyData.weekLabels();
+                  int maxL=6,maxQ=1;
+                  for(int i=0;i<7;i++) maxQ=Math.max(maxQ,weekQ[i]);
+                  int[] dayIds={R.id.widget_week_day_0,R.id.widget_week_day_1,R.id.widget_week_day_2,R.id.widget_week_day_3,R.id.widget_week_day_4,R.id.widget_week_day_5,R.id.widget_week_day_6};
+                  int[] lbar={R.id.widget_week_lbar_0,R.id.widget_week_lbar_1,R.id.widget_week_lbar_2,R.id.widget_week_lbar_3,R.id.widget_week_lbar_4,R.id.widget_week_lbar_5,R.id.widget_week_lbar_6};
+                  int[] lval={R.id.widget_week_lvalue_0,R.id.widget_week_lvalue_1,R.id.widget_week_lvalue_2,R.id.widget_week_lvalue_3,R.id.widget_week_lvalue_4,R.id.widget_week_lvalue_5,R.id.widget_week_lvalue_6};
+                  int[] qbar={R.id.widget_week_qbar_0,R.id.widget_week_qbar_1,R.id.widget_week_qbar_2,R.id.widget_week_qbar_3,R.id.widget_week_qbar_4,R.id.widget_week_qbar_5,R.id.widget_week_qbar_6};
+                  int[] qval={R.id.widget_week_qvalue_0,R.id.widget_week_qvalue_1,R.id.widget_week_qvalue_2,R.id.widget_week_qvalue_3,R.id.widget_week_qvalue_4,R.id.widget_week_qvalue_5,R.id.widget_week_qvalue_6};
+                  for(int i=0;i<7;i++) {
+                      v.setTextViewText(dayIds[i],weekDays[i]);
+                      v.setProgressBar(lbar[i],maxL,Math.min(weekL[i],maxL),false);
+                      v.setTextViewText(lval[i],String.valueOf(weekL[i]));
+                      v.setProgressBar(qbar[i],maxQ,weekQ[i],false);
+                      v.setTextViewText(qval[i],String.valueOf(weekQ[i]));
+                  }"""
+          if old not in s:
+              raise SystemExit("Could not find existing weekly widget stats code")
+          provider.write_text(s.replace(old,new,1))
+
+          main = Path("app/src/main/java/com/jeedaily/v3/MainActivity.java")
+          s = main.read_text()
+          old = 'TextView brand=text("J.D.C",20,WHITE,true); header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));'
+          new = 'TextView brand=text("J.D.C",27,WHITE,true); brand.setTypeface(Typeface.create("serif",Typeface.NORMAL)); header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));'
+          if old not in s:
+              raise SystemExit("Could not find app title styling hook")
+          s = s.replace(old,new,1)
+          old_date = 'dateLabel=text("Today",14,WHITE,true);'
+          if old_date not in s:
+              raise SystemExit("Could not find date styling hook")
+          s = s.replace(old_date,'dateLabel=text("Today",16,WHITE,true);',1)
+          main.write_text(s)
+          print("Added separate live lecture/question bars to all seven widget days and applied editorial J.D.C. heading typography.")
+          PY
+
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
 
