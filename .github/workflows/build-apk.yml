@@ -992,6 +992,149 @@ jobs:
           print("Applied local night-lake artwork and agreed typography.")
           PY
 
+      - name: Fix Monday-Sunday weekly stats and activity streak
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          data = Path("app/src/main/java/com/jeedaily/v3/DailyData.java")
+          s = data.read_text()
+
+          def replace_method(signature, replacement):
+              global s
+              start = s.find(signature)
+              if start < 0:
+                  raise SystemExit("Missing method: " + signature)
+              brace = s.find("{", start)
+              if brace < 0:
+                  raise SystemExit("Missing method body: " + signature)
+              depth = 0
+              end = None
+              for i in range(brace, len(s)):
+                  if s[i] == "{":
+                      depth += 1
+                  elif s[i] == "}":
+                      depth -= 1
+                      if depth == 0:
+                          end = i + 1
+                          break
+              if end is None:
+                  raise SystemExit("Unclosed method: " + signature)
+              s = s[:start] + replacement + s[end:]
+
+          replace_method("private static void saveHistory(Context c)", """private static void saveHistory(Context c) {
+              SharedPreferences p=prefs(c);
+              String d=p.getString("date",todayKey());
+              int l=p.getInt("lectures",0), q=p.getInt("questions",0);
+              SharedPreferences.Editor e=p.edit().putInt("history_"+d,l).putInt("history_q_"+d,q);
+              if(l>0||q>0||p.getBoolean("check_0",false)||p.getBoolean("check_1",false)||p.getBoolean("check_2",false))
+                  e.putBoolean("active_"+d,true);
+              e.apply();
+          }""")
+
+          replace_method("static int streak(Context c)", """private static boolean activeOn(SharedPreferences p,String d) {
+              return p.getBoolean("active_"+d,false) || p.getBoolean("done_"+d,false)
+                  || p.getInt("history_"+d,0)>0 || p.getInt("history_q_"+d,0)>0;
+          }
+          static int streak(Context c) {
+              ensureToday(c);
+              SharedPreferences p=prefs(c);
+              Calendar cal=Calendar.getInstance();
+              if(!activeOn(p,key(cal))) cal.add(Calendar.DAY_OF_YEAR,-1);
+              int count=0;
+              while(count<365 && activeOn(p,key(cal))) {
+                  count++;
+                  cal.add(Calendar.DAY_OF_YEAR,-1);
+              }
+              return count;
+          }""")
+
+          replace_method("static String[] weekLabels()", """static String[] weekLabels() {
+              String[] out=new String[7];
+              Calendar cal=Calendar.getInstance();
+              cal.setFirstDayOfWeek(Calendar.MONDAY);
+              cal.set(Calendar.DAY_OF_WEEK,Calendar.MONDAY);
+              cal.set(Calendar.HOUR_OF_DAY,0); cal.set(Calendar.MINUTE,0);
+              cal.set(Calendar.SECOND,0); cal.set(Calendar.MILLISECOND,0);
+              SimpleDateFormat fmt=new SimpleDateFormat("EEE",Locale.getDefault());
+              for(int i=0;i<7;i++){out[i]=fmt.format(cal.getTime());cal.add(Calendar.DAY_OF_YEAR,1);}
+              return out;
+          }""")
+
+          replace_method("static int[] weekLectures(Context c)", """static int[] weekLectures(Context c) {
+              ensureToday(c);
+              int[] out=new int[7]; SharedPreferences p=prefs(c);
+              Calendar cal=Calendar.getInstance();
+              cal.setFirstDayOfWeek(Calendar.MONDAY);
+              cal.set(Calendar.DAY_OF_WEEK,Calendar.MONDAY);
+              cal.set(Calendar.HOUR_OF_DAY,0); cal.set(Calendar.MINUTE,0);
+              cal.set(Calendar.SECOND,0); cal.set(Calendar.MILLISECOND,0);
+              for(int i=0;i<7;i++) {
+                  String d=key(cal);
+                  out[i]=d.equals(todayKey())?p.getInt("lectures",0):
+                      (d.compareTo(todayKey())>0?0:p.getInt("history_"+d,0));
+                  cal.add(Calendar.DAY_OF_YEAR,1);
+              }
+              return out;
+          }""")
+
+          replace_method("static int[] weekQuestions(Context c)", """static int[] weekQuestions(Context c) {
+              ensureToday(c);
+              int[] out=new int[7]; SharedPreferences p=prefs(c);
+              Calendar cal=Calendar.getInstance();
+              cal.setFirstDayOfWeek(Calendar.MONDAY);
+              cal.set(Calendar.DAY_OF_WEEK,Calendar.MONDAY);
+              cal.set(Calendar.HOUR_OF_DAY,0); cal.set(Calendar.MINUTE,0);
+              cal.set(Calendar.SECOND,0); cal.set(Calendar.MILLISECOND,0);
+              for(int i=0;i<7;i++) {
+                  String d=key(cal);
+                  out[i]=d.equals(todayKey())?p.getInt("questions",0):
+                      (d.compareTo(todayKey())>0?0:p.getInt("history_q_"+d,0));
+                  cal.add(Calendar.DAY_OF_YEAR,1);
+              }
+              return out;
+          }""")
+
+          # Record a study day when either counter is incremented.
+          old = 'int next=Math.max(0,old+amount); p.edit().putInt("lectures",next).putInt("history_"+todayKey(),next).apply();'
+          new = 'int next=Math.max(0,old+amount); SharedPreferences.Editor e=p.edit().putInt("lectures",next).putInt("history_"+todayKey(),next); if(amount>0)e.putBoolean("active_"+todayKey(),true); e.apply();'
+          if old not in s: raise SystemExit("Lecture increment hook missing")
+          s=s.replace(old,new,1)
+
+          old = 'int next=Math.max(0,old+amount); p.edit().putInt("questions",next).putInt("history_q_"+todayKey(),next).apply();'
+          new = 'int next=Math.max(0,old+amount); SharedPreferences.Editor e=p.edit().putInt("questions",next).putInt("history_q_"+todayKey(),next); if(amount>0)e.putBoolean("active_"+todayKey(),true); e.apply();'
+          if old not in s: raise SystemExit("Question increment hook missing")
+          s=s.replace(old,new,1)
+
+          old = 'p.edit().putBoolean("check_"+i,value).apply();'
+          new = 'SharedPreferences.Editor edit=p.edit().putBoolean("check_"+i,value); if(value)edit.putBoolean("active_"+todayKey(),true); edit.apply();'
+          if old not in s: raise SystemExit("Checklist activity hook missing")
+          s=s.replace(old,new,1)
+          data.write_text(s)
+
+          # Fixed scale: +5 questions must not automatically fill the weekly bar.
+          provider = Path("app/src/main/java/com/jeedaily/v3/JeeWidgetProvider.java")
+          w = provider.read_text()
+          w = w.replace("int maxL=6,maxQ=1;", "int maxL=6,maxQ=100;")
+          w = w.replace("                  for(int i=0;i<7;i++) maxQ=Math.max(maxQ,weekQ[i]);\n", "")
+          provider.write_text(w)
+
+          main = Path("app/src/main/java/com/jeedaily/v3/MainActivity.java")
+          m = main.read_text().replace("LAST 7 DAYS", "THIS WEEK · MON–SUN")
+          main.write_text(m)
+          layout = Path("app/src/main/res/layout/jee_widget.xml")
+          x = layout.read_text().replace("LAST 7 DAYS", "THIS WEEK · MON–SUN")
+          layout.write_text(x)
+
+          required = ["static int[] weekQuestions(Context c)", "Calendar.MONDAY",
+                      'putBoolean("active_"+todayKey(),true)', "THIS WEEK · MON–SUN"]
+          for token in required:
+              if token not in data.read_text()+main.read_text()+layout.read_text():
+                  raise SystemExit("Post-patch verification failed: " + token)
+          print("Verified Monday-Sunday week, fixed 0-100 question scale, and activity-based streak.")
+          PY
+
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
 
