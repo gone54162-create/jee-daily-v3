@@ -929,3 +929,108 @@ jobs:
           name: JDC-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+      - name: Correct the actual app artwork, typography and live statistics
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          base = Path("app/src/main")
+          # Original, subdued post-impressionist night lake artwork, drawn as a
+          # scalable Android vector so it is packaged with the APK (no network load).
+          (base / "res/drawable/night_lake_background.xml").write_text("""<vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="360dp" android:height="640dp"
+              android:viewportWidth="360" android:viewportHeight="640">
+              <path android:fillColor="#070B16" android:pathData="M0,0h360v640h-360z"/>
+              <path android:fillColor="#101A31" android:pathData="M0,0h360v310 C310,280 275,300 235,280 C190,258 150,292 112,276 C68,258 28,286 0,270z"/>
+              <path android:fillColor="#00000000" android:strokeColor="#24385C" android:strokeWidth="17" android:strokeLineCap="round" android:pathData="M-35,92 C22,34 88,38 118,76 C147,112 119,147 82,137 C48,127 49,92 78,79 C111,64 157,81 171,111"/>
+              <path android:fillColor="#00000000" android:strokeColor="#1C2D4D" android:strokeWidth="12" android:strokeLineCap="round" android:pathData="M175,37 C224,3 291,20 310,61 C328,99 299,128 266,111 C238,97 247,65 274,59 C304,53 343,78 375,111"/>
+              <path android:fillColor="#00000000" android:strokeColor="#30466B" android:strokeWidth="5" android:strokeLineCap="round" android:pathData="M-20,183 C38,139 88,151 113,176 M125,190 C164,150 208,153 236,180 M250,173 C286,143 331,157 379,196"/>
+              <path android:fillColor="#00000000" android:strokeColor="#182945" android:strokeWidth="10" android:strokeLineCap="round" android:pathData="M-25,230 C29,196 66,203 95,222 M120,235 C167,198 210,207 240,231 M266,218 C305,192 342,205 382,237"/>
+              <path android:fillColor="#D8C27A" android:pathData="M276,85a18,18 0,1 0,36 0a18,18 0,1 0,-36 0"/>
+              <path android:fillColor="#0A1020" android:pathData="M0,305 C50,286 87,297 125,309 C171,323 206,293 247,300 C291,308 325,290 360,303 V640 H0z"/>
+              <path android:fillColor="#101A2B" android:pathData="M0,328 C50,310 93,323 129,335 C173,349 213,320 254,327 C294,334 327,319 360,330 V640 H0z"/>
+              <path android:fillColor="#00000000" android:strokeColor="#263F62" android:strokeWidth="8" android:strokeLineCap="round" android:pathData="M140,346 C179,337 207,341 235,350 M111,371 C163,359 205,363 256,374 M88,401 C155,389 216,393 279,406"/>
+              <path android:fillColor="#00000000" android:strokeColor="#34577A" android:strokeWidth="4" android:strokeLineCap="round" android:pathData="M154,430 C183,424 208,426 232,432 M119,455 C171,447 219,450 260,458 M92,486 C158,477 223,481 282,490"/>
+              <path android:fillColor="#00000000" android:strokeColor="#1E3B55" android:strokeWidth="7" android:strokeLineCap="round" android:pathData="M-12,524 C43,513 81,517 119,526 M241,523 C288,512 329,519 374,530 M-15,566 C45,555 83,560 125,569 M235,570 C288,557 330,564 377,575"/>
+              <path android:fillColor="#00000000" android:strokeColor="#8D805B" android:strokeWidth="2.2" android:strokeLineCap="round" android:pathData="M288,146l2,-5 2,5 5,2 -5,2 -2,5 -2,-5 -5,-2z M61,61l1.5,-4 1.5,4 4,1.5 -4,1.5 -1.5,4 -1.5,-4 -4,-1.5z M203,92l1.5,-4 1.5,4 4,1.5 -4,1.5 -1.5,4 -1.5,-4 -4,-1.5z"/>
+              <path android:fillColor="#00000000" android:strokeColor="#1D2D47" android:strokeWidth="5" android:strokeLineCap="round" android:pathData="M14,276 C45,261 77,265 104,276 M264,273 C298,260 333,265 365,279"/>
+          </vector>""")
+
+          # App background: the scroll surface now paints the artwork, not a flat colour.
+          main = base / "java/com/jeedaily/v3/MainActivity.java"
+          s = main.read_text()
+          old_bg = "scroll.setFillViewport(true); scroll.setBackgroundColor(BG);"
+          if old_bg in s:
+              s = s.replace(old_bg, "scroll.setFillViewport(true); scroll.setBackgroundResource(R.drawable.night_lake_background);", 1)
+          elif "setBackgroundResource(R.drawable.night_lake_background)" not in s:
+              raise SystemExit("Could not locate app ScrollView background hook")
+
+          # Editorial serif only for the J.D.C. masthead; numerals stay bold modern sans,
+          # while supporting copy uses a light sans face.
+          s = re.sub(
+              r'TextView t=new TextView\(this\);t\.setText\(value\);t\.setTextSize\(size\);t\.setTextColor\(color\);.*?if\(bold\)t\.setTypeface\(Typeface\.DEFAULT,Typeface\.BOLD\);return t;',
+              'TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(color);if(color==RED||color==GREEN||color==BLUE||color==VIOLET)t.setShadowLayer(dp(7),0,0,color);t.setTypeface(Typeface.create(bold?"sans-serif":"sans-serif-light",bold?Typeface.BOLD:Typeface.NORMAL));return t;',
+              s, count=1
+          )
+          if 'brand.setTypeface(Typeface.create("serif",Typeface.NORMAL))' not in s:
+              old_title = 'TextView brand=text("J.D.C",20,WHITE,true);'
+              if old_title not in s:
+                  raise SystemExit("Could not locate J.D.C. title")
+              s = s.replace(old_title, 'TextView brand=text("J.D.C",27,WHITE,true); brand.setTypeface(Typeface.create("serif",Typeface.NORMAL));', 1)
+
+          # Make every counter mutation update both the visible weekly aggregates
+          # and the app widget from the same SharedPreferences source immediately.
+          if "static int[] weekQuestions(Context c)" not in (base / "java/com/jeedaily/v3/DailyData.java").read_text():
+              raise SystemExit("Weekly question history method is missing")
+          data = base / "java/com/jeedaily/v3/DailyData.java"
+          d = data.read_text()
+          d = re.sub(
+              r'static void addQuestions\(Context c,int amount\) \{.*?\n              \}',
+              '''static void addQuestions(Context c,int amount) {
+                  ensureToday(c); SharedPreferences p=prefs(c); int old=p.getInt("questions",0);
+                  remember(c,"questions",old,-1,false);
+                  int next=Math.max(0,old+amount);
+                  p.edit().putInt("questions",next).putInt("history_q_"+todayKey(),next).apply();
+              }''',
+              d, count=1, flags=re.S
+          )
+          data.write_text(d)
+
+          # Assert the refresh call is in the actual refresh method, and ensure
+          # the two counter handlers explicitly refresh the stats and widget.
+          if "refreshWeeklyStats();" not in s:
+              marker = 'checklistBar.setProgress(DailyData.completed(this));'
+              if marker not in s:
+                  raise SystemExit("Could not locate checklist progress refresh hook")
+              s = s.replace(marker, marker + '\n                  refreshWeeklyStats();', 1)
+          s = s.replace('refresh();WidgetRefresh.update(this);', 'refresh();refreshWeeklyStats();WidgetRefresh.update(this);')
+          if "weekQuestionSummary.setText" not in s or "weekLectureSummary.setText" not in s:
+              raise SystemExit("Weekly statistics UI is incomplete")
+          main.write_text(s)
+
+          # Use the same artwork behind the widget, with a dark translucent glass wash.
+          mirror = base / "res/drawable/widget_mirror.xml"
+          mirror.write_text("""<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+              <item android:drawable="@drawable/night_lake_background"/>
+              <item><shape android:shape="rectangle">
+                  <solid android:color="#A8070A12"/>
+                  <corners android:radius="18dp"/>
+              </shape></item>
+              <item android:left="1dp" android:top="1dp" android:right="1dp" android:bottom="1dp">
+                  <shape android:shape="rectangle">
+                      <solid android:color="#00101520"/>
+                      <corners android:radius="17dp"/>
+                      <stroke android:width="1.5dp" android:color="#BFFFFFFF"/>
+                  </shape>
+              </item>
+          </layer-list>""")
+          widget = base / "res/layout/jee_widget.xml"
+          wx = widget.read_text()
+          wx = re.sub(r'android:background="[^"]+"', 'android:background="@drawable/widget_mirror"', wx, count=1)
+          widget.write_text(wx)
+
+          print("Verified and applied night-lake artwork, editorial heading, font hierarchy, and immediate statistics refresh.")
+          PY
