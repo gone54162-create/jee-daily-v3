@@ -897,9 +897,11 @@ jobs:
               loop = s.find("for(int i=0;i<7;i++)", start)
               if loop < 0:
                   raise SystemExit("Could not locate weekly stats loop")
-              finish = s.find(";", loop) + 1
-              if finish <= loop:
-                  raise SystemExit("Could not locate weekly stats end")
+              end_marker = "weekQ[i]);"
+              end_at = s.find(end_marker, loop)
+              if end_at < 0:
+                  raise SystemExit("Could not locate end of original weekly stats loop")
+              finish = end_at + len(end_marker)
               s = s[:start] + new.strip() + s[finish:]
           provider.write_text(s)
 
