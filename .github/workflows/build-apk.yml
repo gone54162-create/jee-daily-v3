@@ -785,6 +785,30 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Force-refresh every widget instance
+        shell: bash
+        run: |
+          cat > app/src/main/java/com/jeedaily/v3/WidgetRefresh.java <<'JAVA'
+          package com.jeedaily.v3;
+
+          import android.appwidget.AppWidgetManager;
+          import android.content.ComponentName;
+          import android.content.Context;
+
+          final class WidgetRefresh {
+              private WidgetRefresh() {}
+              static void update(Context context) {
+                  AppWidgetManager manager = AppWidgetManager.getInstance(context);
+                  ComponentName provider = new ComponentName(context, JeeWidgetProvider.class);
+                  int[] ids = manager.getAppWidgetIds(provider);
+                  if (ids != null && ids.length > 0) {
+                      new JeeWidgetProvider().onUpdate(context, manager, ids);
+                  }
+              }
+          }
+          JAVA
+          echo "Installed direct synchronous refresh for all J.D.C widget instances."
+
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
 
