@@ -1,4 +1,4 @@
-name: Build JEE Daily V3 APK
+name: Build J.D.C APK
 
 on:
   workflow_dispatch:
@@ -374,7 +374,7 @@ jobs:
           x = x.replace('android:background="#030303"', 'android:background="@drawable/widget_glass_background"')
           x = x.replace('android:padding="13dp"', 'android:padding="15dp"')
           x = x.replace('#FF3838', '#F07883').replace('#35D477', '#75D9A2').replace('#398BFF', '#83A9FF')
-          x = x.replace('#030303', '#07090E').replace('#111111', '#191D28')
+          x = x.replace('#030303', '#07090E').replace('#111111', '#191D28').replace('JEE DAILY', 'J.D.C')
           layout.write_text(x)
 
           # Replace the old radial flower mark with a single continuous abstract loop/J path.
@@ -458,11 +458,35 @@ jobs:
           wroot = wi.getroot()
           wroot.set(A+"minWidth", "250dp")
           wroot.set(A+"minHeight", "285dp")
-          wroot.set(A+"minResizeWidth", "250dp")
-          wroot.set(A+"minResizeHeight", "285dp")
+          # Allow two-axis resizing, including shrinking below the default footprint.
+          wroot.set(A+"minResizeWidth", "110dp")
+          wroot.set(A+"minResizeHeight", "110dp")
           wroot.set(A+"resizeMode", "horizontal|vertical")
           wroot.set(A+"updatePeriodMillis", "0")
           wi.write(widget_info, encoding="utf-8", xml_declaration=True)
+
+          # Rename launcher app and widget picker entry to J.D.C.
+          manifest = base / "AndroidManifest.xml"
+          mtree = ET.parse(manifest)
+          mroot = mtree.getroot()
+          app = mroot.find("application")
+          if app is None:
+              raise SystemExit("AndroidManifest.xml has no application element")
+          app.set(A+"label", "J.D.C")
+          for receiver in app.findall("receiver"):
+              if receiver.get(A+"name") in (".JeeWidgetProvider", "com.jeedaily.v3.JeeWidgetProvider"):
+                  receiver.set(A+"label", "J.D.C")
+          mtree.write(manifest, encoding="utf-8", xml_declaration=True)
+
+          strings = base / "res/values/strings.xml"
+          if strings.exists():
+              stree = ET.parse(strings)
+              for item in stree.getroot().findall("string"):
+                  if item.get("name") == "app_name":
+                      item.text = "J.D.C"
+                  elif item.get("name") == "widget_description":
+                      item.text = "J.D.C daily progress widget"
+              stree.write(strings, encoding="utf-8", xml_declaration=True)
 
           # Slightly roomier glass panel; keep every dashboard section visible.
           widget_layout = base / "res/layout/jee_widget.xml"
@@ -491,6 +515,6 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: JEE-Daily-V3-APK
+          name: JDC-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
