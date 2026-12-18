@@ -680,7 +680,7 @@ jobs:
               private LinearLayout counterCard'''
           s=s.replace("private LinearLayout historyCard() {","private LinearLayout historyCardOld() {",1)
           needle="    private LinearLayout counterCard(String label, boolean lecture) {"
-          methods=new_func.replace("              private LinearLayout counterCard","")
+          methods=new_func.rsplit("    private LinearLayout counterCard",1)[0]
           if needle not in s: raise SystemExit("counterCard insertion point not found")
           s=s.replace(needle,methods+needle,1)
           s=s.replace('''                  checklistProgress.setText(DailyData.completed(this)+"/3");''',
