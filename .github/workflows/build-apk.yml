@@ -635,16 +635,16 @@ jobs:
           s = p.read_text()
           s = s.replace(
               'private TextView dateLabel, lectureValue, questionValue, progressLabel, checklistProgress, streakValue;',
-              'private TextView dateLabel, lectureValue, questionValue, progressLabel, checklistProgress, streakValue, weekLectureSummary, weekQuestionSummary;\\n              private ProgressBar checklistBar;\\n              private final ArrayList<ProgressBar> weekLectureBars=new ArrayList<>(), weekQuestionBars=new ArrayList<>();\\n              private final ArrayList<TextView> weekLectureValues=new ArrayList<>(), weekQuestionValues=new ArrayList<>();'
+              'private TextView dateLabel, lectureValue, questionValue, progressLabel, checklistProgress, streakValue, weekLectureSummary, weekQuestionSummary;\n              private ProgressBar checklistBar;\n              private final ArrayList<ProgressBar> weekLectureBars=new ArrayList<>(), weekQuestionBars=new ArrayList<>();\n              private final ArrayList<TextView> weekLectureValues=new ArrayList<>(), weekQuestionValues=new ArrayList<>();'
           )
-          s = s.replace('                  content.addView(historyCard(),params(-1,-2,0,0,0,14));\\n','',1)
+          s = s.replace('                  content.addView(historyCard(),params(-1,-2,0,0,0,14));\n','',1)
           s = s.replace(
               '                  checklist.addView(titleRow,params(-1,-2,0,0,0,8));',
-              '                  checklist.addView(titleRow,params(-1,-2,0,0,0,8));\\n                  checklistBar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);\\n                  checklistBar.setMax(3);\\n                  checklistBar.setProgressTintList(android.content.res.ColorStateList.valueOf(BLUE));\\n                  checklistBar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(45,49,65)));\\n                  checklist.addView(checklistBar,params(-1,dp(5),0,0,0,7));'
+              '                  checklist.addView(titleRow,params(-1,-2,0,0,0,8));\n                  checklistBar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);\n                  checklistBar.setMax(3);\n                  checklistBar.setProgressTintList(android.content.res.ColorStateList.valueOf(BLUE));\n                  checklistBar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(45,49,65)));\n                  checklist.addView(checklistBar,params(-1,dp(5),0,0,0,7));'
           )
           s = s.replace(
               '                  content.addView(checklist,params(-1,-2,0,0,0,14));',
-              '                  content.addView(checklist,params(-1,-2,0,0,0,14));\\n                  content.addView(historyCard(),params(-1,-2,0,0,0,14));',
+              '                  content.addView(checklist,params(-1,-2,0,0,0,14));\n                  content.addView(historyCard(),params(-1,-2,0,0,0,14));',
               1
           )
           # Keep the old chart method unused; the new one stores references for live refresh.
@@ -700,7 +700,7 @@ jobs:
           s = s.replace(needle,methods+needle,1)
           s = s.replace(
               '                  checklistProgress.setText(DailyData.completed(this)+"/3");',
-              '                  checklistProgress.setText(DailyData.completed(this)+"/3");\\n                  checklistBar.setProgress(DailyData.completed(this));\\n                  refreshWeeklyStats();'
+              '                  checklistProgress.setText(DailyData.completed(this)+"/3");\n                  checklistBar.setProgress(DailyData.completed(this));\n                  refreshWeeklyStats();'
           )
 
           # Neon RGB typography with restrained glow and translucent smoked-glass cards.
