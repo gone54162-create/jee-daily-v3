@@ -594,60 +594,64 @@ jobs:
 
 
 
-      - name: Add neon glass statistics and question history
+      - name: Fix live statistics, daily history and neon glass UI
         shell: bash
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import re
-          p=Path("app/src/main/java/com/jeedaily/v3/DailyData.java")
-          s=p.read_text()
-          s=s.replace('p.edit().putInt("history_"+d,p.getInt("lectures",0)).apply();',
-                      'p.edit().putInt("history_"+d,p.getInt("lectures",0)).putInt("history_q_"+d,p.getInt("questions",0)).apply();')
-          s=s.replace('p.edit().putInt("questions",Math.max(0,old+amount)).apply();',
-                      'int next=Math.max(0,old+amount); p.edit().putInt("questions",next).putInt("history_q_"+todayKey(),next).apply();')
-          s=s.replace('else if("questions".equals(type)) e.putInt("questions",value);',
-                      'else if("questions".equals(type)) e.putInt("questions",value).putInt("history_q_"+todayKey(),value);')
-          marker='''              static int[] weekLectures(Context c) {
-                  ensureToday(c); int[] out=new int[7]; SharedPreferences p=prefs(c);
-                  Calendar cal=Calendar.getInstance(); cal.add(Calendar.DAY_OF_YEAR,-6);
-                  for(int i=0;i<7;i++){String d=key(cal);out[i]=d.equals(todayKey())?p.getInt("lectures",0):p.getInt("history_"+d,0);cal.add(Calendar.DAY_OF_YEAR,1);}
-                  return out;
-              }
-          '''
-          if 'static int[] weekQuestions(Context c)' not in s:
-              method='''              static int[] weekQuestions(Context c) {
+
+          # Shared daily data: persist both counters on each day and on rollover.
+          p = Path("app/src/main/java/com/jeedaily/v3/DailyData.java")
+          s = p.read_text()
+          s = s.replace(
+              'p.edit().putInt("history_"+d,p.getInt("lectures",0)).apply();',
+              'p.edit().putInt("history_"+d,p.getInt("lectures",0)).putInt("history_q_"+d,p.getInt("questions",0)).apply();'
+          )
+          s = s.replace(
+              'p.edit().putInt("questions",Math.max(0,old+amount)).apply();',
+              'int next=Math.max(0,old+amount); p.edit().putInt("questions",next).putInt("history_q_"+todayKey(),next).apply();'
+          )
+          s = s.replace(
+              'else if("questions".equals(type)) e.putInt("questions",value);',
+              'else if("questions".equals(type)) e.putInt("questions",value).putInt("history_q_"+todayKey(),value);'
+          )
+          if "static int[] weekQuestions(Context c)" not in s:
+              method = """
+              static int[] weekQuestions(Context c) {
                   ensureToday(c); int[] out=new int[7]; SharedPreferences p=prefs(c);
                   Calendar cal=Calendar.getInstance(); cal.add(Calendar.DAY_OF_YEAR,-6);
                   for(int i=0;i<7;i++){String d=key(cal);out[i]=d.equals(todayKey())?p.getInt("questions",0):p.getInt("history_q_"+d,0);cal.add(Calendar.DAY_OF_YEAR,1);}
                   return out;
               }
-          '''
-              pos=s.rfind("}")
-              if pos<0: raise SystemExit("DailyData class closing brace not found")
-              s=s[:pos]+method+s[pos:]
+          """
+              pos = s.rfind("}")
+              if pos < 0:
+                  raise SystemExit("DailyData class closing brace not found")
+              s = s[:pos] + method + s[pos:]
           p.write_text(s)
 
-          p=Path("app/src/main/java/com/jeedaily/v3/MainActivity.java")
-          s=p.read_text()
-          s=s.replace('private TextView dateLabel, lectureValue, questionValue, progressLabel, checklistProgress, streakValue;',
-                      'private TextView dateLabel, lectureValue, questionValue, progressLabel, checklistProgress, streakValue, weekLectureSummary, weekQuestionSummary;\\n              private ProgressBar checklistBar;\\n              private final ArrayList<ProgressBar> weekLectureBars=new ArrayList<>(), weekQuestionBars=new ArrayList<>();\\n              private final ArrayList<TextView> weekLectureValues=new ArrayList<>(), weekQuestionValues=new ArrayList<>();')
-          s=s.replace('                  content.addView(historyCard(),params(-1,-2,0,0,0,14));\n','',1)
-          s=s.replace('''                  checklist.addView(titleRow,params(-1,-2,0,0,0,8));
-                  for(int i=0;i<tasks.length;i++) {''',
-                      '''                  checklist.addView(titleRow,params(-1,-2,0,0,0,8));
-                  checklistBar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
-                  checklistBar.setMax(3);
-                  checklistBar.setProgressTintList(android.content.res.ColorStateList.valueOf(BLUE));
-                  checklistBar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(45,49,65)));
-                  checklist.addView(checklistBar,params(-1,dp(5),0,0,0,7));
-                  for(int i=0;i<tasks.length;i++) {''')
-          s=s.replace('''                  content.addView(checklist,params(-1,-2,0,0,0,14));
-              }''',
-                      '''                  content.addView(checklist,params(-1,-2,0,0,0,14));
-                  content.addView(historyCard(),params(-1,-2,0,0,0,14));
-              }''',1)
-          new_func='''              private void addWeekRows(LinearLayout box,String heading,int[] values,int color,ArrayList<ProgressBar> bars,ArrayList<TextView> nums) {
+          # App UI: move weekly stats below the checklist and refresh all chart values.
+          p = Path("app/src/main/java/com/jeedaily/v3/MainActivity.java")
+          s = p.read_text()
+          s = s.replace(
+              'private TextView dateLabel, lectureValue, questionValue, progressLabel, checklistProgress, streakValue;',
+              'private TextView dateLabel, lectureValue, questionValue, progressLabel, checklistProgress, streakValue, weekLectureSummary, weekQuestionSummary;\\n              private ProgressBar checklistBar;\\n              private final ArrayList<ProgressBar> weekLectureBars=new ArrayList<>(), weekQuestionBars=new ArrayList<>();\\n              private final ArrayList<TextView> weekLectureValues=new ArrayList<>(), weekQuestionValues=new ArrayList<>();'
+          )
+          s = s.replace('                  content.addView(historyCard(),params(-1,-2,0,0,0,14));\\n','',1)
+          s = s.replace(
+              '                  checklist.addView(titleRow,params(-1,-2,0,0,0,8));',
+              '                  checklist.addView(titleRow,params(-1,-2,0,0,0,8));\\n                  checklistBar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);\\n                  checklistBar.setMax(3);\\n                  checklistBar.setProgressTintList(android.content.res.ColorStateList.valueOf(BLUE));\\n                  checklistBar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(45,49,65)));\\n                  checklist.addView(checklistBar,params(-1,dp(5),0,0,0,7));'
+          )
+          s = s.replace(
+              '                  content.addView(checklist,params(-1,-2,0,0,0,14));',
+              '                  content.addView(checklist,params(-1,-2,0,0,0,14));\\n                  content.addView(historyCard(),params(-1,-2,0,0,0,14));',
+              1
+          )
+          # Keep the old chart method unused; the new one stores references for live refresh.
+          s = s.replace("private LinearLayout historyCard() {","private LinearLayout historyCardOld() {",1)
+          needle = "              private LinearLayout counterCard(String label, boolean lecture) {"
+          methods = """
+              private void addWeekRows(LinearLayout box,String heading,int[] values,int color,ArrayList<ProgressBar> bars,ArrayList<TextView> nums) {
                   TextView summary=text(heading,10,color,true);
                   box.addView(summary,params(-1,-2,0,12,0,7));
                   if(heading.startsWith("LECTURES")) weekLectureSummary=summary; else weekQuestionSummary=summary;
@@ -690,40 +694,46 @@ jobs:
                   }
               }
 
-              private LinearLayout counterCard'''
-          s=s.replace("private LinearLayout historyCard() {","private LinearLayout historyCardOld() {",1)
-          needle="    private LinearLayout counterCard(String label, boolean lecture) {"
-          methods=new_func.rsplit("    private LinearLayout counterCard",1)[0]
-          if needle not in s: raise SystemExit("counterCard insertion point not found")
-          s=s.replace(needle,methods+needle,1)
-          s=s.replace('''                  checklistProgress.setText(DailyData.completed(this)+"/3");''',
-                      '''                  checklistProgress.setText(DailyData.completed(this)+"/3");
-                  checklistBar.setProgress(DailyData.completed(this));
-                  refreshWeeklyStats();''')
-          s=s.replace("private LinearLayout historyCard() {","private LinearLayout historyCardOld() {",1)
-          needle="    private LinearLayout counterCard(String label, boolean lecture) {"
-          methods=new_func.rsplit("    private LinearLayout counterCard",1)[0]
-          if needle not in s: raise SystemExit("counterCard insertion point not found")
-          s=s.replace(needle,methods+needle,1)
-          s=s.replace('''                  checklistProgress.setText(DailyData.completed(this)+"/3");''',
-                      '''                  checklistProgress.setText(DailyData.completed(this)+"/3");
-                  checklistBar.setProgress(DailyData.completed(this));''')
-           s=s.replace('private static final int BG=Color.rgb(3,3,3), PANEL=Color.rgb(17,17,17), PANEL2=Color.rgb(29,29,29);',
-                      'private static final int BG=Color.rgb(5,7,12), PANEL=Color.argb(145,45,54,76), PANEL2=Color.argb(155,36,43,61);')
-          s=s.replace('private static final int RED=Color.rgb(240,120,131), GREEN=Color.rgb(117,217,162), BLUE=Color.rgb(131,169,255);',
-                      'private static final int RED=Color.rgb(255,64,96), GREEN=Color.rgb(62,255,158), BLUE=Color.rgb(72,164,255), VIOLET=Color.rgb(190,112,255);')
-          s=s.replace('private static final int BG=Color.rgb(7,9,14), PANEL=Color.argb(205,25,29,40), PANEL2=Color.argb(220,37,42,56);',
-                      'private static final int BG=Color.rgb(5,7,12), PANEL=Color.argb(145,45,54,76), PANEL2=Color.argb(155,36,43,61);')
-          s=s.replace('bg.setColor(PANEL);bg.setCornerRadius(dp(16));bg.setStroke(dp(1),Color.rgb(37,37,37));',
-                      'bg.setColor(PANEL);bg.setCornerRadius(dp(18));bg.setStroke(dp(1),Color.argb(145,150,175,230));')
+          """
+          if needle not in s:
+              raise SystemExit("Could not locate counterCard insertion point")
+          s = s.replace(needle,methods+needle,1)
+          s = s.replace(
+              '                  checklistProgress.setText(DailyData.completed(this)+"/3");',
+              '                  checklistProgress.setText(DailyData.completed(this)+"/3");\\n                  checklistBar.setProgress(DailyData.completed(this));\\n                  refreshWeeklyStats();'
+          )
+
+          # Neon RGB typography with restrained glow and translucent smoked-glass cards.
+          s = s.replace(
+              'private static final int BG=Color.rgb(3,3,3), PANEL=Color.rgb(17,17,17), PANEL2=Color.rgb(29,29,29);',
+              'private static final int BG=Color.rgb(5,7,12), PANEL=Color.argb(145,45,54,76), PANEL2=Color.argb(155,36,43,61);'
+          )
+          s = s.replace(
+              'private static final int RED=Color.rgb(240,120,131), GREEN=Color.rgb(117,217,162), BLUE=Color.rgb(131,169,255);',
+              'private static final int RED=Color.rgb(255,64,96), GREEN=Color.rgb(62,255,158), BLUE=Color.rgb(72,164,255), VIOLET=Color.rgb(190,112,255);'
+          )
+          s = s.replace(
+              'bg.setColor(PANEL);bg.setCornerRadius(dp(16));bg.setStroke(dp(1),Color.rgb(37,37,37));',
+              'bg.setColor(PANEL);bg.setCornerRadius(dp(18));bg.setStroke(dp(1),Color.argb(145,150,175,230));'
+          )
+          s = s.replace(
+              'TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;',
+              'TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(color);if(color==RED||color==GREEN||color==BLUE||color==VIOLET)t.setShadowLayer(dp(7),0,0,color);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;'
+          )
           p.write_text(s)
 
-          p=Path("app/src/main/res/layout/jee_widget.xml")
-          x=p.read_text().replace("#030303","#99070A12").replace("#1D1D1D","#55252D42").replace("#FF3838","#FF4060").replace("#35D477","#3EFF9E").replace("#398BFF","#48A4FF").replace("#F0F0F0","#E8ECF8").replace("#878787","#A5AEC2")
+          # Match the widget's translucent mirror surface and separate neon accents.
+          p = Path("app/src/main/res/layout/jee_widget.xml")
+          x = p.read_text()
+          x = x.replace("#030303","#99070A12").replace("#1D1D1D","#55252D42")
+          x = x.replace("#FF3838","#FF4060").replace("#35D477","#3EFF9E").replace("#398BFF","#48A4FF")
+          x = x.replace("#F0F0F0","#E8ECF8").replace("#878787","#A5AEC2").replace("#EAEAEA","#E8ECF8")
+          x = x.replace('android:textColor="#FF4060"','android:textColor="#FF4060" android:shadowColor="#FFFF4060" android:shadowRadius="7" android:shadowDx="0" android:shadowDy="0"')
+          x = x.replace('android:textColor="#3EFF9E"','android:textColor="#3EFF9E" android:shadowColor="#FF3EFF9E" android:shadowRadius="7" android:shadowDx="0" android:shadowDy="0"')
+          x = x.replace('android:textColor="#48A4FF"','android:textColor="#48A4FF" android:shadowColor="#FF48A4FF" android:shadowRadius="7" android:shadowDx="0" android:shadowDy="0"')
           p.write_text(x)
-          p=Path("app/src/main/res/xml/jee_widget_info.xml")
-          p.write_text(p.read_text().replace('android:minHeight="285dp"','android:minHeight="390dp"'))
-          print("Question history and neon glass app statistics patched.")
+
+          print("Patched live lecture/question charts, daily rollover history, checklist progress and neon glass styling.")
           PY
 
       - name: Set up Java 17
