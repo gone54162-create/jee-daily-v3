@@ -785,7 +785,7 @@ jobs:
           if anchor not in s:
               raise SystemExit("Could not find question counter refresh anchor")
           if 'refreshWeeklyStats();' not in s:
-              s = s.replace(anchor, anchor + '\\n                  refreshWeeklyStats();', 1)
+              s = s.replace(anchor, anchor + '\n                  refreshWeeklyStats();', 1)
           if 'private void refreshWeeklyStats()' not in s:
               raise SystemExit("Weekly statistics renderer is missing")
           if 'addWeekRows(box,"QUESTIONS · LAST 7 DAYS"' not in s:
