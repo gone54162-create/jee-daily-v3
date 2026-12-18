@@ -1219,7 +1219,7 @@ jobs:
           provider = Path("app/src/main/java/com/jeedaily/v3/JeeWidgetProvider.java")
           w = provider.read_text()
           if "import android.net.Uri;" not in w:
-              w = w.replace("import android.content.Intent;", "import android.content.Intent;\\nimport android.net.Uri;")
+              w = w.replace("import android.content.Intent;", "import android.content.Intent;\nimport android.net.Uri;")
           start = w.find("int[] weekL=DailyData.weekLectures(c), weekQ=DailyData.weekQuestions(c);")
           if start < 0: raise SystemExit("Weekly widget provider block not found")
           loop = w.find("for(int i=0;i<7;i++) {", start)
@@ -1263,7 +1263,7 @@ jobs:
 
           # Collection contents must be invalidated after each widget update.
           w=provider.read_text()
-          w=w.replace("manager.updateAppWidget(id,v);","manager.updateAppWidget(id,v);\\n                  manager.notifyAppWidgetViewDataChanged(id,R.id.widget_week_list);")
+          w=w.replace("manager.updateAppWidget(id,v);","manager.updateAppWidget(id,v);\n                  manager.notifyAppWidgetViewDataChanged(id,R.id.widget_week_list);")
           provider.write_text(w)
           print("Replaced fixed weekly rows with a native scrollable ListView collection.")
           required = ["static int[] weekQuestions(Context c)", "Calendar.MONDAY",
