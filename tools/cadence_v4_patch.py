@@ -99,22 +99,50 @@ public class CadenceActivity extends Activity {
         content.addView(txt(sub,13,MUTED,false),m(-1,-2,0,0,0,22));
     }
     private void renderFocus() {
-        header("Focus","Make time for what matters.");
-        LinearLayout hero=card();
-        hero.setGravity(Gravity.CENTER);
-        hero.addView(txt(CadenceStore.focusActive(this)?"SESSION IN PROGRESS":"TODAY'S FOCUS",11,MUTED,true));
-        focusStatus=txt(CadenceStore.focusActive(this)?remaining():"0m",40,WHITE,true);
-        hero.addView(focusStatus,m(-1,-2,0,12,0,4));
-        hero.addView(txt("Focus goal · set your own pace",12,MUTED,false));
-        content.addView(hero,m(-1,dp(210),0,0,0,16));
-        Button start=button(CadenceStore.focusActive(this)?"End focus session":"Start 25-minute focus");
-        start.setOnClickListener(v->{ if(CadenceStore.focusActive(this)) { CadenceStore.stopFocus(this); } else { beginFocus(25); return; } show("focus"); });
+        content.setPadding(dp(22),dp(18),dp(22),dp(14));
+        LinearLayout top=new LinearLayout(this); top.setGravity(Gravity.CENTER_VERTICAL);
+        TextView brand=txt("CADENCE",12,GREEN,true); top.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
+        TextView badge=txt("TODAY",11,MUTED,true); top.addView(badge);
+        content.addView(top,m(-1,dp(34),0,0,0,10));
+        TextView title=txt("Focus",29,WHITE,true); content.addView(title);
+        content.addView(txt("Make time for what matters.",13,MUTED,false),m(-1,-2,0,3,0,12));
+
+        LinearLayout ringWrap=new LinearLayout(this); ringWrap.setGravity(Gravity.CENTER);
+        android.widget.FrameLayout ring=new android.widget.FrameLayout(this);
+        ring.setBackground(bg(PANEL2,120));
+        android.view.View inner=new android.view.View(this); inner.setBackground(bg(BG,120));
+        android.widget.FrameLayout.LayoutParams ip=new android.widget.FrameLayout.LayoutParams(dp(178),dp(178),Gravity.CENTER);
+        ring.addView(inner,ip);
+        LinearLayout ringText=new LinearLayout(this); ringText.setOrientation(LinearLayout.VERTICAL); ringText.setGravity(Gravity.CENTER);
+        ringText.addView(txt(CadenceStore.focusActive(this)?"IN FOCUS":"TODAY",10,MUTED,true));
+        focusStatus=txt(CadenceStore.focusActive(this)?remaining():"0m",34,WHITE,true);
+        ringText.addView(focusStatus,m(-1,-2,0,7,0,3));
+        ringText.addView(txt("Focus goal · 6h",12,MUTED,false));
+        ring.addView(ringText,new android.widget.FrameLayout.LayoutParams(-1,-1));
+        ringWrap.addView(ring,new LinearLayout.LayoutParams(dp(224),dp(224)));
+        content.addView(ringWrap,m(-1,dp(246),0,0,0,14));
         if(CadenceStore.focusActive(this)) startFocusTicker();
-        content.addView(start,m(-1,dp(56),0,0,0,14));
-        content.addView(section("FOCUS MODES"),m(-1,-2,0,8,0,8));
-        content.addView(navCard("Pomodoro","25 min focus · 5 min break",()->show("timer")));
-        content.addView(navCard("Timer & stopwatch","Choose a duration or count up",()->show("timer")));
-        content.addView(navCard("Ultra Focus settings","Strict mode and distraction controls",()->show("focus_settings")));
+
+        LinearLayout screen=card();
+        screen.addView(txt("SCREEN TIME",10,MUTED,true));
+        screen.addView(txt((hasUsageAccess()?usageMinutes()+" min":"Usage access needed"),23,WHITE,true),m(-1,-2,0,6,0,2));
+        screen.addView(txt("Today's device usage",12,MUTED,false));
+        content.addView(screen,m(-1,-2,0,0,0,14));
+
+        content.addView(section("SUGGESTED SCHEDULE"),m(-1,-2,0,4,0,8));
+        LinearLayout schedule=card(); schedule.setOrientation(LinearLayout.HORIZONTAL); schedule.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout scheduleText=new LinearLayout(this); scheduleText.setOrientation(LinearLayout.VERTICAL);
+        String sn=CadenceStore.scheduleName(this).isEmpty()?"Study session":CadenceStore.scheduleName(this);
+        String st=CadenceStore.scheduleTime(this).isEmpty()?"Set a study schedule":CadenceStore.scheduleTime(this)+" · "+CadenceStore.scheduleDays(this);
+        scheduleText.addView(txt(sn,17,WHITE,true)); scheduleText.addView(txt(st,12,MUTED,false),m(-1,-2,0,5,0,0));
+        schedule.addView(scheduleText,new LinearLayout.LayoutParams(0,-2,1));
+        TextView edit=txt("＋",25,GREEN,true); edit.setGravity(Gravity.CENTER); schedule.addView(edit,m(dp(42),dp(42),8,0,0,0));
+        schedule.setOnClickListener(v->show("schedule"));
+        content.addView(schedule,m(-1,-2,0,0,0,14));
+
+        Button start=button(CadenceStore.focusActive(this)?"End focus session":"Start focus timer");
+        start.setOnClickListener(v->{ if(CadenceStore.focusActive(this)) { CadenceStore.stopFocus(this); show("focus"); } else showSessionSheet(); });
+        content.addView(start,m(-1,dp(60),0,4,0,0));
     }
     private void renderSchedule() {
         header("Schedule","Build a routine that fits your day.");
@@ -170,8 +198,41 @@ public class CadenceActivity extends Activity {
         content.addView(navCard("Pomodoro","25 min focus · 5 min break",()->beginFocus(25)));
         content.addView(navCard("45-minute session","A longer uninterrupted block",()->beginFocus(45)));
         content.addView(navCard("90-minute session","A deep-work block",()->beginFocus(90)));
-        content.addView(note("Focus sessions require Accessibility access and at least one selected app in Blocks → Choose apps. The countdown runs in the foreground; selected apps are restricted while the timed session is active. A stopwatch and automatic break cycles are not included yet."));
+        content.addView(note("Focus sessions require Accessibility access and at least one selected app in Blocks → Choose apps. The countdown runs in the foreground; selected apps are restricted while the timed session is active."));
         content.addView(backButton("Back to Focus","focus"));
+    }
+    private void showSessionSheet() {
+        final android.app.Dialog dialog=new android.app.Dialog(this);
+        LinearLayout panel=new LinearLayout(this); panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(20),dp(18),dp(20),dp(22)); panel.setBackground(bg(PANEL,26));
+        TextView handle=txt("━━━━",12,MUTED,true); handle.setGravity(Gravity.CENTER);
+        panel.addView(handle,m(-1,dp(22),0,0,0,12));
+        final String[] modes={"Pomodoro","Timer","Stopwatch"};
+        final int[] chosen={0};
+        LinearLayout tabs=new LinearLayout(this); tabs.setPadding(dp(4),dp(4),dp(4),dp(4)); tabs.setBackground(bg(PANEL2,16));
+        TextView[] tabViews=new TextView[3];
+        for(int i=0;i<3;i++) {
+            final int index=i; TextView t=txt(modes[i],13,i==0?GREEN:WHITE,true); t.setGravity(Gravity.CENTER);
+            t.setBackground(i==0?bg(0xff344b30,14):bg(PANEL2,14));
+            tabs.addView(t,new LinearLayout.LayoutParams(0,dp(48),1)); tabViews[i]=t;
+            t.setOnClickListener(v->{chosen[0]=index;for(int j=0;j<3;j++){tabViews[j].setTextColor(j==index?GREEN:WHITE);tabViews[j].setBackground(bg(j==index?0xff344b30:PANEL2,14));}});
+        }
+        panel.addView(tabs,m(-1,-2,0,0,0,18));
+        TextView duration=txt("Focus time                                      25 mins  ›",15,WHITE,true);
+        duration.setPadding(dp(14),dp(18),dp(14),dp(18)); duration.setBackground(bg(PANEL2,14));
+        panel.addView(duration,m(-1,-2,0,0,0,2));
+        final int[] mins={25};
+        duration.setOnClickListener(v->{final String[] values={"15 minutes","25 minutes","45 minutes","60 minutes","90 minutes","120 minutes"};new android.app.AlertDialog.Builder(this).setTitle("Focus duration").setItems(values,(d,w)->{int[] numbers={15,25,45,60,90,120};mins[0]=numbers[w];duration.setText("Focus time                                      "+mins[0]+" mins  ›");}).show();});
+        TextView breaks=txt("Break                                             5 mins  ›",15,WHITE,true);
+        breaks.setPadding(dp(14),dp(18),dp(14),dp(18)); breaks.setBackground(bg(PANEL2,14));
+        panel.addView(breaks,m(-1,-2,0,0,0,14));
+        breaks.setOnClickListener(v->new android.app.AlertDialog.Builder(this).setTitle("Break duration").setItems(new String[]{"No breaks","5 minutes","10 minutes","15 minutes"},(d,w)->breaks.setText("Break                                             "+new String[]{"No breaks","5 minutes","10 minutes","15 minutes"}[w]+"  ›")).show());
+        panel.addView(navCard("Blocked apps",CadenceEnforcement.selectedPackages(this).size()+" apps selected",()->{dialog.dismiss();show("apps");}),m(-1,-2,0,0,0,12));
+        Button go=button("Continue"); panel.addView(go,m(-1,dp(58),0,6,0,0));
+        go.setOnClickListener(v->{dialog.dismiss();if(chosen[0]==2){new android.app.AlertDialog.Builder(this).setMessage("Stopwatch mode is not available in this build yet.").setPositiveButton("OK",null).show();return;}beginFocus(chosen[0]==0?25:mins[0]);});
+        dialog.setContentView(panel); android.view.Window window=dialog.getWindow();
+        if(window!=null){window.setBackgroundDrawableResource(android.R.color.transparent);window.setLayout(-1,-2);window.setGravity(Gravity.BOTTOM);window.addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);android.view.WindowManager.LayoutParams lp=window.getAttributes();lp.dimAmount=0.65f;window.setAttributes(lp);}
+        dialog.show(); if(window!=null)window.setLayout(-1,-2);
     }
     private void renderLimit() {
         header("YouTube limit","Set your daily usage allowance.");
