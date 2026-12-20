@@ -35,7 +35,7 @@ new='''preview.setBackground(bg(bottom[ix],12));
                 android.widget.FrameLayout.LayoutParams markParams=new android.widget.FrameLayout.LayoutParams(dp(34),dp(3),Gravity.BOTTOM|Gravity.LEFT);
                 markParams.setMargins(dp(12),0,0,dp(12));
                 preview.addView(colourMark,markParams);'''
-once(old,new,"background swatches")
+if old in s: once(old,new,"background swatches")
 
 # Sound choices use quiet colour blocks and native playback state, not decorative glyph art.
 old='''art.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,new int[]{soundTop[ix],soundBottom[ix]}));
@@ -47,7 +47,7 @@ new='''art.setBackground(bg(soundBottom[ix],12));
                 android.widget.FrameLayout.LayoutParams toneParams=new android.widget.FrameLayout.LayoutParams(dp(42),dp(3),Gravity.BOTTOM|Gravity.LEFT);
                 toneParams.setMargins(dp(11),0,0,dp(11));
                 art.addView(tone,toneParams);'''
-once(old,new,"sound swatches")
+if old in s: once(old,new,"sound swatches")
 
 # Unify the main cards and selected states around charcoal/plum with lavender used sparingly.
 palette = {
