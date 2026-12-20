@@ -331,8 +331,8 @@ helper = r'''    private void resetScheduleDraft() {
             show("create_schedule");
         }),m(-1,-2,0,0,0,7));
         content.addView(navCard("Duplicate schedule","Create an independent copy",()->{
-            org.json.JSONArray all=savedSchedules();org.json.JSONObject copy=new org.json.JSONObject(item.toString());
-            try{copy.put("id",java.util.UUID.randomUUID().toString());copy.put("name",item.optString("name")+" copy");all.put(copy);saveSchedules(all);android.widget.Toast.makeText(this,"Schedule duplicated",android.widget.Toast.LENGTH_SHORT).show();show("schedule");}catch(Exception ignored){}
+            org.json.JSONArray all=savedSchedules();
+            try{org.json.JSONObject copy=new org.json.JSONObject(item.toString());copy.put("id",java.util.UUID.randomUUID().toString());copy.put("name",item.optString("name")+" copy");all.put(copy);saveSchedules(all);android.widget.Toast.makeText(this,"Schedule duplicated",android.widget.Toast.LENGTH_SHORT).show();show("schedule");}catch(Exception ignored){}
         }),m(-1,-2,0,0,0,7));
         content.addView(navCard(item.optBoolean("active",true)?"Deactivate schedule":"Activate schedule","Pause or restore this routine",()->{
             try{item.put("active",!item.optBoolean("active",true));org.json.JSONArray all=savedSchedules();for(int i=0;i<all.length();i++){org.json.JSONObject o=all.optJSONObject(i);if(o!=null&&selectedScheduleId.equals(o.optString("id")))all.put(i,item);}saveSchedules(all);show("schedule_detail");}catch(Exception ignored){}
