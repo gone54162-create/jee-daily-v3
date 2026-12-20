@@ -564,6 +564,10 @@ app = root.find("application")
 if app is None: raise SystemExit("AndroidManifest.xml has no application element")
 if not any(x.get(ANDROID+"name")=="android.permission.PACKAGE_USAGE_STATS" for x in root.findall("uses-permission")):
     ET.SubElement(root,"uses-permission",{ANDROID+"name":"android.permission.PACKAGE_USAGE_STATS"})
+# Cadence's user-controlled Screen Time category manager must be able to list
+# installed launchable apps on Android 11+ package-visibility restricted devices.
+if not any(x.get(ANDROID+"name")=="android.permission.QUERY_ALL_PACKAGES" for x in root.findall("uses-permission")):
+    ET.SubElement(root,"uses-permission",{ANDROID+"name":"android.permission.QUERY_ALL_PACKAGES"})
 if not any(x.get(ANDROID+"name")==".CadenceAccessibilityService" for x in app.findall("service")):
     svc=ET.SubElement(app,"service",{
         ANDROID+"name":".CadenceAccessibilityService",
