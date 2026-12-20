@@ -107,8 +107,9 @@ public class CadenceActivity extends Activity {
         hero.addView(focusStatus,m(-1,-2,0,12,0,4));
         hero.addView(txt("Focus goal · set your own pace",12,MUTED,false));
         content.addView(hero,m(-1,dp(210),0,0,0,16));
-        Button start=button(CadenceStore.focusActive(this)?"End focus session":"Start focus timer");
-        start.setOnClickListener(v->{ if(CadenceStore.focusActive(this)) CadenceStore.stopFocus(this); else CadenceStore.startFocus(this,25); show("focus"); });
+        Button start=button(CadenceStore.focusActive(this)?"End focus session":"Start 25-minute focus");
+        start.setOnClickListener(v->{ if(CadenceStore.focusActive(this)) { CadenceStore.stopFocus(this); } else { beginFocus(25); return; } show("focus"); });
+        if(CadenceStore.focusActive(this)) startFocusTicker();
         content.addView(start,m(-1,dp(56),0,0,0,14));
         content.addView(section("FOCUS MODES"),m(-1,-2,0,8,0,8));
         content.addView(navCard("Pomodoro","25 min focus · 5 min break",()->show("timer")));
@@ -166,10 +167,10 @@ public class CadenceActivity extends Activity {
     }
     private void renderTimer() {
         header("Focus timer","Choose a session style.");
-        content.addView(navCard("Pomodoro","25 minutes focus",()->{CadenceStore.startFocus(this,25);show("focus");}));
-        content.addView(navCard("45-minute session","A longer uninterrupted block",()->{CadenceStore.startFocus(this,45);show("focus");}));
-        content.addView(navCard("90-minute session","A deep-work block",()->{CadenceStore.startFocus(this,90);show("focus");}));
-        content.addView(note("A stopwatch and configurable break cycles will be added in a later implementation pass."));
+        content.addView(navCard("Pomodoro","25 min focus · 5 min break",()->beginFocus(25)));
+        content.addView(navCard("45-minute session","A longer uninterrupted block",()->beginFocus(45)));
+        content.addView(navCard("90-minute session","A deep-work block",()->beginFocus(90)));
+        content.addView(note("Focus sessions require Accessibility access and at least one selected app in Blocks → Choose apps. The countdown runs in the foreground; selected apps are restricted while the timed session is active. A stopwatch and automatic break cycles are not included yet."));
         content.addView(backButton("Back to Focus","focus"));
     }
     private void renderLimit() {
@@ -195,7 +196,11 @@ public class CadenceActivity extends Activity {
         Button accessibility=button(hasAccessibilityAccess()?"Review accessibility settings":"Enable Cadence accessibility");
         accessibility.setOnClickListener(v->{try{startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));}catch(Exception e){startActivity(new Intent(Settings.ACTION_SETTINGS));}});
         content.addView(accessibility,m(-1,dp(52),0,10,0,18));
-        content.addView(note("After returning from Settings, Cadence re-checks both permissions. Granting access alone does not mean app blocking is already active; each restriction must still be configured and tested."));
+        content.addView(settingInfo("If Android refuses to enable Cadence","On Android 13 and newer, sideloaded apps can have restricted settings blocked. Open Cadence's App info, tap the ⋮ menu, choose Allow restricted settings, then return here and enable Accessibility.", "Manual Android approval may be required"));
+        Button appInfo=button("Open Cadence app info");
+        appInfo.setOnClickListener(v->{try{Intent i=new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:"+getPackageName()));startActivity(i);}catch(Exception e){startActivity(new Intent(Settings.ACTION_SETTINGS));}});
+        content.addView(appInfo,m(-1,dp(52),0,10,0,16));
+        content.addView(note("After returning from Settings, Cadence re-checks both permissions. In Accessibility, find Cadence under downloaded/installed apps and switch it on. If the switch is disabled, use App info → ⋮ → Allow restricted settings first."));
         content.addView(backButton("Back to Blocks","blocks"));
     }
     private void renderShorts() {
@@ -250,7 +255,27 @@ public class CadenceActivity extends Activity {
             UsageStats s=map.get(YOUTUBE);return s==null?0:s.getTotalTimeInForeground()/60000L;
         }catch(Exception e){return 0;}
     }
-    private String remaining() { long ms=CadenceStore.focusEnd(this)-System.currentTimeMillis();long min=Math.max(0,(ms+59999)/60000);return min+"m"; }
+    private android.os.CountDownTimer focusTicker;
+    private void beginFocus(int minutes) {
+        if(!hasAccessibilityAccess()) { show("permissions"); return; }
+        if(CadenceEnforcement.selectedPackages(this).isEmpty()) { show("apps"); return; }
+        CadenceStore.startFocus(this,minutes);
+        show("focus");
+    }
+    private void startFocusTicker() {
+        if(focusTicker!=null) focusTicker.cancel();
+        long remainingMs=CadenceStore.focusEnd(this)-System.currentTimeMillis();
+        if(remainingMs<=0) { CadenceStore.stopFocus(this); show("focus"); return; }
+        focusTicker=new android.os.CountDownTimer(remainingMs,1000) {
+            @Override public void onTick(long ms) { if(focusStatus!=null) focusStatus.setText(remainingClock(ms)); }
+            @Override public void onFinish() { CadenceStore.stopFocus(CadenceActivity.this); show("focus"); }
+        }.start();
+    }
+    private String remainingClock(long ms) {
+        long total=Math.max(0,(ms+999)/1000), h=total/3600, m=(total%3600)/60, sec=total%60;
+        return h>0?String.format(java.util.Locale.ROOT,"%d:%02d:%02d",h,m,sec):String.format(java.util.Locale.ROOT,"%02d:%02d",m,sec);
+    }
+    private String remaining() { return remainingClock(CadenceStore.focusEnd(this)-System.currentTimeMillis()); }
 }
 ''', encoding="utf-8")
 
@@ -392,7 +417,8 @@ final class CadenceEnforcement {
     }
     static boolean shouldBlock(Context c, String packageName) {
         if(packageName==null || packageName.equals(c.getPackageName())) return false;
-        if(isBlockingEnabled(c) && selectedPackages(c).contains(packageName)) return true;
+        // A timed Focus session automatically enforces the user's selected focus apps.
+        if((CadenceStore.focusActive(c) || isBlockingEnabled(c)) && selectedPackages(c).contains(packageName)) return true;
         return packageName.equals("com.google.android.youtube")
             && hasUsageAccess(c)
             && youtubeUsageMinutes(c)>=CadenceStore.limitMinutes(c);
