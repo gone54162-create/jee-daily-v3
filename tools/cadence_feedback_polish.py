@@ -22,7 +22,7 @@ def replace_method(src, signature, replacement):
 def download_sound_page(page_url,filename):
     req=urllib.request.Request(page_url,headers={"User-Agent":"Mozilla/5.0 CadenceAndroidBuild/1.0"})
     with urllib.request.urlopen(req,timeout=60) as response: page=response.read().decode("utf-8","replace")
-    matches=re.findall(r'(?:src|data-src)=["\\']([^"\\']+\\.(?:mp3|wav|ogg)(?:\\?[^"\\']*)?)["\\']',page,re.I)
+    matches=re.findall(r"""(?:src|data-src)=["']([^"']+\\.(?:mp3|wav|ogg)(?:\\?[^"']*)?)["']""",page,re.I)
     if not matches: raise RuntimeError("Could not locate original ambience audio on "+page_url)
     media=matches[0]
     if media.startswith("//"): media="https:"+media
