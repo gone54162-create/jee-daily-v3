@@ -347,6 +347,44 @@ s=s.replace('b.setPadding(dp(8),dp(10),dp(8),dp(10));b.setBackground(bg(0xff302c
 s=s.replace('pair.addView(f,new LinearLayout.LayoutParams(0,dp(82),1));','pair.addView(f,new LinearLayout.LayoutParams(0,dp(92),1));',1)
 s=s.replace('pair.addView(b,new LinearLayout.LayoutParams(0,dp(82),1));','pair.addView(b,new LinearLayout.LayoutParams(0,dp(92),1));',1)
 
+# Normalize TextView font metrics globally so labels share a consistent baseline.
+text_helper=r'''    private TextView txt(String s,int size,int color,boolean bold) {
+        TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);
+        t.setIncludeFontPadding(false);t.setGravity(Gravity.CENTER_VERTICAL);
+        if(bold)t.setTypeface(android.graphics.Typeface.DEFAULT,android.graphics.Typeface.BOLD);
+        return t;
+    }'''
+replace_method(s,"    private TextView txt(",text_helper)
+
+# Constrain the dashboard progress value to the ring's inner safe area.
+s=s.replace('''TextView value=txt(formatDuration(done),23,WHITE,true);value.setGravity(Gravity.CENTER);value.setMaxWidth(dp(176));''',
+'''TextView value=txt(formatDuration(done),23,WHITE,true);value.setGravity(Gravity.CENTER);
+        value.setSingleLine(true);value.setIncludeFontPadding(false);value.setMaxWidth(dp(170));
+        value.setAutoSizeTextTypeUniformWithConfiguration(16,23,1,android.util.TypedValue.COMPLEX_UNIT_SP);''',1)
+s=s.replace('''TextView remaining=txt(done>=goal?"Daily focus target reached.":formatDuration(goal-done)+" remaining to your daily target.",10,MUTED,false);''',
+'''TextView remaining=txt(done>=goal?"Daily focus target reached.":formatDuration(goal-done)+" remaining to your daily target.",10,MUTED,false);
+        remaining.setGravity(Gravity.CENTER);remaining.setMaxLines(2);remaining.setIncludeFontPadding(false);''',1)
+
+# Make Focus and Break captions occupy identical centered text boxes.
+s=s.replace('f.addView(txt("FOCUS",9,0xffd8c5e8,true));',
+'''TextView focusCaption=txt("FOCUS",9,0xffd8c5e8,true);focusCaption.setGravity(Gravity.CENTER);
+                focusCaption.setSingleLine(true);f.addView(focusCaption,new LinearLayout.LayoutParams(-1,dp(18)));''',1)
+s=s.replace('b.addView(txt("BREAK",9,0xffc9bfd3,true));',
+'''TextView breakCaption=txt("BREAK",9,0xffc9bfd3,true);breakCaption.setGravity(Gravity.CENTER);
+                breakCaption.setSingleLine(true);b.addView(breakCaption,new LinearLayout.LayoutParams(-1,dp(18)));''',1)
+s=s.replace('fv.setGravity(Gravity.CENTER);fv.setSingleLine(true);',
+            'fv.setGravity(Gravity.CENTER);fv.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);fv.setSingleLine(true);',1)
+s=s.replace('bv.setGravity(Gravity.CENTER);bv.setSingleLine(true);',
+            'bv.setGravity(Gravity.CENTER);bv.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);bv.setSingleLine(true);',1)
+
+# Center the live clock and its caption inside the active-session ring.
+s=s.replace('clock.setAutoSizeTextTypeUniformWithConfiguration(18,34,1,android.util.TypedValue.COMPLEX_UNIT_SP);',
+'''clock.setAutoSizeTextTypeUniformWithConfiguration(18,34,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        clock.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);''',1)
+s=s.replace('caption.setSingleLine(true);caption.setGravity(Gravity.CENTER);caption.setIncludeFontPadding(false);',
+'''caption.setSingleLine(true);caption.setGravity(Gravity.CENTER);caption.setIncludeFontPadding(false);
+        caption.setMaxWidth(dp(180));caption.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);''',1)
+
 activity.write_text(s,encoding="utf-8")
 
 # Dedicated donut renderer; all three categories have a visible segment and legend.
