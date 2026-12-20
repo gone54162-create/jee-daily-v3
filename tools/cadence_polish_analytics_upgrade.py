@@ -218,6 +218,7 @@ modal=r'''    private String durationLabel(int minutes) {
         String[] hints={"Focus + break cycles","Set an end time","Count up freely"};
         LinearLayout modeRow=new LinearLayout(this);modeRow.setOrientation(LinearLayout.HORIZONTAL);
         TextView[] modeCards=new TextView[3];
+        final Runnable[] refresh={null};
         for(int i=0;i<3;i++){
             final int ix=i;LinearLayout tile=new LinearLayout(this);tile.setOrientation(LinearLayout.VERTICAL);
             tile.setGravity(Gravity.CENTER);tile.setPadding(dp(5),dp(11),dp(5),dp(11));
@@ -232,7 +233,6 @@ modal=r'''    private String durationLabel(int minutes) {
         panel.addView(modeRow,m(-1,-2,0,0,0,14));
         LinearLayout options=new LinearLayout(this);options.setOrientation(LinearLayout.VERTICAL);
         panel.addView(options,m(-1,-2,0,0,0,6));
-        final Runnable[] refresh={null};
         refresh[0]=()->{
             for(int j=0;j<3;j++){
                 View tile=modeRow.getChildAt(j*2);
