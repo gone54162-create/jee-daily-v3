@@ -274,29 +274,47 @@ picker=r'''    private void pickMinutes(String title,int current,MinutePicked pi
         int hours=Math.max(0,Math.min(12,current/60));
         int mins=Math.max(0,Math.min(55,((current%60+2)/5)*5));
         if(mins==60){hours=Math.min(12,hours+1);mins=0;}
-        LinearLayout wheels=new LinearLayout(this);wheels.setGravity(Gravity.CENTER);
+        LinearLayout wheels=new LinearLayout(this);wheels.setGravity(Gravity.CENTER);wheels.setOrientation(LinearLayout.HORIZONTAL);
         android.widget.NumberPicker hp=new android.widget.NumberPicker(this);
         hp.setMinValue(0);hp.setMaxValue(12);hp.setValue(hours);hp.setWrapSelectorWheel(false);
         android.widget.NumberPicker mp=new android.widget.NumberPicker(this);
         mp.setMinValue(0);mp.setMaxValue(11);
         mp.setDisplayedValues(new String[]{"00","05","10","15","20","25","30","35","40","45","50","55"});
-        mp.setValue(mins/5);mp.setWrapSelectorWheel(true);
+        mp.setValue(mins/5);mp.setWrapSelectorWheel(false);
         hp.setDescendantFocusability(android.widget.NumberPicker.FOCUS_BLOCK_DESCENDANTS);
         mp.setDescendantFocusability(android.widget.NumberPicker.FOCUS_BLOCK_DESCENDANTS);
-        wheels.addView(hp,new LinearLayout.LayoutParams(dp(104),dp(154)));
-        TextView hLabel=txt("H",9,MUTED,true);hLabel.setGravity(Gravity.CENTER);
-        wheels.addView(hLabel,new LinearLayout.LayoutParams(dp(24),dp(154)));
-        wheels.addView(mp,new LinearLayout.LayoutParams(dp(104),dp(154)));
-        TextView mLabel=txt("MIN",8,MUTED,true);mLabel.setGravity(Gravity.CENTER);
-        wheels.addView(mLabel,new LinearLayout.LayoutParams(dp(30),dp(154)));
+        for(android.widget.NumberPicker wheel:new android.widget.NumberPicker[]{hp,mp}){
+            wheel.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+            for(int child=0;child<wheel.getChildCount();child++){
+                View item=wheel.getChildAt(child);
+                if(item instanceof EditText){
+                    EditText field=(EditText)item;field.setTextColor(WHITE);field.setTextSize(24);
+                    field.setTypeface(android.graphics.Typeface.DEFAULT,android.graphics.Typeface.BOLD);
+                    field.setGravity(Gravity.CENTER);field.setIncludeFontPadding(false);
+                    field.setSingleLine(true);field.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+                }
+            }
+        }
+        LinearLayout hourColumn=new LinearLayout(this);hourColumn.setOrientation(LinearLayout.VERTICAL);hourColumn.setGravity(Gravity.CENTER);
+        TextView hLabel=txt("HOURS",9,MUTED,true);hLabel.setGravity(Gravity.CENTER);
+        hourColumn.addView(hLabel,new LinearLayout.LayoutParams(-1,dp(22)));
+        hourColumn.addView(hp,new LinearLayout.LayoutParams(-1,dp(132)));
+        LinearLayout minuteColumn=new LinearLayout(this);minuteColumn.setOrientation(LinearLayout.VERTICAL);minuteColumn.setGravity(Gravity.CENTER);
+        TextView mLabel=txt("MINUTES",9,MUTED,true);mLabel.setGravity(Gravity.CENTER);
+        minuteColumn.addView(mLabel,new LinearLayout.LayoutParams(-1,dp(22)));
+        minuteColumn.addView(mp,new LinearLayout.LayoutParams(-1,dp(132)));
+        wheels.addView(hourColumn,new LinearLayout.LayoutParams(0,dp(154),1));
+        wheels.addView(new View(this),new LinearLayout.LayoutParams(dp(8),1));
+        wheels.addView(minuteColumn,new LinearLayout.LayoutParams(0,dp(154),1));
         panel.addView(wheels,m(-1,dp(154),0,0,0,12));
         TextView selected=txt(durationLabel(hours*60+mins),23,WHITE,true);selected.setGravity(Gravity.CENTER);
         panel.addView(selected,m(-1,dp(38),0,0,0,11));
         android.widget.NumberPicker.OnValueChangeListener changed=(picker,oldValue,newValue)->{
             int total=hp.getValue()*60+mp.getValue()*5;
             selected.setText(durationLabel(total));
-            selected.setScaleX(.94f);selected.setScaleY(.94f);selected.setAlpha(.72f);
-            selected.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(170).start();
+            selected.animate().cancel();selected.setScaleX(.94f);selected.setScaleY(.94f);selected.setAlpha(.68f);
+            selected.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(190)
+                .setInterpolator(new android.view.animation.OvershootInterpolator(0.65f)).start();
         };
         hp.setOnValueChangedListener(changed);mp.setOnValueChangedListener(changed);
         LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.CENTER_VERTICAL);
