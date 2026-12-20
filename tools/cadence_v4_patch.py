@@ -228,10 +228,9 @@ public class CadenceActivity extends Activity {
         final int[] mode={0},focus={25},rest={5},duration={45};
         LinearLayout tabs=new LinearLayout(this); tabs.setPadding(dp(4),dp(4),dp(4),dp(4)); tabs.setBackground(bg(PANEL2,16));
         TextView[] tv=new TextView[3]; String[] names={"Pomodoro","Timer","Stopwatch"};
-        for(int i=0;i<3;i++){final int ix=i;TextView t=txt(names[i],13,WHITE,true);t.setGravity(Gravity.CENTER);tabs.addView(t,new LinearLayout.LayoutParams(0,dp(48),1));tv[i]=t;t.setOnClickListener(v->{mode[0]=ix;refreshSessionOptions(tv,mode[0],focus[0],rest[0],duration[0],options);});}
+        for(int i=0;i<3;i++){final int ix=i;TextView t=txt(names[i],13,WHITE,true);t.setGravity(Gravity.CENTER);tabs.addView(t,new LinearLayout.LayoutParams(0,dp(48),1));tv[i]=t;t.setOnClickListener(v->{mode[0]=ix;});}
         panel.addView(tabs,m(-1,-2,0,0,0,16));
         LinearLayout options=new LinearLayout(this);options.setOrientation(LinearLayout.VERTICAL);panel.addView(options,m(-1,-2,0,0,0,14));
-        refreshSessionOptions(tv,0,25,5,45,options);
         final TextView[] focusRow={null},breakRow={null};
         // Rebuild option rows with tap-to-configure controls for the selected mode.
         final Runnable[] refresh={null}; refresh[0]=()->{
