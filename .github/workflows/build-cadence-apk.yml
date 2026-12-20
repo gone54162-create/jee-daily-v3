@@ -47,6 +47,9 @@ jobs:
       - name: Apply Midnight Atelier repair and Screen Time/audio fixes
         run: python3 tools/cadence_midnight_repair.py
 
+      - name: Apply Cadence interaction and Schedule upgrade
+        run: python3 tools/cadence_interaction_schedule_upgrade.py
+
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
 
