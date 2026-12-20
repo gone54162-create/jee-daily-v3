@@ -201,6 +201,9 @@ right='''addCadenceSoundGrid(new String[]{"Rain ambience","Windy weather","Jazz 
 if wrong not in s: raise RuntimeError("Ambience argument order anchor missing")
 s=s.replace(wrong,right,1)
 
+# Resolve sound selection directly from preferences in both independently scoped sections.
+s=s.replace('},selected);','},prefs.getString("focus_sound","Off"));')
+
 # Keep the focus ticker and selected sound lifecycle intact while avoiding layout flashes.
 s=s.replace('tile.setBackground(surface);tile.setElevation(active?dp(3):dp(1));',
             'tile.setBackground(surface);tile.setElevation(active?dp(5):dp(2));',1)
