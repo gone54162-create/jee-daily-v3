@@ -41,6 +41,9 @@ jobs:
       - name: Apply Focus polish and Screen Time analytics
         run: python3 tools/cadence_polish_analytics_upgrade.py
 
+      - name: Apply Midnight Atelier visual pass
+        run: python3 tools/cadence_atelier_visual_upgrade.py
+
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
 
