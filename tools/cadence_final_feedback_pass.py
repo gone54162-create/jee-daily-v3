@@ -382,6 +382,12 @@ def write_soft_wind():
     with wave.open(str(RAW/"cadence_wind_ambience.wav"),"wb") as f:
         f.setnchannels(1);f.setsampwidth(2);f.setframerate(RATE);f.writeframes(data)
 write_soft_white();write_soft_wind()
+for ext in (".mp3",".m4a",".ogg"):
+    stale=RAW/("cadence_wind_ambience"+ext)
+    if stale.exists(): stale.unlink()
+for ext in (".mp3",".m4a",".ogg"):
+    stale=RAW/("cadence_white"+ext)
+    if stale.exists(): stale.unlink()
 
 # A restrained, slow smoky-purple light on a near-black glass surface.
 (PKG/"CadenceGlassBackground.java").write_text(r'''package com.jeedaily.v3;
