@@ -272,10 +272,7 @@ s=s.replace(needle,insert,1)
 
 # One-time migration: clear any legacy default YouTube selection so it is
 # opt-in after updating. A user can immediately select it again.
-old='''    static Set<String> selectedPackages(Context c) {
-        return new HashSet<>(prefs(c).getStringSet("blocked_packages", new HashSet<String>()));
-    }'''
-new='''    static Set<String> selectedPackages(Context c) {
+migration=r'''    static Set<String> selectedPackages(Context c) {
         android.content.SharedPreferences p=prefs(c);
         Set<String> saved=new HashSet<>(p.getStringSet("blocked_packages", new HashSet<String>()));
         if(!p.getBoolean("youtube_selection_opt_in_v1",false)) {
@@ -285,8 +282,7 @@ new='''    static Set<String> selectedPackages(Context c) {
         }
         return saved;
     }'''
-if old not in s: raise RuntimeError("selectedPackages method shape missing")
-s=s.replace(old,new,1)
+s=replace_method(s,"    static Set<String> selectedPackages(Context c) {",migration)
 
 # Remove the implicit YouTube time-limit enforcement. Only explicitly selected
 # packages can be blocked by the app-blocking engine.
