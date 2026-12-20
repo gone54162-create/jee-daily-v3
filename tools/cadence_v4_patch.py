@@ -195,37 +195,36 @@ public class CadenceActivity extends Activity {
         content.addView(start,m(-1,dp(60),0,4,0,0));
     }
     private void renderSchedule() {
-        header("Schedule","Build a routine that fits your day.");
-        if(!CadenceStore.scheduleName(this).isEmpty()) {
-            LinearLayout saved=card();
-            saved.addView(txt(CadenceStore.scheduleName(this),19,WHITE,true));
-            saved.addView(txt(CadenceStore.scheduleTime(this)+"  ·  "+CadenceStore.scheduleDays(this),13,MUTED,false),m(-1,-2,0,8,0,0));
-            content.addView(saved,m(-1,-2,0,0,0,14));
-        } else {
-            LinearLayout empty=card(); empty.setGravity(Gravity.CENTER);
-            empty.addView(txt("No schedules yet",18,WHITE,true));
-            empty.addView(txt("Create a study block and choose when it repeats.",12,MUTED,false),m(-1,-2,0,8,0,0));
-            content.addView(empty,m(-1,dp(150),0,0,0,14));
-        }
-        content.addView(section("YOUR ROUTINE"),m(-1,-2,0,8,0,8));
-        EditText name=edit("Schedule name");
-        EditText time=edit("Time, e.g. 6:00 AM – 8:00 AM");
-        EditText days=edit("Days, e.g. Mon – Fri");
-        content.addView(name,m(-1,dp(54),0,0,0,8));
-        content.addView(time,m(-1,dp(54),0,0,0,8));
-        content.addView(days,m(-1,dp(54),0,0,0,12));
-        Button save=button("Save schedule");
-        save.setOnClickListener(v->{
-            String n=name.getText().toString().trim(), t=time.getText().toString().trim(), d=days.getText().toString().trim();
-            if(n.isEmpty()) { name.setError("Enter a schedule name"); return; }
-            if(t.isEmpty()) { time.setError("Enter a time"); return; }
-            if(d.isEmpty()) { days.setError("Enter repeat days"); return; }
-            CadenceStore.saveSchedule(this,n,t,d);
-            ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(name.getWindowToken(),0);
-            show("schedule");
-        });
-        content.addView(save,m(-1,dp(54),0,0,0,0));
+        header("Schedule","Plan repeatable study blocks across your week.");
+        String sn=CadenceStore.scheduleName(this),st=CadenceStore.scheduleTime(this),sd=CadenceStore.scheduleDays(this);
+        LinearLayout week=card();week.addView(txt("THIS WEEK  ·  YOUR ROUTINE",10,MUTED,true),m(-1,-2,0,0,0,12));
+        LinearLayout strip=new LinearLayout(this);strip.setGravity(Gravity.CENTER);
+        String[] days={"Mon","Tue","Wed","Thu","Fri","Sat","Sun"},letters={"M","T","W","T","F","S","S"};
+        for(int i=0;i<7;i++){LinearLayout cell=new LinearLayout(this);cell.setOrientation(LinearLayout.VERTICAL);cell.setGravity(Gravity.CENTER);
+            boolean on=sd.contains(days[i]);TextView dot=txt(on?"●":"○",17,on?GREEN:MUTED,true);dot.setGravity(Gravity.CENTER);TextView day=txt(letters[i],11,WHITE,true);day.setGravity(Gravity.CENTER);cell.addView(dot);cell.addView(day);strip.addView(cell,new LinearLayout.LayoutParams(0,dp(46),1));}
+        week.addView(strip);week.addView(txt(sd.isEmpty()?"No routine saved":sd+"  ·  "+st,12,MUTED,false),m(-1,-2,0,8,0,0));content.addView(week,m(-1,-2,0,0,0,18));
+        content.addView(section("CREATE A STUDY BLOCK"),m(-1,-2,0,0,0,10));
+        EditText name=edit("e.g. Physics problem practice");if(!sn.isEmpty())name.setText(sn);content.addView(name,m(-1,dp(56),0,0,0,14));
+        content.addView(section("REPEAT ON"),m(-1,-2,0,0,0,8));
+        LinearLayout dayChips=new LinearLayout(this);dayChips.setGravity(Gravity.CENTER);dayChips.setBackground(bg(PANEL2,16));dayChips.setPadding(dp(5),dp(5),dp(5),dp(5));
+        boolean[] chosen=new boolean[7];TextView[] chips=new TextView[7];
+        for(int i=0;i<7;i++){chosen[i]=sd.isEmpty()?i<5:sd.contains(days[i]);final int ix=i;TextView chip=txt(letters[i],13,chosen[i]?BG:WHITE,true);chip.setGravity(Gravity.CENTER);chip.setBackground(bg(chosen[i]?GREEN:PANEL2,24));dayChips.addView(chip,new LinearLayout.LayoutParams(0,dp(42),1));chips[i]=chip;chip.setOnClickListener(v->{chosen[ix]=!chosen[ix];chip.setTextColor(chosen[ix]?BG:WHITE);chip.setBackground(bg(chosen[ix]?GREEN:PANEL2,24));});}
+        content.addView(dayChips,m(-1,-2,0,0,0,16));
+        content.addView(section("TIME WINDOW"),m(-1,-2,0,0,0,8));
+        final int[] start={14,0},end={16,0};
+        TextView from=optionRow("START",st.contains(" – ")?st.split(" – ")[0]:"02:00 PM");
+        TextView to=optionRow("END",st.contains(" – ")?st.split(" – ")[1]:"04:00 PM");
+        from.setOnClickListener(v->new TimePickerDialog(this,(view,h,mn)->{start[0]=h;start[1]=mn;from.setText("START                         "+clockText(h,mn)+"   ›");},start[0],start[1],false).show());
+        to.setOnClickListener(v->new TimePickerDialog(this,(view,h,mn)->{end[0]=h;end[1]=mn;to.setText("END                         "+clockText(h,mn)+"   ›");},end[0],end[1],false).show());
+        content.addView(from,m(-1,dp(54),0,0,0,7));content.addView(to,m(-1,dp(54),0,0,0,16));
+        content.addView(note("Routine preview · "+(sn.isEmpty()?"Name your study block":sn)+"\nSaved schedules are templates; they do not start app blocking without your confirmation."),m(-1,-2,0,0,0,14));
+        Button save=button(sn.isEmpty()?"Save weekly routine":"Update weekly routine");content.addView(save,m(-1,dp(56),0,0,0,12));
+        save.setOnClickListener(v->{String n=name.getText().toString().trim();if(n.isEmpty()){name.setError("Give this routine a name");return;}if(end[0]*60+end[1]<=start[0]*60+start[1]){showToast("End time must be later than start");return;}
+            StringBuilder selected=new StringBuilder();for(int i=0;i<7;i++)if(chosen[i]){if(selected.length()>0)selected.append(" · ");selected.append(days[i]);}if(selected.length()==0){showToast("Choose at least one day");return;}
+            CadenceStore.saveSchedule(this,n,clockText(start[0],start[1])+" – "+clockText(end[0],end[1]),selected.toString());show("schedule");});
+        if(!sn.isEmpty()){Button clear=button("Clear routine");clear.setBackground(bg(PANEL2,28));clear.setTextColor(WHITE);content.addView(clear,m(-1,dp(50),0,0,0,0));clear.setOnClickListener(v->{CadenceStore.saveSchedule(this,"","","");show("schedule");});}
     }
+    private String clockText(int h,int minute){return String.format(java.util.Locale.ROOT,"%02d:%02d %s",h%12==0?12:h%12,minute,h<12?"AM":"PM");}
     private void renderBlocks() {
         header("Blocks","Manage the distractions you want to limit.");
         content.addView(section("APP LIMITS"),m(-1,-2,0,0,0,10));
