@@ -256,8 +256,9 @@ screen=r'''    private void renderScreenTime() {
         }
         content.addView(backButton("Back to app list","app_categories"),m(-1,dp(50),0,8,0,0));
     }'''
-screen_method=screen.split("    private long[] categoryTotals()",1)[0].rstrip()
-helper_methods="    private long[] categoryTotals()"+screen.split("    private long[] categoryTotals()",1)[1]
+marker="    private long[] categoryTotals(java.util.Map"
+screen_method=screen.split(marker,1)[0].rstrip()
+helper_methods=marker+screen.split(marker,1)[1]
 replace_method(s,"    private void renderScreenTime() {",screen_method)
 anchor="    private void pickMinutes(String title,int current,MinutePicked picked) {"
 if anchor not in s: raise RuntimeError("picker insertion anchor missing")
