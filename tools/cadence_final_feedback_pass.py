@@ -426,9 +426,9 @@ def write_soft_white():
     fade=RATE*2
     for i in range(n):
         raw=rng.uniform(-1,1)
-        state+=0.72*(raw-state)
+        state+=0.38*(raw-state)
         env=min(1.0,i/fade,(n-1-i)/fade)
-        sample=state*0.30*max(0.0,env)
+        sample=state*0.34*max(0.0,env)
         data.extend(struct.pack("<h",int(max(-1,min(1,sample))*32767)))
     with wave.open(str(RAW/"cadence_white.wav"),"wb") as f:
         f.setnchannels(1);f.setsampwidth(2);f.setframerate(RATE);f.writeframes(data)
