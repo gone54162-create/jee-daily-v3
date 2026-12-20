@@ -834,3 +834,141 @@ src = src[:start] + r'''    private void renderBlocks() {
 ''' + src[end:]
 activity_file.write_text(src,encoding="utf-8")
 print("Cadence V4 enforcement engine added: selectable app rules, persistent block-session state, Accessibility-triggered restriction screen, and Usage Access-based YouTube daily-limit enforcement.")
+
+
+# ---------------------------------------------------------------------------
+# Focus Environment: selectable visual themes, custom wallpaper, ambient audio
+# ---------------------------------------------------------------------------
+focus_java = PKG / "CadenceActivity.java"
+focus_src = focus_java.read_text(encoding="utf-8")
+focus_src = focus_src.replace('else if(target.equals("focus_settings")) renderFocusSettings();',
+    'else if(target.equals("focus_settings")) renderFocusSettings();\n        else if(target.equals("focus_environment")) renderFocusEnvironment();')
+focus_src = focus_src.replace('        setContentView(shell);\n        if(target.equals("focus")) renderFocus();',
+    '        setContentView(shell);\n        if(target.equals("focus")) { applyFocusBackground(); renderFocus(); }')
+focus_src = focus_src.replace('        content.addView(screen,m(-1,-2,0,0,0,14));',
+    '        content.addView(screen,m(-1,-2,0,0,0,14));\n        content.addView(navCard("Focus environment","✦  Backgrounds · Music · Ambient sounds",()->show("focus_environment")),m(-1,-2,0,0,0,14));')
+# Add dedicated environment screen before renderFocusSettings.
+anchor = '    private void renderFocusSettings() {'
+method = r'''    private void renderFocusEnvironment() {
+        header("Focus environment","Set the atmosphere for your next deep-work session.");
+        content.addView(section("✦  BACKGROUND"),m(-1,-2,0,0,0,10));
+        String[] themes={"Midnight violet","Deep ocean","Forest dusk","Warm desk","Minimal charcoal"};
+        String current=getSharedPreferences("cadence_v4",MODE_PRIVATE).getString("focus_theme","Midnight violet");
+        content.addView(navCard("Choose a visual theme","Current · "+current,()->new android.app.AlertDialog.Builder(this).setTitle("Focus background").setItems(themes,(d,w)->{getSharedPreferences("cadence_v4",MODE_PRIVATE).edit().putString("focus_theme",themes[w]).remove("focus_wallpaper").apply();show("focus_environment");}).show()));
+        content.addView(navCard("Use your own wallpaper","Choose an image from your phone",()->{Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.addCategory(Intent.CATEGORY_OPENABLE);pick.setType("image/*");startActivityForResult(pick,4101);}));
+        content.addView(section("♫  MUSIC & AMBIENCE"),m(-1,-2,0,22,0,10));
+        String sound=getSharedPreferences("cadence_v4",MODE_PRIVATE).getString("focus_sound","Off");
+        content.addView(navCard("Sound selection","Current · "+sound,()->{
+            String[] sounds={"Off","Rain ambience","White noise","Brown noise","Choose audio from device"};
+            new android.app.AlertDialog.Builder(this).setTitle("Focus sound").setItems(sounds,(d,w)->{
+                if(w==4){Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.addCategory(Intent.CATEGORY_OPENABLE);pick.setType("audio/*");startActivityForResult(pick,4102);return;}
+                String selected=sounds[w];getSharedPreferences("cadence_v4",MODE_PRIVATE).edit().putString("focus_sound",selected).remove("focus_audio_uri").apply();
+                if(w==0)CadenceFocusAudio.stop();else CadenceFocusAudio.playAmbience(this,w==1?"rain":w==2?"white":"brown");
+                show("focus_environment");
+            }).show();
+        }));
+        content.addView(note("Backgrounds and sound are optional and independent of the focus timer. Your selections are saved. Device audio files stay on your phone; Cadence does not upload them."));
+        content.addView(backButton("Back to Focus","focus"));
+    }
+    private void applyFocusBackground() {
+        try {
+            android.content.SharedPreferences p=getSharedPreferences("cadence_v4",MODE_PRIVATE);
+            String uri=p.getString("focus_wallpaper",null);
+            if(uri!=null) {
+                java.io.InputStream in=getContentResolver().openInputStream(android.net.Uri.parse(uri));
+                android.graphics.Bitmap bitmap=android.graphics.BitmapFactory.decodeStream(in);
+                if(in!=null)in.close();
+                if(bitmap!=null){shell.setBackground(new android.graphics.drawable.BitmapDrawable(getResources(),bitmap));return;}
+            }
+            String theme=p.getString("focus_theme","Midnight violet");
+            int a=0xff10101b,b=0xff08090a;
+            if("Deep ocean".equals(theme)){a=0xff102b3a;b=0xff080d16;}
+            else if("Forest dusk".equals(theme)){a=0xff18332b;b=0xff090f0d;}
+            else if("Warm desk".equals(theme)){a=0xff38271f;b=0xff100d0b;}
+            else if("Minimal charcoal".equals(theme)){a=0xff252629;b=0xff08090a;}
+            else {a=0xff28203c;b=0xff08090a;}
+            android.graphics.drawable.GradientDrawable gradient=new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,new int[]{a,b});
+            shell.setBackground(gradient);
+        } catch(Exception ignored) {}
+    }
+    @Override protected void onActivityResult(int requestCode,int resultCode,Intent data) {
+        super.onActivityResult(requestCode,resultCode,data);
+        if(resultCode!=RESULT_OK || data==null || data.getData()==null)return;
+        android.net.Uri uri=data.getData();
+        try { getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch(Exception ignored) {}
+        if(requestCode==4101) {
+            getSharedPreferences("cadence_v4",MODE_PRIVATE).edit().putString("focus_wallpaper",uri.toString()).apply();
+            show("focus_environment");
+        } else if(requestCode==4102) {
+            getSharedPreferences("cadence_v4",MODE_PRIVATE).edit().putString("focus_sound","Your audio").putString("focus_audio_uri",uri.toString()).apply();
+            CadenceFocusAudio.playFile(this,uri);
+            show("focus_environment");
+        }
+    }
+'''
+if !focus_src.includes(anchor) throw new Error("Focus settings insertion point missing");
+focus_src = focus_src.replace(anchor,method+anchor);
+focus_java.write_text(focus_src,encoding="utf-8");
+
+(PKG / "CadenceFocusAudio.java").write_text(r'''package com.jeedaily.v3;
+
+import android.content.Context;
+import android.media.AudioFormat;
+import android.media.AudioManager;
+import android.media.AudioTrack;
+import android.media.MediaPlayer;
+import android.net.Uri;
+import java.util.Random;
+
+final class CadenceFocusAudio {
+    private static AudioTrack track;
+    private static Thread worker;
+    private static volatile boolean running;
+    private static MediaPlayer player;
+    private CadenceFocusAudio() {}
+
+    static synchronized void stop() {
+        running=false;
+        if(worker!=null){worker.interrupt();worker=null;}
+        if(track!=null){try{track.pause();track.flush();track.release();}catch(Exception ignored){}track=null;}
+        if(player!=null){try{player.stop();}catch(Exception ignored){}try{player.release();}catch(Exception ignored){}player=null;}
+    }
+    static synchronized void playFile(Context context,Uri uri) {
+        stop();
+        try {
+            player=new MediaPlayer();
+            player.setAudioStreamType(AudioManager.STREAM_MUSIC);
+            player.setDataSource(context,uri);
+            player.setOnPreparedListener(mp->{mp.setLooping(true);mp.start();});
+            player.prepareAsync();
+        } catch(Exception e){stop();}
+    }
+    static synchronized void playAmbience(Context context,String type) {
+        stop();
+        final int rate=22050;
+        int min=AudioTrack.getMinBufferSize(rate,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT);
+        if(min<=0)return;
+        try {
+            track=new AudioTrack(AudioManager.STREAM_MUSIC,rate,AudioFormat.CHANNEL_OUT_MONO,
+                AudioFormat.ENCODING_PCM_16BIT,Math.max(min,rate/2),AudioTrack.MODE_STREAM);
+            final AudioTrack output=track;
+            output.play();running=true;
+            worker=new Thread(()->{
+                short[] samples=new short[2048];Random random=new Random();
+                double brown=0,pink=0;
+                while(running && !Thread.currentThread().isInterrupted()) {
+                    for(int i=0;i<samples.length;i++){
+                        double white=random.nextDouble()*2.0-1.0;
+                        double value=white;
+                        if("brown".equals(type)){brown=(brown+0.02*white)/1.02;value=brown*3.5;}
+                        else if("rain".equals(type)){pink=0.985*pink+0.12*white;value=pink*2.0; if(random.nextDouble()<0.003)value+=white*0.7;}
+                        samples[i]=(short)Math.max(-32767,Math.min(32767,(int)(value*4200)));
+                    }
+                    try{output.write(samples,0,samples.length);}catch(Exception e){break;}
+                }
+            },"CadenceFocusAmbience");
+            worker.setDaemon(true);worker.start();
+        } catch(Exception e){stop();}
+    }
+}
+''',encoding="utf-8");
