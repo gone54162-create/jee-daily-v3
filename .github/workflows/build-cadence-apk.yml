@@ -92,6 +92,16 @@ jobs:
       - name: Apply accurate usage, strict mode and glass background repair
         run: python3 tools/cadence_accuracy_strict_repair.py
 
+      - name: Allow home-screen-only timed sessions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('app/src/main/java/com/jeedaily/v3/CadenceActivity.java')
+          s=p.read_text()
+          s=s.replace('if(CadenceEnforcement.selectedPackages(this).isEmpty()){dialog.dismiss();show("apps");return;}','if(CadenceEnforcement.selectedPackages(this).isEmpty() && !blockHome[0]){dialog.dismiss();show("apps");return;}',1)
+          p.write_text(s)
+          PY
+
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
 
