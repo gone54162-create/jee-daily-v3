@@ -93,9 +93,10 @@ method=r'''    private void renderFocusEnvironment() {
                 tile.addView(txt(theme,11,WHITE,true));
                 tile.addView(txt(selected?"APPLIED":"TAP TO APPLY",8,selected?0xffe7cbff:MUTED,true),m(-1,-2,0,3,0,0));
                 tile.setOnClickListener(v->{
-                    animateEnvironmentChoice(tile);
-                    prefs.edit().putString("focus_theme",theme).remove("focus_wallpaper").apply();
-                    show("focus_environment");
+                    animateEnvironmentChoice(tile,()->{
+                        prefs.edit().putString("focus_theme",theme).remove("focus_wallpaper").apply();
+                        show("focus_environment");
+                    });
                 });
                 line.addView(tile,new LinearLayout.LayoutParams(0,-2,1));
                 if(col==0)line.addView(new View(this),new LinearLayout.LayoutParams(dp(8),1));
@@ -140,10 +141,11 @@ method=r'''    private void renderFocusEnvironment() {
                 tile.addView(txt(names[ix],12,WHITE,true));
                 tile.addView(txt(active?"NOW PLAYING":"TAP TO PLAY",8,active?0xffe7cbff:MUTED,true),m(-1,-2,0,3,0,0));
                 tile.setOnClickListener(v->{
-                    animateEnvironmentChoice(tile);
-                    prefs.edit().putString("focus_sound",selectedName).remove("focus_audio_uri").apply();
-                    CadenceFocusAudio.playAmbience(this,selectedName.equals("Rain ambience")?"rain":selectedName.equals("White noise")?"white":"brown");
-                    show("focus_environment");
+                    animateEnvironmentChoice(tile,()->{
+                        prefs.edit().putString("focus_sound",selectedName).remove("focus_audio_uri").apply();
+                        CadenceFocusAudio.playAmbience(this,selectedName.equals("Rain ambience")?"rain":selectedName.equals("White noise")?"white":"brown");
+                        show("focus_environment");
+                    });
                 });
                 line.addView(tile,new LinearLayout.LayoutParams(0,-2,1));
                 if(count==2&&col==0)line.addView(new View(this),new LinearLayout.LayoutParams(dp(8),1));
@@ -157,7 +159,7 @@ method=r'''    private void renderFocusEnvironment() {
         controlsTop.addView(txt("PLAYBACK",10,0xffd7b9ed,true),new LinearLayout.LayoutParams(0,-2,1));
         TextView stop=txt("■  STOP SOUND",10,0xffffc8d5,true);controlsTop.addView(stop);controls.addView(controlsTop);
         stop.setOnClickListener(v->{CadenceFocusAudio.stop();prefs.edit().putString("focus_sound","Off").remove("focus_audio_uri").apply();show("focus_environment");});
-        SeekBar volume=new SeekBar(this);volume.setMax(100);volume.setProgress(prefs.getInt("focus_sound_volume",70));
+        SeekBar volume=new SeekBar(this);volume.setMax(100);volume.setProgress(prefs.getInt("focus_sound_volume",70));CadenceFocusAudio.setVolume(prefs.getInt("focus_sound_volume",70)/100f);
         volume.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
             public void onProgressChanged(SeekBar b,int value,boolean user){if(user){prefs.edit().putInt("focus_sound_volume",value).apply();CadenceFocusAudio.setVolume(value/100f);}}
             public void onStartTrackingTouch(SeekBar b){}
@@ -175,10 +177,11 @@ method=r'''    private void renderFocusEnvironment() {
         content.addView(file,m(-1,-2,0,0,0,12));
         content.addView(backButton(inSession?"Return to active Focus":"Back to Focus",inSession?"active_focus":"focus"),m(-1,dp(50),0,0,0,0));
     }
-    private void animateEnvironmentChoice(View view) {
+    private void animateEnvironmentChoice(View view,Runnable after) {
         view.animate().cancel();
-        view.setScaleX(0.96f);view.setScaleY(0.96f);view.setAlpha(0.78f);
-        view.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(190).start();
+        view.animate().scaleX(0.95f).scaleY(0.95f).alpha(0.78f).setDuration(90)
+            .withEndAction(()->view.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(140)
+            .withEndAction(after).start()).start();
     }'''
 s=replace_method(s,'    private void renderFocusEnvironment() {',method)
 
