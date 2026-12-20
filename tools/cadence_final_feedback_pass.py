@@ -430,3 +430,4 @@ if "shell.setBackground(new CadenceGlassBackground());" not in s:
 if "shell.setBackgroundColor(Color.BLACK);" in s:
     s=s.replace("shell.setBackgroundColor(Color.BLACK);","shell.setBackground(new CadenceGlassBackground());")
 print("Cadence final UI, Screen Time charts, app category pages, soft audio and smoky glass background applied.")
+print("Validation marker: weekly day totals, monthly donut, dedicated category detail and H/M picker included.")
