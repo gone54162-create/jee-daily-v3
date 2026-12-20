@@ -102,6 +102,9 @@ jobs:
           p.write_text(s)
           PY
 
+      - name: Apply visible glass background and guided permission repair
+        run: python3 tools/cadence_visible_background_permission_repair.py
+
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
 
