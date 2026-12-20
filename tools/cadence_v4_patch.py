@@ -186,11 +186,16 @@ public class CadenceActivity extends Activity {
         content.addView(backButton("Back to Blocks","blocks"));
     }
     private void renderPermissions() {
-        header("Permission health","Check the access required for usage monitoring.");
-        content.addView(settingInfo("Usage access", "Reads app usage totals for daily allowance tracking.",hasUsageAccess()?"Ready":"Needs setup"));
-        Button open=button("Open Android usage access settings");
-        open.setOnClickListener(v->{try{startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS));}catch(Exception e){startActivity(new Intent(Settings.ACTION_SETTINGS));}});
-        content.addView(open,m(-1,dp(52),0,12,0,0));
+        header("Permission setup","Cadence needs special access before it can monitor or enforce app rules. Android asks you to approve each access in Settings.");
+        content.addView(settingInfo("1 · Usage access", "Reads foreground app usage so daily limits can be calculated. Cadence does not receive your passwords or message contents.",hasUsageAccess()?"Permission granted":"Permission required"));
+        Button usage=button(hasUsageAccess()?"Review usage access":"Grant usage access");
+        usage.setOnClickListener(v->{try{startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS));}catch(Exception e){startActivity(new Intent(Settings.ACTION_SETTINGS));}});
+        content.addView(usage,m(-1,dp(52),0,10,0,18));
+        content.addView(settingInfo("2 · Accessibility service", "Allows Cadence to detect which app is currently on screen and bring up a restriction screen when an enabled rule is triggered. Android requires you to turn this on manually.",hasAccessibilityAccess()?"Permission granted":"Permission required"));
+        Button accessibility=button(hasAccessibilityAccess()?"Review accessibility settings":"Enable Cadence accessibility");
+        accessibility.setOnClickListener(v->{try{startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));}catch(Exception e){startActivity(new Intent(Settings.ACTION_SETTINGS));}});
+        content.addView(accessibility,m(-1,dp(52),0,10,0,18));
+        content.addView(note("After returning from Settings, Cadence re-checks both permissions. Granting access alone does not mean app blocking is already active; each restriction must still be configured and tested."));
         content.addView(backButton("Back to Blocks","blocks"));
     }
     private void renderShorts() {
@@ -230,6 +235,13 @@ public class CadenceActivity extends Activity {
             return mode==AppOpsManager.MODE_ALLOWED;
         } catch(Exception e){return false;}
     }
+    private boolean hasAccessibilityAccess() {
+        try {
+            String enabled=Settings.Secure.getString(getContentResolver(),Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+            String expected=new android.content.ComponentName(this,CadenceAccessibilityService.class).flattenToString();
+            return enabled!=null && enabled.toLowerCase(java.util.Locale.ROOT).contains(expected.toLowerCase(java.util.Locale.ROOT));
+        } catch(Exception e) { return false; }
+    }
     private long usageMinutes() {
         if(!hasUsageAccess())return 0;
         try { Calendar c=Calendar.getInstance();c.set(Calendar.HOUR_OF_DAY,0);c.set(Calendar.MINUTE,0);c.set(Calendar.SECOND,0);c.set(Calendar.MILLISECOND,0);
@@ -242,6 +254,49 @@ public class CadenceActivity extends Activity {
 }
 ''', encoding="utf-8")
 
+# Accessibility service: Android requires the user to enable this explicitly in Settings.
+(PKG / "CadenceAccessibilityService.java").write_text(r'''package com.jeedaily.v3;
+
+import android.accessibilityservice.AccessibilityService;
+import android.view.accessibility.AccessibilityEvent;
+
+public class CadenceAccessibilityService extends AccessibilityService {
+    @Override public void onAccessibilityEvent(AccessibilityEvent event) {
+        if (event == null || event.getPackageName() == null) return;
+        // Record the foreground package as a platform signal. Enforcement rules are
+        // deliberately not advertised as active until the blocking flow is implemented.
+        getSharedPreferences("cadence_v4", MODE_PRIVATE).edit()
+            .putString("last_foreground_package", event.getPackageName().toString())
+            .putLong("last_foreground_seen_at", System.currentTimeMillis())
+            .apply();
+    }
+    @Override public void onInterrupt() { }
+}
+''', encoding="utf-8")
+
+res = ROOT / "app/src/main/res"
+(res / "xml").mkdir(parents=True, exist_ok=True)
+(res / "xml/cadence_accessibility_service.xml").write_text(
+    """<?xml version="1.0" encoding="utf-8"?>
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowsChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:notificationTimeout="100"
+    android:canRetrieveWindowContent="false"
+    android:description="@string/cadence_accessibility_description" />
+""", encoding="utf-8")
+values = res / "values"
+values.mkdir(parents=True, exist_ok=True)
+strings = values / "strings.xml"
+if strings.exists():
+    st = ET.parse(strings); sr = st.getroot()
+else:
+    sr = ET.Element("resources"); st = ET.ElementTree(sr)
+if not any(x.get("name") == "cadence_accessibility_description" for x in sr.findall("string")):
+    x=ET.SubElement(sr,"string",{"name":"cadence_accessibility_description"})
+    x.text="Allows Cadence to detect the foreground app for app-limit and focus enforcement."
+st.write(strings,encoding="utf-8",xml_declaration=True)
+
 manifest = ROOT / "app/src/main/AndroidManifest.xml"
 tree = ET.parse(manifest)
 root = tree.getroot()
@@ -249,6 +304,19 @@ app = root.find("application")
 if app is None: raise SystemExit("AndroidManifest.xml has no application element")
 if not any(x.get(ANDROID+"name")=="android.permission.PACKAGE_USAGE_STATS" for x in root.findall("uses-permission")):
     ET.SubElement(root,"uses-permission",{ANDROID+"name":"android.permission.PACKAGE_USAGE_STATS"})
+if not any(x.get(ANDROID+"name")==".CadenceAccessibilityService" for x in app.findall("service")):
+    svc=ET.SubElement(app,"service",{
+        ANDROID+"name":".CadenceAccessibilityService",
+        ANDROID+"label":"Cadence app monitoring",
+        ANDROID+"permission":"android.permission.BIND_ACCESSIBILITY_SERVICE",
+        ANDROID+"exported":"true"
+    })
+    meta=ET.SubElement(svc,"meta-data",{
+        ANDROID+"name":"android.accessibilityservice",
+        ANDROID+"resource":"@xml/cadence_accessibility_service"
+    })
+    filt=ET.SubElement(svc,"intent-filter")
+    ET.SubElement(filt,"action",{ANDROID+"name":"android.accessibilityservice.AccessibilityService"})
 # Preserve the existing app icon and widget declarations; change only label and launcher route.
 app.set(ANDROID+"label","Cadence")
 launcher=None
@@ -265,4 +333,4 @@ f=ET.SubElement(new,"intent-filter")
 ET.SubElement(f,"action",{ANDROID+"name":"android.intent.action.MAIN"})
 ET.SubElement(f,"category",{ANDROID+"name":"android.intent.category.LAUNCHER"})
 tree.write(manifest,encoding="utf-8",xml_declaration=True)
-print("Cadence UI rebuilt with dedicated Focus, Schedule and Blocks destinations; no Groups feature.")
+print("Cadence UI rebuilt with dedicated destinations and contextual Usage Access / Accessibility permission setup; no Groups feature.")
