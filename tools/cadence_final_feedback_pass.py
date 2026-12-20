@@ -256,7 +256,12 @@ screen=r'''    private void renderScreenTime() {
         }
         content.addView(backButton("Back to app list","app_categories"),m(-1,dp(50),0,8,0,0));
     }'''
-replace_method(s,"    private void renderScreenTime() {",screen)
+screen_method=screen.split("    private long[] categoryTotals()",1)[0].rstrip()
+helper_methods="    private long[] categoryTotals()"+screen.split("    private long[] categoryTotals()",1)[1]
+replace_method(s,"    private void renderScreenTime() {",screen_method)
+anchor="    private void pickMinutes(String title,int current,MinutePicked picked) {"
+if anchor not in s: raise RuntimeError("picker insertion anchor missing")
+s=s.replace(anchor,helper_methods+"\\n\\n"+anchor,1)
 
 # Replace the duration selector with a compact, aligned H/M wheel and animated modal.
 picker=r'''    private void pickMinutes(String title,int current,MinutePicked picked) {
