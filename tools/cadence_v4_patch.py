@@ -33,11 +33,20 @@ final class CadenceStore {
         long now=System.currentTimeMillis();
         p(c).edit().putLong("focus_end",Long.MAX_VALUE).putLong("session_started",now).putString("session_mode","stopwatch").putString("session_phase","focus").apply();
     }
+    private static String dayKey() { java.util.Calendar x=java.util.Calendar.getInstance(); return x.get(java.util.Calendar.YEAR)+"_"+x.get(java.util.Calendar.DAY_OF_YEAR); }
+    static long todayFocusMs(Context c) { return p(c).getLong("focus_total_"+dayKey(),0L); }
+    private static void recordFocus(Context c) {
+        SharedPreferences q=p(c); long start=q.getLong("session_started",0L);
+        if(start>0L && !"break".equals(q.getString("session_phase","focus"))) {
+            String key="focus_total_"+dayKey(); q.edit().putLong(key,q.getLong(key,0L)+Math.max(0,System.currentTimeMillis()-start)).apply();
+        }
+    }
     static void startBreak(Context c) {
         int rest=breakMinutes(c); if(rest<=0){stopFocus(c);return;}
-        p(c).edit().putLong("focus_end",System.currentTimeMillis()+rest*60000L).putString("session_phase","break").apply();
+        recordFocus(c); long now=System.currentTimeMillis();
+        p(c).edit().putLong("focus_end",now+rest*60000L).putLong("session_started",now).putString("session_phase","break").apply();
     }
-    static void stopFocus(Context c) { p(c).edit().remove("focus_end").remove("session_started").putString("session_phase","focus").apply(); }
+    static void stopFocus(Context c) { recordFocus(c); p(c).edit().remove("focus_end").remove("session_started").putString("session_phase","focus").apply(); }
     static void saveSchedule(Context c,String name,String time,String days) {
         p(c).edit().putString("schedule_name",name).putString("schedule_time",time).putString("schedule_days",days).apply();
     }
@@ -138,7 +147,19 @@ public class CadenceActivity extends Activity {
         ringText.addView(txt("Focus goal · 6h",12,MUTED,false));
         ring.addView(ringText,new android.widget.FrameLayout.LayoutParams(-1,-1));
         ringWrap.addView(ring,new LinearLayout.LayoutParams(dp(224),dp(224)));
-        content.addView(ringWrap,m(-1,dp(246),0,0,0,14));
+        content.addView(ringWrap,m(-1,dp(246),0,0,0,8));
+        long focusedMinutes=CadenceStore.todayFocusMs(this)/60000L;
+        LinearLayout target=card();
+        LinearLayout targetTop=new LinearLayout(this);targetTop.setGravity(Gravity.CENTER_VERTICAL);
+        targetTop.addView(txt("DAILY FOCUS GOAL",10,MUTED,true),new LinearLayout.LayoutParams(0,-2,1));
+        targetTop.addView(txt(String.format(java.util.Locale.ROOT,"%.1f / 6.0 h",focusedMinutes/60.0),13,WHITE,true));
+        target.addView(targetTop);
+        android.widget.ProgressBar goalBar=new android.widget.ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+        goalBar.setMax(360);goalBar.setProgress((int)Math.min(360,focusedMinutes));
+        if(Build.VERSION.SDK_INT>=21){goalBar.setProgressTintList(android.content.res.ColorStateList.valueOf(GREEN));goalBar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(PANEL2));}
+        target.addView(goalBar,m(-1,dp(7),0,12,0,7));
+        target.addView(txt(Math.min(100,focusedMinutes*100/360)+"% of your daily target · Focus time recorded by Cadence",11,MUTED,false));
+        content.addView(target,m(-1,-2,0,0,0,14));
         if(CadenceStore.sessionRunning(this)) startFocusTicker();
 
         LinearLayout screen=card();
