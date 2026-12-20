@@ -19,26 +19,20 @@ def replace_method(src, signature, replacement):
             if depth==0: return src[:start]+replacement+src[i+1:]
     raise RuntimeError("Unclosed method "+signature)
 
-def download_pixabay(page, filename):
-    req=urllib.request.Request(page,headers={"User-Agent":"Mozilla/5.0 CadenceAndroidBuild/1.0"})
-    with urllib.request.urlopen(req,timeout=60) as response:
-        html=response.read().decode("utf-8","ignore").replace("\\/","/")
-    urls=re.findall(r'https://cdn\.pixabay\.com/audio/[A-Za-z0-9_./%-]+\.mp3(?:\?[A-Za-z0-9_=&%-]+)?',html)
-    urls=list(dict.fromkeys(urls))
-    if not urls: raise RuntimeError("Pixabay MP3 source not found: "+page)
-    req=urllib.request.Request(urls[0],headers={"User-Agent":"Mozilla/5.0 CadenceAndroidBuild/1.0"})
+def download_direct(url,filename):
+    req=urllib.request.Request(url,headers={"User-Agent":"Mozilla/5.0 CadenceAndroidBuild/1.0"})
     with urllib.request.urlopen(req,timeout=60) as response: data=response.read()
-    if len(data)<50000: raise RuntimeError("Pixabay audio file is unexpectedly small: "+filename)
+    if len(data)<50000: raise RuntimeError("Study track download is unexpectedly small: "+filename)
     (RAW/filename).write_bytes(data)
-    print("Downloaded study ambience",filename,len(data))
+    print("Downloaded calm study track",filename,len(data))
 
 # Replace harsh weather recordings with soft, low-intensity study ambience.
 for stem in ("cadence_rain_ambience","cadence_wind_ambience"):
     for ext in (".wav",".mp3",".m4a"):
         old=RAW/(stem+ext)
         if old.exists(): old.unlink()
-download_pixabay("https://pixabay.com/sound-effects/tranquil-rain-atmosphere-454682/","cadence_rain_ambience.mp3")
-download_pixabay("https://pixabay.com/music/meditationspiritual-peaceful-piano-with-gentle-wind-amp-forest-ambience-402850/","cadence_wind_ambience.mp3")
+download_direct("https://wsos.app/media/music/rain-window-notes.m4a","cadence_rain_ambience.m4a")
+download_direct("https://wsos.app/media/music/still-desk.m4a","cadence_wind_ambience.m4a")
 
 # Main app: black glass surface with a slow purple light moving across the upper edge.
 s=s.replace("shell.setBackgroundColor(BG);","shell.setBackground(new CadenceGlassBackground());")
