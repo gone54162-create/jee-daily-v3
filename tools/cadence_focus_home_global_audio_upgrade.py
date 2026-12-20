@@ -144,9 +144,14 @@ final class CadenceFocusAudio {
             try{old.release();}catch(Exception ignored){}
         }
     }
+    private static float outputVolume(){
+        float boost="wind_ambience".equals(playing)?1.75f:
+            ("white".equals(playing)?1.40f:1.0f);
+        return Math.min(1.0f,volume*boost);
+    }
     static synchronized void setVolume(float value){
         volume=Math.max(0f,Math.min(0.75f,value));
-        if(player!=null)try{player.setVolume(volume,volume);}catch(Exception ignored){}
+        if(player!=null)try{float out=outputVolume();player.setVolume(out,out);}catch(Exception ignored){}
     }
     static synchronized void playAmbience(Context context,String type){
         if(type==null||type.isEmpty()||"Off".equalsIgnoreCase(type)){stop();return;}
@@ -168,7 +173,7 @@ final class CadenceFocusAudio {
             MediaPlayer next=MediaPlayer.create(context.getApplicationContext(),id);
             if(next==null)return;
             player=next;playing=type;
-            next.setVolume(volume,volume);
+            float out=outputVolume();next.setVolume(out,out);
             next.setLooping(true);
             next.setOnErrorListener((mp,what,extra)->{synchronized(CadenceFocusAudio.class){if(player==mp)stop();}return true;});
             next.start();
