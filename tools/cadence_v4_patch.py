@@ -334,3 +334,238 @@ ET.SubElement(f,"action",{ANDROID+"name":"android.intent.action.MAIN"})
 ET.SubElement(f,"category",{ANDROID+"name":"android.intent.category.LAUNCHER"})
 tree.write(manifest,encoding="utf-8",xml_declaration=True)
 print("Cadence UI rebuilt with dedicated destinations and contextual Usage Access / Accessibility permission setup; no Groups feature.")
+
+
+# ---------------------------------------------------------------------------
+# Cadence V4 enforcement engine (user-approved Accessibility + Usage access)
+# ---------------------------------------------------------------------------
+(PKG / "CadenceEnforcement.java").write_text(r'''package com.jeedaily.v3;
+
+import android.app.AppOpsManager;
+import android.app.usage.UsageStats;
+import android.app.usage.UsageStatsManager;
+import android.content.Context;
+import android.os.Build;
+import java.util.Calendar;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+
+final class CadenceEnforcement {
+    private static final String PREFS = "cadence_v4";
+    private CadenceEnforcement() {}
+    private static android.content.SharedPreferences prefs(Context c) {
+        return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+    static Set<String> selectedPackages(Context c) {
+        return new HashSet<>(prefs(c).getStringSet("blocked_packages", new HashSet<String>()));
+    }
+    static void saveSelectedPackages(Context c, Set<String> packages) {
+        prefs(c).edit().putStringSet("blocked_packages", new HashSet<>(packages)).apply();
+    }
+    static boolean isBlockingEnabled(Context c) {
+        return prefs(c).getBoolean("blocking_enabled", false);
+    }
+    static void setBlockingEnabled(Context c, boolean enabled) {
+        prefs(c).edit().putBoolean("blocking_enabled", enabled).apply();
+    }
+    static boolean hasUsageAccess(Context c) {
+        try {
+            AppOpsManager a=(AppOpsManager)c.getSystemService(Context.APP_OPS_SERVICE);
+            int mode;
+            if(Build.VERSION.SDK_INT>=29) mode=a.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS,android.os.Process.myUid(),c.getPackageName());
+            else mode=a.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS,android.os.Process.myUid(),c.getPackageName());
+            return mode==AppOpsManager.MODE_ALLOWED;
+        } catch(Exception e) { return false; }
+    }
+    static long youtubeUsageMinutes(Context c) {
+        if(!hasUsageAccess(c)) return 0;
+        try {
+            Calendar day=Calendar.getInstance();
+            day.set(Calendar.HOUR_OF_DAY,0); day.set(Calendar.MINUTE,0);
+            day.set(Calendar.SECOND,0); day.set(Calendar.MILLISECOND,0);
+            UsageStatsManager manager=(UsageStatsManager)c.getSystemService(Context.USAGE_STATS_SERVICE);
+            Map<String,UsageStats> stats=manager.queryAndAggregateUsageStats(day.getTimeInMillis(),System.currentTimeMillis());
+            UsageStats youtube=stats.get("com.google.android.youtube");
+            return youtube==null?0:youtube.getTotalTimeInForeground()/60000L;
+        } catch(Exception e) { return 0; }
+    }
+    static boolean shouldBlock(Context c, String packageName) {
+        if(packageName==null || packageName.equals(c.getPackageName())) return false;
+        if(isBlockingEnabled(c) && selectedPackages(c).contains(packageName)) return true;
+        return packageName.equals("com.google.android.youtube")
+            && hasUsageAccess(c)
+            && youtubeUsageMinutes(c)>=CadenceStore.limitMinutes(c);
+    }
+}
+''', encoding="utf-8")
+
+(PKG / "CadenceBlockedActivity.java").write_text(r'''package com.jeedaily.v3;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+public class CadenceBlockedActivity extends Activity {
+    private int dp(float v) { return (int)(v*getResources().getDisplayMetrics().density+0.5f); }
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        getWindow().setStatusBarColor(Color.rgb(8,9,10));
+        getWindow().setNavigationBarColor(Color.BLACK);
+        String app=getIntent().getStringExtra("blocked_app");
+        LinearLayout root=new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setGravity(Gravity.CENTER);
+        root.setPadding(dp(28),dp(28),dp(28),dp(28));
+        root.setBackgroundColor(Color.rgb(8,9,10));
+        TextView brand=new TextView(this); brand.setText("CADENCE"); brand.setTextColor(Color.rgb(139,220,105)); brand.setTextSize(12); brand.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
+        brand.setGravity(Gravity.CENTER);
+        root.addView(brand);
+        TextView title=new TextView(this); title.setText("This app is blocked"); title.setTextColor(Color.WHITE); title.setTextSize(27); title.setTypeface(Typeface.DEFAULT,Typeface.BOLD); title.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(-1,-2); tp.topMargin=dp(18); root.addView(title,tp);
+        TextView detail=new TextView(this);
+        detail.setText("Your Cadence restriction is active. The selected app"+(app==null?"":" ("+app+")")+" is unavailable during this block.");
+        detail.setTextColor(Color.rgb(160,162,162)); detail.setTextSize(14); detail.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams dp=new LinearLayout.LayoutParams(-1,-2); dp.topMargin=dp(12); root.addView(detail,dp);
+        Button home=new Button(this); home.setText("Return to home screen"); home.setAllCaps(false); home.setTextColor(Color.BLACK);
+        GradientDrawable bg=new GradientDrawable(); bg.setColor(Color.rgb(139,220,105)); bg.setCornerRadius(dp(28)); home.setBackground(bg);
+        LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,dp(54)); bp.topMargin=dp(30); root.addView(home,bp);
+        home.setOnClickListener(v->{
+            Intent i=new Intent(Intent.ACTION_MAIN); i.addCategory(Intent.CATEGORY_HOME);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(i); finish();
+        });
+        setContentView(root);
+    }
+    @Override public void onBackPressed() {
+        Intent i=new Intent(Intent.ACTION_MAIN); i.addCategory(Intent.CATEGORY_HOME);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(i); finish();
+    }
+}
+''', encoding="utf-8")
+
+(PKG / "CadenceAccessibilityService.java").write_text(r'''package com.jeedaily.v3;
+
+import android.accessibilityservice.AccessibilityService;
+import android.content.Intent;
+import android.view.accessibility.AccessibilityEvent;
+
+public class CadenceAccessibilityService extends AccessibilityService {
+    private String lastBlockedPackage = "";
+    private long lastLaunchAt = 0L;
+
+    @Override public void onAccessibilityEvent(AccessibilityEvent event) {
+        if (event == null || event.getPackageName() == null) return;
+        String foreground = event.getPackageName().toString();
+        getSharedPreferences("cadence_v4", MODE_PRIVATE).edit()
+            .putString("last_foreground_package", foreground)
+            .putLong("last_foreground_seen_at", System.currentTimeMillis())
+            .apply();
+
+        if (!CadenceEnforcement.shouldBlock(this, foreground)) return;
+        long now = System.currentTimeMillis();
+        if (foreground.equals(lastBlockedPackage) && now-lastLaunchAt < 1200L) return;
+        lastBlockedPackage = foreground;
+        lastLaunchAt = now;
+        try {
+            Intent block = new Intent(this, CadenceBlockedActivity.class);
+            block.putExtra("blocked_app", foreground);
+            block.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            startActivity(block);
+        } catch (Exception ignored) { }
+    }
+    @Override public void onInterrupt() { }
+}
+''', encoding="utf-8")
+
+# Register the restriction screen and launcher-app visibility query.
+tree = ET.parse(manifest)
+root = tree.getroot()
+app = root.find("application")
+queries = root.find("queries")
+if queries is None:
+    queries = ET.Element("queries")
+    root.insert(list(root).index(app), queries)
+if not any(q.tag == "intent" for q in queries.findall("intent")):
+    intent = ET.SubElement(queries, "intent")
+    ET.SubElement(intent, "action", {ANDROID+"name":"android.intent.action.MAIN"})
+    ET.SubElement(intent, "category", {ANDROID+"name":"android.intent.category.LAUNCHER"})
+if not any(x.get(ANDROID+"name")==".CadenceBlockedActivity" for x in app.findall("activity")):
+    ET.SubElement(app,"activity",{
+        ANDROID+"name":".CadenceBlockedActivity",
+        ANDROID+"exported":"false",
+        ANDROID+"excludeFromRecents":"true",
+        ANDROID+"launchMode":"singleTop"
+    })
+tree.write(manifest,encoding="utf-8",xml_declaration=True)
+
+# Extend the existing dedicated Blocks destination and add an app-selection page.
+activity_file = PKG / "CadenceActivity.java"
+src = activity_file.read_text(encoding="utf-8")
+src = src.replace('else if(target.equals("shorts")) renderShorts();',
+                  'else if(target.equals("shorts")) renderShorts();\n        else if(target.equals("apps")) renderApps();')
+start = src.index('    private void renderBlocks() {')
+end = src.index('    private void renderFocusSettings()', start)
+src = src[:start] + r'''    private void renderBlocks() {
+        header("Blocks","Set restrictions that are enforced on this device.");
+        content.addView(section("APP RESTRICTIONS"),m(-1,-2,0,0,0,10));
+        content.addView(navCard("Choose apps","Select apps that Cadence should block",()->show("apps")));
+        int count=CadenceEnforcement.selectedPackages(this).size();
+        boolean active=CadenceEnforcement.isBlockingEnabled(this);
+        content.addView(settingInfo("App blocking",count+" apps selected. Accessibility service is "+(hasAccessibilityAccess()?"enabled.":"not enabled."),active?"Blocking session active":"Blocking session stopped"));
+        Button toggle=button(active?"Stop blocking":"Start blocking");
+        toggle.setOnClickListener(v->{
+            if(active) { CadenceEnforcement.setBlockingEnabled(this,false); show("blocks"); return; }
+            if(!hasAccessibilityAccess()) { show("permissions"); return; }
+            if(count==0) { show("apps"); return; }
+            CadenceEnforcement.setBlockingEnabled(this,true); show("blocks");
+        });
+        content.addView(toggle,m(-1,dp(54),0,12,0,18));
+        content.addView(section("DAILY LIMITS"),m(-1,-2,0,10,0,10));
+        content.addView(navCard("YouTube","Daily allowance · "+CadenceStore.limitMinutes(this)+" min · Used "+CadenceEnforcement.youtubeUsageMinutes(this)+" min",()->show("limit")));
+        content.addView(navCard("Permissions & special access","Usage Access + Accessibility",()->show("permissions")));
+        content.addView(section("CONTENT CONTROLS"),m(-1,-2,0,22,0,10));
+        content.addView(navCard("YouTube Shorts","Separate Shorts restriction from regular videos",()->show("shorts")));
+        content.addView(note("Selected-app blocking requires Accessibility access. YouTube's daily limit also requires Usage Access. Android may delay or restrict background launches on some devices; verify enforcement on this phone."));
+    }
+    private void renderApps() {
+        header("Choose apps","Apps selected here are blocked while your blocking session is active.");
+        java.util.Set<String> selected=CadenceEnforcement.selectedPackages(this);
+        java.util.ArrayList<android.content.pm.ApplicationInfo> apps=new java.util.ArrayList<>();
+        for(android.content.pm.ApplicationInfo info:getPackageManager().getInstalledApplications(0)) {
+            if(info.packageName.equals(getPackageName())) continue;
+            if(getPackageManager().getLaunchIntentForPackage(info.packageName)!=null) apps.add(info);
+        }
+        java.util.Collections.sort(apps,(a,b)->getPackageManager().getApplicationLabel(a).toString().compareToIgnoreCase(getPackageManager().getApplicationLabel(b).toString()));
+        java.util.ArrayList<android.widget.CheckBox> checks=new java.util.ArrayList<>();
+        for(android.content.pm.ApplicationInfo info:apps) {
+            android.widget.CheckBox cb=new android.widget.CheckBox(this);
+            cb.setText(getPackageManager().getApplicationLabel(info));
+            cb.setTextColor(WHITE); cb.setTextSize(14); cb.setButtonTintList(android.content.res.ColorStateList.valueOf(GREEN));
+            cb.setChecked(selected.contains(info.packageName));
+            cb.setTag(info.packageName);
+            cb.setPadding(dp(8),dp(7),dp(8),dp(7));
+            cb.setBackground(bg(PANEL,12));
+            content.addView(cb,m(-1,dp(52),0,0,0,6));
+            checks.add(cb);
+        }
+        Button save=button("Save selected apps");
+        save.setOnClickListener(v->{
+            java.util.HashSet<String> chosen=new java.util.HashSet<>();
+            for(android.widget.CheckBox cb:checks) if(cb.isChecked()) chosen.add((String)cb.getTag());
+            CadenceEnforcement.saveSelectedPackages(this,chosen);
+            show("blocks");
+        });
+        content.addView(save,m(-1,dp(54),0,14,0,8));
+        content.addView(note("Choose only the apps you want blocked. You can change this list when a blocking session is stopped."));
+        content.addView(backButton("Back to Blocks","blocks"));
+    }
+''' + src[end:]
+activity_file.write_text(src,encoding="utf-8")
+print("Cadence V4 enforcement engine added: selectable app rules, persistent block-session state, Accessibility-triggered restriction screen, and Usage Access-based YouTube daily-limit enforcement.")
