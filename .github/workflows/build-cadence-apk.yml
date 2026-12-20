@@ -44,6 +44,9 @@ jobs:
       - name: Apply Midnight Atelier visual pass
         run: python3 tools/cadence_atelier_visual_upgrade.py
 
+      - name: Apply Midnight Atelier repair and Screen Time/audio fixes
+        run: python3 tools/cadence_midnight_repair.py
+
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
 
