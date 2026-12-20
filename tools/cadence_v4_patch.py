@@ -219,8 +219,8 @@ public class CadenceActivity extends Activity {
         content.addView(from,m(-1,dp(54),0,0,0,7));content.addView(to,m(-1,dp(54),0,0,0,16));
         content.addView(note("Routine preview · "+(sn.isEmpty()?"Name your study block":sn)+"\nSaved schedules are templates; they do not start app blocking without your confirmation."),m(-1,-2,0,0,0,14));
         Button save=button(sn.isEmpty()?"Save weekly routine":"Update weekly routine");content.addView(save,m(-1,dp(56),0,0,0,12));
-        save.setOnClickListener(v->{String n=name.getText().toString().trim();if(n.isEmpty()){name.setError("Give this routine a name");return;}if(end[0]*60+end[1]<=start[0]*60+start[1]){showToast("End time must be later than start");return;}
-            StringBuilder selected=new StringBuilder();for(int i=0;i<7;i++)if(chosen[i]){if(selected.length()>0)selected.append(" · ");selected.append(days[i]);}if(selected.length()==0){showToast("Choose at least one day");return;}
+        save.setOnClickListener(v->{String n=name.getText().toString().trim();if(n.isEmpty()){name.setError("Give this routine a name");return;}if(end[0]*60+end[1]<=start[0]*60+start[1]){android.widget.Toast.makeText(this,"End time must be later than start",android.widget.Toast.LENGTH_SHORT).show();return;}
+            StringBuilder selected=new StringBuilder();for(int i=0;i<7;i++)if(chosen[i]){if(selected.length()>0)selected.append(" · ");selected.append(days[i]);}if(selected.length()==0){android.widget.Toast.makeText(this,"Choose at least one day",android.widget.Toast.LENGTH_SHORT).show();return;}
             CadenceStore.saveSchedule(this,n,clockText(start[0],start[1])+" – "+clockText(end[0],end[1]),selected.toString());show("schedule");});
         if(!sn.isEmpty()){Button clear=button("Clear routine");clear.setBackground(bg(PANEL2,28));clear.setTextColor(WHITE);content.addView(clear,m(-1,dp(50),0,0,0,0));clear.setOnClickListener(v->{CadenceStore.saveSchedule(this,"","","");show("schedule");});}
     }
