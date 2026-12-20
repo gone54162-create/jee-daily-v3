@@ -19,20 +19,27 @@ def replace_method(src, signature, replacement):
             if depth==0: return src[:start]+replacement+src[i+1:]
     raise RuntimeError("Unclosed method "+signature)
 
-def download_direct(url,filename):
-    req=urllib.request.Request(url,headers={"User-Agent":"Mozilla/5.0 CadenceAndroidBuild/1.0"})
-    with urllib.request.urlopen(req,timeout=60) as response: data=response.read()
-    if len(data)<50000: raise RuntimeError("Study track download is unexpectedly small: "+filename)
+def download_sound_page(page_url,filename):
+    req=urllib.request.Request(page_url,headers={"User-Agent":"Mozilla/5.0 CadenceAndroidBuild/1.0"})
+    with urllib.request.urlopen(req,timeout=60) as response: page=response.read().decode("utf-8","replace")
+    matches=re.findall(r'(?:src|data-src)=["\\']([^"\\']+\\.(?:mp3|wav|ogg)(?:\\?[^"\\']*)?)["\\']',page,re.I)
+    if not matches: raise RuntimeError("Could not locate original ambience audio on "+page_url)
+    media=matches[0]
+    if media.startswith("//"): media="https:"+media
+    elif media.startswith("/"): media="https://bigsoundbank.com"+media
+    elif not media.startswith("http"): media="https://bigsoundbank.com/"+media
+    audio_req=urllib.request.Request(media,headers={"User-Agent":"Mozilla/5.0 CadenceAndroidBuild/1.0","Referer":page_url})
+    with urllib.request.urlopen(audio_req,timeout=90) as response: data=response.read()
+    if len(data)<50000: raise RuntimeError("Original ambience recording is unexpectedly small: "+filename)
     (RAW/filename).write_bytes(data)
-    print("Downloaded calm study track",filename,len(data))
+    print("Downloaded real environmental recording",filename,len(data),media)
 
-# Replace harsh weather recordings with soft, low-intensity study ambience.
 for stem in ("cadence_rain_ambience","cadence_wind_ambience"):
-    for ext in (".wav",".mp3",".m4a"):
+    for ext in (".wav",".mp3",".m4a",".ogg"):
         old=RAW/(stem+ext)
         if old.exists(): old.unlink()
-download_direct("https://wsos.app/media/music/rain-window-notes.m4a","cadence_rain_ambience.m4a")
-download_direct("https://wsos.app/media/music/still-desk.m4a","cadence_wind_ambience.m4a")
+download_sound_page("https://bigsoundbank.com/rain-and-storm-s0124.html","cadence_rain_ambience.mp3")
+download_sound_page("https://bigsoundbank.com/strong-wind-and-trees-1-s1450.html","cadence_wind_ambience.mp3")
 
 # Main app: black glass surface with a slow purple light moving across the upper edge.
 s=s.replace("shell.setBackgroundColor(BG);","shell.setBackground(new CadenceGlassBackground());")
@@ -43,22 +50,14 @@ s=s.replace('if(target.equals("focus") || target.equals("active_focus") || targe
 s=s.replace('if(target.equals("focus") || target.equals("active_focus") || target.equals("focus_environment")) applyFocusBackground();',
             'if(target.equals("active_focus")) applyFocusBackground();')
 
-# Add a dedicated route for the app-category sorter.
-route='        else if(target.equals("apps")) renderApps();'
-if route not in s: raise RuntimeError("Apps route anchor missing")
-if 'target.equals("app_categories")' not in s:
-    s=s.replace(route,route+'\n        else if(target.equals("app_categories")) renderAppCategories();',1)
-
 # Rebuild the Blocks landing page: one concise category tile opens its own sorting page.
 blocks=r'''    private void renderBlocks() {
         content.setPadding(dp(20),dp(20),dp(20),dp(24));
-        header("Blocks","Choose what you want to manage.");
-        content.addView(section("APP ORGANISATION"),m(-1,-2,0,0,0,9));
-        content.addView(navCard("App categories","Sort installed apps into your own groups",()->show("app_categories")),m(-1,-2,0,0,0,14));
-        content.addView(section("APP RESTRICTIONS"),m(-1,-2,0,0,0,9));
+        header("Blocks","Choose only the apps you want Cadence to block.");
         int count=CadenceEnforcement.selectedPackages(this).size();
         boolean active=CadenceEnforcement.isBlockingEnabled(this);
-        content.addView(navCard("Choose apps to block",count+" selected · Only selected apps are affected",()->show("apps")),m(-1,-2,0,0,0,8));
+        content.addView(section("APP RESTRICTIONS"),m(-1,-2,0,0,0,9));
+        content.addView(navCard("Choose apps to block",count+" selected · Only selected apps are affected",()->show("apps")),m(-1,-2,0,0,0,10));
         Button toggle=button(active?"Stop blocking":"Start blocking");
         toggle.setOnClickListener(v->{
             if(active){CadenceEnforcement.setBlockingEnabled(this,false);show("blocks");return;}
@@ -67,88 +66,17 @@ blocks=r'''    private void renderBlocks() {
             CadenceEnforcement.setBlockingEnabled(this,true);show("blocks");
         });
         content.addView(toggle,m(-1,dp(52),0,4,0,14));
-        content.addView(section("LIMITS & PERMISSIONS"),m(-1,-2,0,4,0,9));
+        content.addView(section("OTHER CONTROLS"),m(-1,-2,0,4,0,9));
         content.addView(navCard("YouTube daily limit","Set an optional allowance",()->show("limit")),m(-1,-2,0,0,0,8));
         content.addView(navCard("Permissions & special access","Usage Access and Accessibility",()->show("permissions")),m(-1,-2,0,0,0,8));
         content.addView(navCard("YouTube Shorts","Manage Shorts separately",()->show("shorts")),m(-1,-2,0,0,0,8));
     }'''
 s=replace_method(s,"    private void renderBlocks() {",blocks)
 
-# Dedicated installed-app category sorting page. Categories persist independently of block selection.
-categories=r'''    private void renderAppCategories() {
-        content.setPadding(dp(18),dp(18),dp(18),dp(24));
-        header("App categories","Choose a category for each installed app.");
-        EditText search=edit("Search installed apps");
-        content.addView(search,m(-1,dp(50),0,0,0,12));
-        android.content.pm.PackageManager pm=getPackageManager();
-        java.util.ArrayList<android.content.pm.ApplicationInfo> apps=new java.util.ArrayList<>();
-        for(android.content.pm.ApplicationInfo info:pm.getInstalledApplications(0)) {
-            if(info.packageName.equals(getPackageName()))continue;
-            if(pm.getLaunchIntentForPackage(info.packageName)!=null)apps.add(info);
-        }
-        java.util.Collections.sort(apps,(a,b)->pm.getApplicationLabel(a).toString().compareToIgnoreCase(pm.getApplicationLabel(b).toString()));
-        LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);
-        content.addView(list,m(-1,-2,0,0,0,10));
-        for(android.content.pm.ApplicationInfo info:apps) {
-            final String pkg=info.packageName;
-            String label=pm.getApplicationLabel(info).toString();
-            LinearLayout row=card();row.setPadding(dp(11),dp(10),dp(11),dp(10));
-            row.setBackground(bg(0xc91c1922,16));
-            LinearLayout top=new LinearLayout(this);top.setGravity(Gravity.CENTER_VERTICAL);
-            ImageView icon=new ImageView(this);
-            try{icon.setImageDrawable(pm.getApplicationIcon(info));}catch(Exception ignored){}
-            top.addView(icon,m(dp(36),dp(36),0,0,10,0));
-            LinearLayout names=new LinearLayout(this);names.setOrientation(LinearLayout.VERTICAL);
-            names.addView(txt(label,13,WHITE,true));
-            names.addView(txt(appCategory(pkg).toUpperCase(java.util.Locale.ROOT),8,appCategoryColor(appCategory(pkg)),true),m(-1,-2,0,3,0,0));
-            top.addView(names,new LinearLayout.LayoutParams(0,-2,1));
-            row.addView(top);
-            LinearLayout choices=new LinearLayout(this);choices.setOrientation(LinearLayout.HORIZONTAL);
-            String[] values={"Productive","Distracting","Neutral"};
-            for(String category:values) {
-                final String selected=category;
-                boolean chosen=category.equals(appCategory(pkg));
-                int tint=appCategoryColor(category);
-                TextView option=txt(category,9,chosen?0xff111116:tint,true);
-                option.setGravity(Gravity.CENTER);
-                option.setPadding(dp(3),dp(8),dp(3),dp(8));
-                option.setBackground(bg(chosen?tint:0xff302d36,11));
-                choices.addView(option,new LinearLayout.LayoutParams(0,dp(35),1));
-                if(!"Neutral".equals(category))choices.addView(new View(this),new LinearLayout.LayoutParams(dp(5),1));
-                option.setOnClickListener(v->{
-                    setAppCategory(pkg,selected);
-                    CadenceUiSounds.play(this,"select");
-                    show("app_categories");
-                });
-            }
-            row.addView(choices,m(-1,-2,0,9,0,0));
-            list.addView(row,m(-1,-2,0,0,0,7));
-            row.setTag((label+" "+pkg).toLowerCase(java.util.Locale.ROOT));
-        }
-        search.addTextChangedListener(new android.text.TextWatcher(){
-            public void beforeTextChanged(CharSequence c,int start,int count,int after){}
-            public void onTextChanged(CharSequence c,int start,int before,int count){
-                String q=c.toString().trim().toLowerCase(java.util.Locale.ROOT);
-                for(int i=0;i<list.getChildCount();i++){
-                    View row=list.getChildAt(i);
-                    row.setVisibility(((String)row.getTag()).contains(q)?View.VISIBLE:View.GONE);
-                }
-            }
-            public void afterTextChanged(android.text.Editable e){}
-        });
-        content.addView(backButton("Back to Blocks","blocks"),m(-1,dp(50),0,10,0,0));
-    }'''
-replace_method(s,"    private void renderApps() {",categories) if False else None
-# Insert new method immediately before renderApps without replacing the existing app-block picker.
-if "private void renderAppCategories()" not in s:
-    anchor="    private void renderApps() {"
-    if anchor not in s: raise RuntimeError("renderApps insertion anchor missing")
-    s=s.replace(anchor,categories+"\n"+anchor,1)
-
 # Screen Time: vertical app bars, each coloured by its saved category.
 screen=r'''    private void renderScreenTime() {
         content.setPadding(dp(18),dp(18),dp(18),dp(24));
-        header("Screen Time","Foreground usage by app and category.");
+        header("Screen Time","Choose a category for each app and see its usage.");
         if(!hasUsageAccess()) {
             LinearLayout permission=card();permission.setBackground(bg(0xff28232f,20));
             permission.addView(txt("USAGE ACCESS",10,0xffd9c7ef,true));
@@ -230,6 +158,23 @@ screen=r'''    private void renderScreenTime() {
             line.addView(txt(compactUsage(e.getValue()),11,appCategoryColor(category),true));
             row.addView(line);
             content.addView(row,m(-1,-2,0,0,0,6));
+            LinearLayout categoryChoices=new LinearLayout(this);
+            categoryChoices.setOrientation(LinearLayout.HORIZONTAL);
+            categoryChoices.setPadding(dp(7),dp(6),dp(7),dp(6));
+            categoryChoices.setBackground(bg(0x99201d26,12));
+            String[] categories={"Productive","Distracting","Neutral"};
+            for(String category:categories) {
+                final String chosen=category;
+                boolean selected=category.equals(appCategory(pkg));
+                TextView choice=txt(category,9,selected?0xff17151b:appCategoryColor(category),true);
+                choice.setGravity(Gravity.CENTER);
+                choice.setPadding(dp(5),dp(8),dp(5),dp(8));
+                choice.setBackground(bg(selected?appCategoryColor(category):0xff302c36,10));
+                categoryChoices.addView(choice,new LinearLayout.LayoutParams(0,dp(32),1));
+                if(!"Neutral".equals(category))categoryChoices.addView(new View(this),new LinearLayout.LayoutParams(dp(5),1));
+                choice.setOnClickListener(v->{setAppCategory(pkg,chosen);CadenceUiSounds.play(this,"select");show("screen_time");});
+            }
+            content.addView(categoryChoices,m(-1,-2,0,0,0,8));
         }
         Button refresh=button("Refresh usage data");refresh.setOnClickListener(v->show("screen_time"));
         content.addView(refresh,m(-1,dp(50),0,10,0,8));
@@ -425,9 +370,9 @@ final class CadenceGlassBackground extends Drawable {
 
 # Make the weather-themed choices accurately describe the softer instrumental tracks.
 s=s.replace('"Rain ambience","Windy weather","Jazz beats","Lo-fi beats"',
-            '"Rain Window Lo-fi","Gentle Wind Ambient","Jazz beats","Lo-fi beats"')
+            '"Rain ambience","Wind ambience","Jazz beats","Lo-fi beats"')
 s=s.replace('"Soft continuous rainfall","Open-air wind and slow gusts","Relaxed jazz instrumental","Mellow study instrumental"',
-            '"Cozy rain-window study music","Soft low-energy ambient piano","Relaxed jazz instrumental","Mellow study instrumental"')
+            '"Real rainfall field recording","Wind moving through trees","Relaxed jazz instrumental","Mellow study instrumental"')
 
 activity.write_text(s,encoding="utf-8")
 print("Cadence glass background, session-only themes, calm weather ambience, aligned session controls, vertical Screen Time chart and app-category sorter applied.")
