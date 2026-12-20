@@ -364,26 +364,32 @@ final class CategoryDonutView extends View {
 # Soft, filtered, low-level white noise and slow, low-pass wind. No raw high-frequency crackle.
 RATE=22050
 def write_soft_white():
+    # Softened broadband noise: retain the white-noise character while rolling
+    # off the sharpest edge that small phone speakers make unpleasant.
     rng=random.Random(20261221);state=0.0;data=bytearray();n=RATE*48
     fade=RATE*2
     for i in range(n):
         raw=rng.uniform(-1,1)
-        state=0.48*state+0.52*raw
+        state+=0.72*(raw-state)
         env=min(1.0,i/fade,(n-1-i)/fade)
-        sample=state*0.085*max(0.0,env)
+        sample=state*0.30*max(0.0,env)
         data.extend(struct.pack("<h",int(max(-1,min(1,sample))*32767)))
     with wave.open(str(RAW/"cadence_white.wav"),"wb") as f:
         f.setnchannels(1);f.setsampwidth(2);f.setframerate(RATE);f.writeframes(data)
 def write_soft_wind():
-    rng=random.Random(20261222);low=0.0;mid=0.0;data=bytearray();n=RATE*64
-    fade=RATE*3
+    # Wind is shaped into the audible mid-band instead of being dominated by
+    # sub-bass that a phone speaker cannot reproduce.
+    rng=random.Random(20261222);low=0.0;mid=0.0;high=0.0
+    data=bytearray();n=RATE*64;fade=RATE*3
     for i in range(n):
         t=i/RATE;raw=rng.uniform(-1,1)
-        low=0.997*low+0.003*raw
-        mid=0.965*mid+0.035*raw
-        gust=0.62+0.20*math.sin(2*math.pi*t/19.0)+0.10*math.sin(2*math.pi*t/31.0+1.1)
+        low+=0.025*(raw-low)
+        mid+=0.11*(raw-mid)
+        high+=0.52*(raw-high)
+        body=(mid-low)*0.78+(high-mid)*0.42
+        gust=0.72+0.16*math.sin(2*math.pi*t/23.0)+0.10*math.sin(2*math.pi*t/37.0+0.8)
         env=min(1.0,i/fade,(n-1-i)/fade)
-        sample=(low*0.62+mid*0.18+math.sin(2*math.pi*0.11*t)*0.025)*gust*max(0.0,env)*0.19
+        sample=body*1.15*gust*max(0.0,env)
         data.extend(struct.pack("<h",int(max(-1,min(1,sample))*32767)))
     with wave.open(str(RAW/"cadence_wind_ambience.wav"),"wb") as f:
         f.setnchannels(1);f.setsampwidth(2);f.setframerate(RATE);f.writeframes(data)
