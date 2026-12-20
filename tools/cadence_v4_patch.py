@@ -390,7 +390,11 @@ public class CadenceActivity extends Activity {
         try { Calendar c=Calendar.getInstance();c.set(Calendar.HOUR_OF_DAY,0);c.set(Calendar.MINUTE,0);c.set(Calendar.SECOND,0);c.set(Calendar.MILLISECOND,0);
             UsageStatsManager u=(UsageStatsManager)getSystemService(USAGE_STATS_SERVICE);
             Map<String,UsageStats> map=u.queryAndAggregateUsageStats(c.getTimeInMillis(),System.currentTimeMillis());
-            UsageStats s=map.get(YOUTUBE);return s==null?0:s.getTotalTimeInForeground()/60000L;
+            long total=0L;
+            for(Map.Entry<String,UsageStats> entry:map.entrySet()) {
+                if(!entry.getKey().equals(getPackageName())) total+=entry.getValue().getTotalTimeInForeground();
+            }
+            return total/60000L;
         }catch(Exception e){return 0;}
     }
     private android.os.CountDownTimer focusTicker;
