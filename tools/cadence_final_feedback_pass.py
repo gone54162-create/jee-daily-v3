@@ -262,7 +262,7 @@ helper_methods=marker+screen.split(marker,1)[1]
 replace_method(s,"    private void renderScreenTime() {",screen_method)
 anchor="    private void pickMinutes(String title,int current,MinutePicked picked) {"
 if anchor not in s: raise RuntimeError("picker insertion anchor missing")
-s=s.replace(anchor,helper_methods+"\\n\\n"+anchor,1)
+s=s.replace(anchor,helper_methods+"\n\n"+anchor,1)
 
 # Replace the duration selector with a compact, aligned H/M wheel and animated modal.
 picker=r'''    private void pickMinutes(String title,int current,MinutePicked picked) {
