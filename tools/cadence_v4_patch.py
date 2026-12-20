@@ -94,7 +94,7 @@ import java.util.Map;
 public class CadenceActivity extends Activity {
     private static final int BG=Color.rgb(8,9,10), PANEL=Color.rgb(25,26,27),
         PANEL2=Color.rgb(34,35,36), WHITE=Color.rgb(245,245,245),
-        MUTED=Color.rgb(151,153,153), GREEN=Color.rgb(139,220,105);
+        MUTED=Color.rgb(151,153,153), GREEN=Color.rgb(167,139,250);
     private static final String YOUTUBE="com.google.android.youtube";
     private LinearLayout shell, content, nav;
     private String page="focus";
@@ -129,6 +129,7 @@ public class CadenceActivity extends Activity {
         else if(target.equals("limit")) renderLimit();
         else if(target.equals("permissions")) renderPermissions();
         else if(target.equals("shorts")) renderShorts();
+        else if(target.equals("screen_time")) renderScreenTime();
     }
 
     private void header(String title,String sub) {
@@ -175,8 +176,9 @@ public class CadenceActivity extends Activity {
 
         LinearLayout screen=card();
         screen.addView(txt("SCREEN TIME",10,MUTED,true));
-        screen.addView(txt((hasUsageAccess()?usageMinutes()+" min":"Usage access needed"),23,WHITE,true),m(-1,-2,0,6,0,2));
-        screen.addView(txt("Today's device usage",12,MUTED,false));
+        screen.addView(txt((hasUsageAccess()?String.format(java.util.Locale.ROOT,"%.1f h",usageMinutes()/60.0):"Usage access needed"),23,WHITE,true),m(-1,-2,0,6,0,2));
+        screen.addView(txt("Today's device usage  ·  Tap for app breakdown  ›",12,MUTED,false));
+        screen.setOnClickListener(v->show("screen_time"));
         content.addView(screen,m(-1,-2,0,0,0,14));
 
         content.addView(section("SUGGESTED SCHEDULE"),m(-1,-2,0,4,0,8));
@@ -385,6 +387,39 @@ public class CadenceActivity extends Activity {
             return enabled!=null && enabled.toLowerCase(java.util.Locale.ROOT).contains(expected.toLowerCase(java.util.Locale.ROOT));
         } catch(Exception e) { return false; }
     }
+    private void renderScreenTime() {
+        header("Screen Time","See where today's device time went.");
+        if(!hasUsageAccess()) {
+            content.addView(settingInfo("Usage access required","Android permission is needed to show time spent in each app.","Not enabled"));
+            Button grant=button("Grant usage access");
+            grant.setOnClickListener(v->{try{startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS));}catch(Exception e){startActivity(new Intent(Settings.ACTION_SETTINGS));}});
+            content.addView(grant,m(-1,dp(54),0,12,0,12));
+            content.addView(backButton("Back to Focus","focus"));return;
+        }
+        Calendar day=Calendar.getInstance();day.set(Calendar.HOUR_OF_DAY,0);day.set(Calendar.MINUTE,0);day.set(Calendar.SECOND,0);day.set(Calendar.MILLISECOND,0);
+        UsageStatsManager manager=(UsageStatsManager)getSystemService(USAGE_STATS_SERVICE);
+        Map<String,UsageStats> stats=manager.queryAndAggregateUsageStats(day.getTimeInMillis(),System.currentTimeMillis());
+        java.util.ArrayList<Map.Entry<String,UsageStats>> rows=new java.util.ArrayList<>(stats.entrySet());
+        rows.removeIf(e->e.getKey().equals(getPackageName())||e.getValue().getTotalTimeInForeground()<=0);
+        rows.sort((a,b)->Long.compare(b.getValue().getTotalTimeInForeground(),a.getValue().getTotalTimeInForeground()));
+        long total=0;for(Map.Entry<String,UsageStats> e:rows)total+=e.getValue().getTotalTimeInForeground();
+        LinearLayout totalCard=card();totalCard.addView(txt("TOTAL APP USAGE TODAY",10,MUTED,true));
+        totalCard.addView(txt(String.format(java.util.Locale.ROOT,"%.2f h",total/3600000.0),30,WHITE,true),m(-1,-2,0,5,0,0));content.addView(totalCard,m(-1,-2,0,0,0,16));
+        content.addView(section("APP BREAKDOWN  ·  MOST USED FIRST"),m(-1,-2,0,0,0,10));
+        android.content.pm.PackageManager pm=getPackageManager();
+        for(Map.Entry<String,UsageStats> e:rows) {
+            String pkg=e.getKey(),label=pkg;android.graphics.drawable.Drawable icon=null;
+            try{android.content.pm.ApplicationInfo ai=pm.getApplicationInfo(pkg,0);label=pm.getApplicationLabel(ai).toString();icon=pm.getApplicationIcon(ai);}catch(Exception ignored){}
+            LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(12),dp(10),dp(12),dp(10));row.setBackground(bg(PANEL,14));
+            if(icon!=null){ImageView iv=new ImageView(this);iv.setImageDrawable(icon);row.addView(iv,m(dp(38),dp(38),0,0,12,0));}
+            LinearLayout names=new LinearLayout(this);names.setOrientation(LinearLayout.VERTICAL);names.addView(txt(label,14,WHITE,true));names.addView(txt(pkg,9,MUTED,false),m(-1,-2,0,2,0,0));
+            row.addView(names,new LinearLayout.LayoutParams(0,-2,1));
+            row.addView(txt(String.format(java.util.Locale.ROOT,"%.2f h",e.getValue().getTotalTimeInForeground()/3600000.0),13,GREEN,true));
+            content.addView(row,m(-1,-2,0,0,0,6));
+        }
+        if(rows.isEmpty())content.addView(note("No app usage has been recorded today yet."));
+        content.addView(backButton("Back to Focus","focus"));
+    }
     private long usageMinutes() {
         if(!hasUsageAccess())return 0;
         try { Calendar c=Calendar.getInstance();c.set(Calendar.HOUR_OF_DAY,0);c.set(Calendar.MINUTE,0);c.set(Calendar.SECOND,0);c.set(Calendar.MILLISECOND,0);
@@ -431,8 +466,7 @@ public class CadenceActivity extends Activity {
         if(focusTodayLabel!=null)focusTodayLabel.setText(CadenceStore.sessionRunning(this)?"TIME REMAINING":String.format(java.util.Locale.ROOT,"%.0f%% OF 6H GOAL",Math.min(100,ms*100f/(6f*60f*60f*1000f))));
     }
     private String formatDuration(long ms) {
-        long min=ms/60000L; if(min<60)return min+"m";
-        return (min/60)+"h "+String.format(java.util.Locale.ROOT,"%02dm",min%60);
+        return String.format(java.util.Locale.ROOT,"%.2f h",Math.max(0L,ms)/3600000.0);
     }
     private static final class FocusProgressView extends View {
         private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -449,11 +483,8 @@ public class CadenceActivity extends Activity {
             paint.setColor(Color.rgb(139,220,105));canvas.drawArc(arc,-90,360f*progress,false,paint);
         }
     }
-    private String elapsedClock(long ms){long n=Math.max(0,ms/1000),h=n/3600,m=(n%3600)/60,sec=n%60;return h>0?String.format(java.util.Locale.ROOT,"%d:%02d:%02d",h,m,sec):String.format(java.util.Locale.ROOT,"%02d:%02d",m,sec);}
-    private String remainingClock(long ms) {
-        long total=Math.max(0,(ms+999)/1000), h=total/3600, m=(total%3600)/60, sec=total%60;
-        return h>0?String.format(java.util.Locale.ROOT,"%d:%02d:%02d",h,m,sec):String.format(java.util.Locale.ROOT,"%02d:%02d",m,sec);
-    }
+    private String elapsedClock(long ms){return String.format(java.util.Locale.ROOT,"%.2f h",Math.max(0L,ms)/3600000.0);}
+    private String remainingClock(long ms) {return String.format(java.util.Locale.ROOT,"%.2f h",Math.max(0L,ms)/3600000.0);}
     private String remaining() { return "stopwatch".equals(CadenceStore.sessionMode(this))?elapsedClock(System.currentTimeMillis()-CadenceStore.sessionStarted(this)):remainingClock(CadenceStore.focusEnd(this)-System.currentTimeMillis()); }
 }
 ''', encoding="utf-8")
