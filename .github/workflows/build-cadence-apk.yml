@@ -56,6 +56,9 @@ jobs:
       - name: Apply Focus home, global themes and audio assets
         run: python3 tools/cadence_focus_home_global_audio_upgrade.py
 
+      - name: Apply final Focus UI and ambience routing polish
+        run: python3 tools/cadence_final_polish.py
+
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
 
