@@ -168,13 +168,13 @@ public class CadenceActivity extends Activity {
         focusProgress=new FocusProgressView(this);
         focusProgress.setProgress(CadenceStore.currentFocusMs(this)/(6f*60f*60f*1000f));
         ring.addView(focusProgress,new android.widget.FrameLayout.LayoutParams(-1,-1));
-        LinearLayout ringText=new LinearLayout(this); ringText.setOrientation(LinearLayout.VERTICAL); ringText.setGravity(Gravity.CENTER);
-        ringText.addView(txt(CadenceStore.sessionRunning(this)?"SESSION ACTIVE":"FOCUS TODAY",10,MUTED,true));
-        focusStatus=txt(CadenceStore.sessionRunning(this)?remaining():formatDuration(CadenceStore.currentFocusMs(this)),34,WHITE,true);
-        ringText.addView(focusStatus,m(-1,-2,0,7,0,3));
-        focusTodayLabel=txt(CadenceStore.sessionRunning(this)?"TIME REMAINING":"OF 6H DAILY GOAL",11,MUTED,true);
-        ringText.addView(focusTodayLabel);
-        ring.addView(ringText,new android.widget.FrameLayout.LayoutParams(-1,-1));
+        LinearLayout ringText=new LinearLayout(this); ringText.setOrientation(LinearLayout.VERTICAL); ringText.setGravity(Gravity.CENTER); ringText.setPadding(dp(22),dp(22),dp(22),dp(22));
+        TextView ringHeading=txt(CadenceStore.sessionRunning(this)?"SESSION ACTIVE":"FOCUS TODAY",10,MUTED,true);ringHeading.setGravity(Gravity.CENTER);ringText.addView(ringHeading,m(-1,-2,0,0,0,0));
+        focusStatus=txt(CadenceStore.sessionRunning(this)?remaining():formatDuration(CadenceStore.currentFocusMs(this)),30,WHITE,true);focusStatus.setGravity(Gravity.CENTER);
+        ringText.addView(focusStatus,m(-1,-2,0,5,0,3));
+        focusTodayLabel=txt(CadenceStore.sessionRunning(this)?"TIME REMAINING":"OF 6H DAILY GOAL",10,MUTED,true);focusTodayLabel.setGravity(Gravity.CENTER);
+        ringText.addView(focusTodayLabel,m(-1,-2,0,0,0,0));
+        ring.addView(ringText,new android.widget.FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));
         ringWrap.addView(ring,new LinearLayout.LayoutParams(dp(224),dp(224)));
         content.addView(ringWrap,m(-1,dp(246),0,0,0,8));
         long focusedMinutes=CadenceStore.currentFocusMs(this)/60000L;
@@ -252,7 +252,7 @@ public class CadenceActivity extends Activity {
     private void renderBlocks() {
         header("Blocks","Manage the distractions you want to limit.");
         content.addView(section("APP LIMITS"),m(-1,-2,0,0,0,10));
-        content.addView(navCard("YouTube","Daily allowance · "+CadenceStore.limitMinutes(this)+" min",()->show("limit")));
+        content.addView(navCard("YouTube","Daily allowance · "+(CadenceStore.limitMinutes(this)/60)+" h",()->show("limit")));
         content.addView(navCard("Permissions & special access","Usage Access + Accessibility",()->show("permissions")));
         content.addView(section("CONTENT CONTROLS"),m(-1,-2,0,22,0,10));
         content.addView(navCard("YouTube Shorts","Control Shorts separately from regular videos",()->show("shorts")));
@@ -334,12 +334,15 @@ public class CadenceActivity extends Activity {
     private void renderLimit() {
         header("YouTube limit","Set your daily usage allowance.");
         LinearLayout box=card();
-        box.addView(txt("DAILY ALLOWANCE · MINUTES",10,MUTED,true));
-        EditText input=edit("Minutes per day"); input.setInputType(2); input.setText(String.valueOf(CadenceStore.limitMinutes(this)));
-        box.addView(input,m(-1,dp(56),0,10,0,10));
-        box.addView(txt("Used today: "+usageMinutes()+" min",13,MUTED,false));
+        box.addView(txt("DAILY ALLOWANCE",10,MUTED,true));
+        int currentHours=Math.max(1,Math.min(4,CadenceStore.limitMinutes(this)/60));
+        final int[] selectedHours={currentHours};
+        TextView chosen=optionRow("Daily app allowance",currentHours+" h");
+        chosen.setOnClickListener(v->new android.app.AlertDialog.Builder(this).setTitle("Choose daily allowance").setItems(new String[]{"1 hour","2 hours","3 hours","4 hours"},(d,w)->{selectedHours[0]=w+1;chosen.setText("Daily app allowance                         "+selectedHours[0]+" h   ›");}).show());
+        box.addView(chosen,m(-1,dp(58),0,10,0,10));
+        box.addView(txt("Used today: "+String.format(java.util.Locale.ROOT,"%.2f h",usageMinutes()/60.0),13,MUTED,false));
         Button save=button("Save allowance");
-        save.setOnClickListener(v->{try{int x=Integer.parseInt(input.getText().toString());if(x<1||x>1440)throw new Exception();CadenceStore.setLimitMinutes(this,x);show("blocks");}catch(Exception e){input.setError("Enter 1–1440 minutes");}});
+        save.setOnClickListener(v->{CadenceStore.setLimitMinutes(this,selectedHours[0]*60);show("blocks");});
         box.addView(save,m(-1,dp(50),0,12,0,0)); content.addView(box);
         content.addView(note("This setting is stored and usage can be measured with Usage Access. Blocking after the limit is not implemented yet."));
         content.addView(backButton("Back to Blocks","blocks"));
@@ -505,8 +508,8 @@ public class CadenceActivity extends Activity {
             paint.setColor(Color.rgb(167,139,250));canvas.drawArc(arc,-90,360f*progress,false,paint);
         }
     }
-    private String elapsedClock(long ms){return String.format(java.util.Locale.ROOT,"%.2f h",Math.max(0L,ms)/3600000.0);}
-    private String remainingClock(long ms) {return String.format(java.util.Locale.ROOT,"%.2f h",Math.max(0L,ms)/3600000.0);}
+    private String elapsedClock(long ms){long seconds=Math.max(0L,ms)/1000L;long h=seconds/3600L,m=(seconds%3600L)/60L,sec=seconds%60L;return h>0?String.format(java.util.Locale.ROOT,"%d:%02d:%02d",h,m,sec):String.format(java.util.Locale.ROOT,"%02d:%02d",m,sec);}
+    private String remainingClock(long ms) {long seconds=(Math.max(0L,ms)+999L)/1000L;long h=seconds/3600L,m=(seconds%3600L)/60L,sec=seconds%60L;return h>0?String.format(java.util.Locale.ROOT,"%d:%02d:%02d",h,m,sec):String.format(java.util.Locale.ROOT,"%02d:%02d",m,sec);}
     private String remaining() { return "stopwatch".equals(CadenceStore.sessionMode(this))?elapsedClock(System.currentTimeMillis()-CadenceStore.sessionStarted(this)):remainingClock(CadenceStore.focusEnd(this)-System.currentTimeMillis()); }
 }
 ''', encoding="utf-8")
