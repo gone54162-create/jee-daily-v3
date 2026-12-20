@@ -228,15 +228,17 @@ usage_helper=r'''    private java.util.Map<String,Long> readForegroundUsage(long
                     if(to>open.getValue())totals.put(open.getKey(),totals.getOrDefault(open.getKey(),0L)+(to-open.getValue()));
             }
         } catch(Exception ignored) {}
-        if(totals.isEmpty()) {
-            try {
-                java.util.List<android.app.usage.UsageStats> stats=managerStats(from,to);
-                for(android.app.usage.UsageStats item:stats) {
-                    String pkg=item.getPackageName();long used=item.getTotalTimeInForeground();
-                    if(pkg!=null&&!pkg.equals(getPackageName())&&used>0)totals.put(pkg,used);
-                }
-            } catch(Exception ignored) {}
-        }
+        try {
+            // Merge event-derived sessions with Android's aggregate foreground totals.
+            // UsageEvents can omit a package whose foreground session began before
+            // the selected interval; aggregate stats fill those gaps without double-counting.
+            java.util.List<android.app.usage.UsageStats> stats=managerStats(from,to);
+            for(android.app.usage.UsageStats item:stats) {
+                String pkg=item.getPackageName();long used=item.getTotalTimeInForeground();
+                if(pkg!=null&&!pkg.equals(getPackageName())&&used>0)
+                    totals.put(pkg,Math.max(used,totals.getOrDefault(pkg,0L)));
+            }
+        } catch(Exception ignored) {}
         return totals;
     }
     private java.util.List<android.app.usage.UsageStats> managerStats(long from,long to) {
