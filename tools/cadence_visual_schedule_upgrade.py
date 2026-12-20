@@ -272,12 +272,12 @@ helper = r'''    private void resetScheduleDraft() {
         }
         content.addView(section("05  ·  WHEN SHOULD SESSIONS START?"),m(-1,-2,0,10,0,7));
         TextView auto=optionRow("Automatic","Start when the schedule is due");
-        TextView manual=optionRow("Manual","I'll start each session myself");
+        TextView manualExec=optionRow("Manual","I'll start each session myself");
         auto.setOnClickListener(v->{draftExecutionMode="automatic";auto.setText("Automatic                         SELECTED");manual.setText("Manual                         ›");});
-        manual.setOnClickListener(v->{draftExecutionMode="manual";manual.setText("Manual                         SELECTED");auto.setText("Automatic                         ›");});
+        manualExec.setOnClickListener(v->{draftExecutionMode="manual";manualExec.setText("Manual                         SELECTED");auto.setText("Automatic                         ›");});
         auto.setText("Automatic                         "+(draftExecutionMode.equals("automatic")?"SELECTED":"›"));
-        manual.setText("Manual                         "+(draftExecutionMode.equals("manual")?"SELECTED":"›"));
-        content.addView(auto,m(-1,dp(52),0,0,0,6));content.addView(manual,m(-1,dp(52),0,0,0,12));
+        manualExec.setText("Manual                         "+(draftExecutionMode.equals("manual")?"SELECTED":"›"));
+        content.addView(auto,m(-1,dp(52),0,0,0,6));content.addView(manualExec,m(-1,dp(52),0,0,0,12));
         Button save=button(draftScheduleId.isEmpty()?"Save schedule":"Save changes");
         content.addView(save,m(-1,dp(56),0,0,0,8));
         save.setOnClickListener(v->{
