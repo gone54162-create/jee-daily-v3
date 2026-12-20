@@ -259,18 +259,18 @@ public class CadenceActivity extends Activity {
             options.removeAllViews();
             if(mode[0]==0){
                 TextView frow=optionRow("Focus duration",focus[0]+" minutes"); frow.setOnClickListener(v->pickMinutes("Focus duration",focus[0],n->{focus[0]=n;refresh[0].run();}));
-                TextView brow=optionRow("Break duration",rest[0]==0?"No break":rest[0]+" minutes"); brow.setOnClickListener(v->new android.app.AlertDialog.Builder(this).setTitle("Break duration").setItems(new String[]{"No breaks","5 minutes","10 minutes","15 minutes"},(d,w)->{rest[0]=new int[]{0,5,10,15}[w];refresh.run();}).show());
+                TextView brow=optionRow("Break duration",rest[0]==0?"No break":rest[0]+" minutes"); brow.setOnClickListener(v->new android.app.AlertDialog.Builder(this).setTitle("Break duration").setItems(new String[]{"No breaks","5 minutes","10 minutes","15 minutes"},(d,w)->{rest[0]=new int[]{0,5,10,15}[w];refresh[0].run();}).show());
                 options.addView(frow,m(-1,dp(58),0,0,0,7));options.addView(brow,m(-1,dp(58),0,0,0,9));
                 options.addView(txt("Focus block → timed break. App blocking pauses during the break.",12,MUTED,false));
             } else if(mode[0]==1){
-                TextView drow=optionRow("Countdown duration",duration[0]+" minutes");drow.setOnClickListener(v->pickMinutes("Countdown duration",duration[0],n->{duration[0]=n;refresh.run();}));
+                TextView drow=optionRow("Countdown duration",duration[0]+" minutes");drow.setOnClickListener(v->pickMinutes("Countdown duration",duration[0],n->{duration[0]=n;refresh[0].run();}));
                 options.addView(drow,m(-1,dp(58),0,0,0,9));options.addView(txt("One countdown. The session ends automatically at zero.",12,MUTED,false));
             } else {
                 options.addView(note("Counts upward from 00:00. No duration or break. Selected apps remain blocked until you stop the stopwatch."),m(-1,-2,0,0,0,8));
             }
         };
         // Rebind tab actions to the full mode renderer.
-        for(int i=0;i<3;i++){final int ix=i;tv[i].setOnClickListener(v->{mode[0]=ix;refresh.run();});}
+        for(int i=0;i<3;i++){final int ix=i;tv[i].setOnClickListener(v->{mode[0]=ix;refresh[0].run();});}
         Button go=button("Start session");panel.addView(go,m(-1,dp(58),0,16,0,0));
         go.setOnClickListener(v->{
             dialog.dismiss();
@@ -281,7 +281,7 @@ public class CadenceActivity extends Activity {
             else CadenceStore.startStopwatch(this);
             show("focus");
         });
-        refresh.run();
+        refresh[0].run();
         dialog.setContentView(panel);android.view.Window w=dialog.getWindow();
         if(w!=null){w.setBackgroundDrawableResource(android.R.color.transparent);w.setLayout(-1,-2);w.setGravity(Gravity.BOTTOM);w.addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);android.view.WindowManager.LayoutParams lp=w.getAttributes();lp.dimAmount=.65f;w.setAttributes(lp);}
         dialog.show();if(w!=null)w.setLayout(-1,-2);
