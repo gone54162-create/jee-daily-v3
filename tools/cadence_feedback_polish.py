@@ -264,6 +264,7 @@ session=r'''    private void showSessionSheet() {
         String[] names={"Pomodoro","Timer","Stopwatch"};
         LinearLayout tabs=new LinearLayout(this);tabs.setPadding(dp(4),dp(4),dp(4),dp(4));tabs.setBackground(bg(0xff302a38,15));
         TextView[] tabViews=new TextView[3];
+        Runnable[] refresh={null};
         for(int i=0;i<3;i++){
             final int index=i;TextView tab=txt(names[i],11,WHITE,true);tab.setGravity(Gravity.CENTER);
             tabs.addView(tab,new LinearLayout.LayoutParams(0,dp(43),1));tabViews[i]=tab;
@@ -272,7 +273,6 @@ session=r'''    private void showSessionSheet() {
         panel.addView(tabs,m(-1,-2,0,0,0,13));
         LinearLayout options=new LinearLayout(this);options.setOrientation(LinearLayout.VERTICAL);
         panel.addView(options,m(-1,-2,0,0,0,13));
-        Runnable[] refresh={null};
         refresh[0]=()->{
             for(int i=0;i<3;i++){
                 boolean selected=i==mode[0];tabViews[i].setTextColor(selected?0xfff0e5fa:0xffb9afc2);
@@ -420,10 +420,11 @@ final class CadenceGlassBackground extends Drawable {
     @Override public void setAlpha(int alpha){paint.setAlpha(alpha);invalidateSelf();}
     @Override public void setColorFilter(android.graphics.ColorFilter filter){paint.setColorFilter(filter);invalidateSelf();}
     @Override public int getOpacity(){return android.graphics.PixelFormat.OPAQUE;}
-    @Override public void setVisible(boolean visible,boolean restart){
-        super.setVisible(visible,restart);
+    @Override public boolean setVisible(boolean visible,boolean restart){
+        boolean changed=super.setVisible(visible,restart);
         if(visible){if(restart)animator.start();else if(!animator.isStarted())animator.start();}
         else animator.cancel();
+        return changed;
     }
     @Override public void onBoundsChange(android.graphics.Rect bounds){invalidateSelf();}
 }''',encoding="utf-8")
