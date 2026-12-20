@@ -36,7 +36,7 @@ s=s.replace(needle,'''        if(target.equals("active_focus")) nav.setVisibilit
         shell.addView(nav,new LinearLayout.LayoutParams(-1,dp(72)));''',1)
 needle = '        else if(target.equals("focus_environment")) renderFocusEnvironment();'
 assert needle in s, "focus environment route not found"
-s=s.replace(needle,needle+'\\n        else if(target.equals("active_focus")) renderActiveFocus();\\n        else if(target.equals("session_presets")) renderSessionPresets();',1)
+s=s.replace(needle,needle+'\n        else if(target.equals("active_focus")) renderActiveFocus();\n        else if(target.equals("session_presets")) renderSessionPresets();',1)
 
 # Add shortcuts to the existing Focus page without removing its current dashboard sections.
 needle = '        Button start=button(CadenceStore.sessionRunning(this)?"End focus session":"Start focus timer");'
@@ -124,7 +124,7 @@ methods = r'''    private void renderActiveFocus() {
         TextView durationRow=optionRow("Session duration","2 h");durationRow.setOnClickListener(v->pickMinutes("Session duration",duration[0],n->{duration[0]=n;durationRow.setText("Session duration                         "+(n/60.0)+" h   ›");}));
         content.addView(durationRow,m(-1,dp(54),0,0,0,10));
         Button save=button("Save preset");content.addView(save,m(-1,dp(54),0,0,0,10));
-        save.setOnClickListener(v->{String n=name.getText().toString().trim();if(n.isEmpty()){name.setError("Enter a preset name");return;}org.json.JSONArray next;try{next=new org.json.JSONArray(prefs.getString("session_presets","[]"));}catch(Exception e){next=new org.json.JSONArray();}for(int i=0;i<next.length();i++){org.json.JSONObject o=next.optJSONObject(i);if(o!=null&&n.equalsIgnoreCase(o.optString("name"))){name.setError("A preset with this name already exists");return;}}org.json.JSONObject item=new org.json.JSONObject();try{item.put("name",n);item.put("minutes",duration[0]);item.put("mode","timer");next.put(item);prefs.edit().putString("session_presets",next.toString()).apply();show("session_presets");}catch(Exception ignored){}}});
+        save.setOnClickListener(v->{String n=name.getText().toString().trim();if(n.isEmpty()){name.setError("Enter a preset name");return;}org.json.JSONArray next;try{next=new org.json.JSONArray(prefs.getString("session_presets","[]"));}catch(Exception e){next=new org.json.JSONArray();}for(int i=0;i<next.length();i++){org.json.JSONObject o=next.optJSONObject(i);if(o!=null&&n.equalsIgnoreCase(o.optString("name"))){name.setError("A preset with this name already exists");return;}}org.json.JSONObject item=new org.json.JSONObject();try{item.put("name",n);item.put("minutes",duration[0]);item.put("mode","timer");next.put(item);prefs.edit().putString("session_presets",next.toString()).apply();show("session_presets");}catch(Exception ignored){} });
         content.addView(backButton("Back to Focus","focus"));
     }
     @Override public void onBackPressed() {
