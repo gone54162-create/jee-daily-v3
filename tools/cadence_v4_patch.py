@@ -330,7 +330,11 @@ public class CadenceActivity extends Activity {
         Button accessibility=button(hasAccessibilityAccess()?"Review accessibility settings":"Enable Cadence accessibility");
         accessibility.setOnClickListener(v->{try{startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));}catch(Exception e){startActivity(new Intent(Settings.ACTION_SETTINGS));}});
         content.addView(accessibility,m(-1,dp(52),0,10,0,18));
-        content.addView(settingInfo("If Android refuses to enable Cadence","On Android 13 and newer, sideloaded apps can have restricted settings blocked. Open Cadence's App info, tap the ⋮ menu, choose Allow restricted settings, then return here and enable Accessibility.", "Manual Android approval may be required"));
+        content.addView(settingInfo("Restricted settings · Android 13+","1. Open App info below.  2. Look at the top-right corner for ⋮.  3. Choose Allow restricted settings and confirm.  4. Return to Accessibility and enable Cadence. Android/OEM controls whether this option appears.", "Manual system approval"));
+        Button guide=button("Where is the ⋮ menu?");
+        guide.setBackground(bg(PANEL2,28));guide.setTextColor(WHITE);
+        guide.setOnClickListener(v->new android.app.AlertDialog.Builder(this).setTitle("Find Allow restricted settings").setMessage("Open Android Settings → Apps → Cadence (App info). Check the top-right ⋮ menu. If Android offers Allow restricted settings, tap it and confirm. Then return to Settings → Accessibility → Installed apps → Cadence.\n\nIf there is no ⋮ menu or no Allow restricted settings entry, this is controlled by Android and your phone manufacturer. Cadence cannot switch it on itself.").setPositiveButton("Open App info",(d,w)->{try{startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:"+getPackageName())));}catch(Exception e){startActivity(new Intent(Settings.ACTION_SETTINGS));}}).setNegativeButton("Close",null).show());
+        content.addView(guide,m(-1,dp(50),0,10,0,8));
         Button appInfo=button("Open Cadence app info");
         appInfo.setOnClickListener(v->{try{Intent i=new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:"+getPackageName()));startActivity(i);}catch(Exception e){startActivity(new Intent(Settings.ACTION_SETTINGS));}});
         content.addView(appInfo,m(-1,dp(52),0,10,0,16));
