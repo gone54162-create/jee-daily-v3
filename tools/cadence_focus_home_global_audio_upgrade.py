@@ -63,7 +63,13 @@ for url,name in [
 ]:
     download(url,name,30000)
 
-# Download instrumental tracks under the Pixabay Content License.
+# Remove legacy generated files with the same Android resource names before adding the CC0 M4A files.
+for stem in ("cadence_jazz_beats","cadence_lofi_beats"):
+    for ext in (".wav",".mp3",".m4a"):
+        stale=RAW/(stem+ext)
+        if stale.exists(): stale.unlink()
+
+# Download CC0 instrumental tracks.
 download("https://wsos.app/media/music/dusty-piano-daydream.m4a","cadence_jazz_beats.m4a",50000)
 download("https://wsos.app/media/music/rain-window-notes.m4a","cadence_lofi_beats.m4a",50000)
 
