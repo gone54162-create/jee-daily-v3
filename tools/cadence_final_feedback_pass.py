@@ -50,7 +50,8 @@ screen=r'''    private void renderScreenTime() {
             tabs.addView(tab,new LinearLayout.LayoutParams(0,dp(42),1));
             tab.setOnClickListener(v->{prefs.edit().putString("screen_time_period",key).apply();show("screen_time");});
         }
-        content.addView(tabs,m(-1,-2,0,0,0,13));
+        content.addView(tabs,m(-1,-2,0,0,0,10));
+        content.addView(navCard("Manage app categories","Choose Productive, Distracting or Neutral for each installed app",()->show("app_categories")),m(-1,-2,0,0,0,13));
         long[] range=screenPeriodRange(period);
         java.util.Map<String,Long> usage=readForegroundUsage(range[0],range[1]);
         long[] totals=categoryTotals(usage);
@@ -135,8 +136,6 @@ screen=r'''    private void renderScreenTime() {
             }
         }
 
-        content.addView(section("APP CATEGORY SETTINGS"),m(-1,-2,0,14,0,8));
-        content.addView(navCard("Manage app categories","Open an app to set Productive, Distracting or Neutral",()->show("app_categories")),m(-1,-2,0,0,0,10));
         content.addView(section("APP USAGE"),m(-1,-2,0,6,0,8));
         java.util.ArrayList<java.util.Map.Entry<String,Long>> rows=new java.util.ArrayList<>(usage.entrySet());
         rows.removeIf(e->e.getValue()==null||e.getValue()<=0||e.getKey().equals(getPackageName()));
