@@ -182,7 +182,9 @@ s=replace_method(s,"    private void pickMinutes(String title,int current,Minute
 # Split the environment chooser into two independently opened destinations.
 prefs_line='        android.content.SharedPreferences prefs=getSharedPreferences("cadence_v4",MODE_PRIVATE);\n        boolean inSession=CadenceStore.sessionRunning(this);'
 if prefs_line not in s: raise RuntimeError("Environment preference anchor missing")
-s=s.replace(prefs_line,prefs_line+'\n        String envSection=prefs.getString("focus_environment_section","all");',1)
+s=s.replace(prefs_line,prefs_line+'\n        String envSection=prefs.getString("focus_environment_section","all");\n        String selected=prefs.getString("focus_sound","Off");',1)
+# The sound selection must be outside the scene-only conditional so both destinations can read it.
+s=s.replace('        String selected=prefs.getString("focus_sound","Off");\n','',1)
 scene='        content.addView(section("01  ·  SCENES"),m(-1,-2,0,0,0,8));'
 special='        content.addView(section("02  ·  SPECIAL SOUNDS"),m(-1,-2,0,0,0,7));'
 back='        content.addView(backButton(inSession?"Return to active Focus":"Back to Focus",inSession?"active_focus":"focus"),m(-1,dp(50),0,0,0,0));'
