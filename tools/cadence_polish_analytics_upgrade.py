@@ -285,6 +285,38 @@ modal=r'''    private String durationLabel(int minutes) {
     }'''
 s=replace_method(s,"    private void showSessionSheet() {",modal)
 
+# Separate the active Focus background and soundscape destinations.
+active_old = '        content.addView(navCard("Sound & background","Adjust your focus environment",()->show("focus_environment")),m(-1,-2,0,dp(12),0,8));'
+active_new = '''        android.content.SharedPreferences envPrefs=getSharedPreferences("cadence_v4",MODE_PRIVATE);
+        LinearLayout envRow=new LinearLayout(this);envRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout backgroundCard=card();backgroundCard.setPadding(dp(12),dp(12),dp(12),dp(12));backgroundCard.setBackground(bg(0xff3b2b52,18));
+        backgroundCard.addView(txt("✦  BACKGROUND",9,0xffe5caff,true));
+        backgroundCard.addView(txt("Choose a scene",13,WHITE,true),m(-1,-2,0,7,0,3));
+        backgroundCard.addView(txt("Colour · wallpaper",9,0xffc5b4d9,false));
+        backgroundCard.setOnClickListener(v->{CadenceUiSounds.play(this,"select");envPrefs.edit().putString("focus_environment_section","background").apply();show("focus_environment");});
+        LinearLayout soundCard=card();soundCard.setPadding(dp(12),dp(12),dp(12),dp(12));soundCard.setBackground(bg(0xff302b48,18));
+        soundCard.addView(txt("♫  SOUNDSCAPE",9,0xffd8c5ff,true));
+        soundCard.addView(txt("Choose ambience",13,WHITE,true),m(-1,-2,0,7,0,3));
+        soundCard.addView(txt("Audio · volume",9,0xffc5b4d9,false));
+        soundCard.setOnClickListener(v->{CadenceUiSounds.play(this,"select");envPrefs.edit().putString("focus_environment_section","sound").apply();show("focus_environment");});
+        envRow.addView(backgroundCard,new LinearLayout.LayoutParams(0,dp(104),1));
+        envRow.addView(new View(this),new LinearLayout.LayoutParams(dp(9),1));
+        envRow.addView(soundCard,new LinearLayout.LayoutParams(0,dp(104),1));
+        content.addView(envRow,m(-1,-2,0,dp(12),0,8));'''
+if active_old not in s: raise RuntimeError("Active Focus environment card anchor not found")
+s=s.replace(active_old,active_new,1)
+pref_old = '        android.content.SharedPreferences prefs=getSharedPreferences("cadence_v4",MODE_PRIVATE);\n        content.addView(txt("CADENCE  /  FOCUS ENVIRONMENT",10,GREEN,true),m(-1,-2,0,0,0,8));'
+pref_new = '        android.content.SharedPreferences prefs=getSharedPreferences("cadence_v4",MODE_PRIVATE);\n        String envSection=prefs.getString("focus_environment_section","all");\n        content.addView(txt("CADENCE  /  FOCUS ENVIRONMENT",10,GREEN,true),m(-1,-2,0,0,0,8));'
+if pref_old not in s: raise RuntimeError("Environment preferences anchor not found")
+s=s.replace(pref_old,pref_new,1)
+bg_mark = '        content.addView(section("01  ·  BACKGROUND SCENES"),m(-1,-2,0,0,0,8));'
+sound_mark = '        content.addView(section("02  ·  SOUND & AMBIENCE"),m(-1,-2,0,0,0,8));'
+back_mark = '        content.addView(backButton(inSession?"Return to active Focus":"Back to Focus",inSession?"active_focus":"focus"),m(-1,dp(50),0,0,0,0));'
+if bg_mark not in s or sound_mark not in s or back_mark not in s: raise RuntimeError("Environment section markers missing")
+s=s.replace(bg_mark,'        if(!"sound".equals(envSection)) {\n'+bg_mark,1)
+s=s.replace(sound_mark,'        }\n        if(!"background".equals(envSection)) {\n'+sound_mark,1)
+s=s.replace(back_mark,'        }\n'+back_mark,1)
+
 # UI feedback when choosing an environment tile or a sound.
 if "CadenceUiSounds.play(this,\"select\");animateEnvironmentChoice" not in s:
     s=s.replace("animateEnvironmentChoice(tile,()->{","CadenceUiSounds.play(this,\"select\");animateEnvironmentChoice(tile,()->{")
