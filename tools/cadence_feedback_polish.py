@@ -1,5 +1,6 @@
 from pathlib import Path
 import re, urllib.request
+from html.parser import HTMLParser
 
 ROOT=Path(".")
 PKG=ROOT/"app/src/main/java/com/jeedaily/v3"
@@ -19,18 +20,35 @@ def replace_method(src, signature, replacement):
             if depth==0: return src[:start]+replacement+src[i+1:]
     raise RuntimeError("Unclosed method "+signature)
 
+class AudioSourceParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.urls=[]
+    def handle_starttag(self,tag,attrs):
+        keys=("src","data-src","href") if tag in ("audio","source","a") else ("src","data-src")
+        for key,value in attrs:
+            if key in keys and value:
+                clean=value.split("?",1)[0].lower()
+                if clean.endswith((".mp3",".wav",".ogg")):
+                    self.urls.append(value)
+
 def download_sound_page(page_url,filename):
     req=urllib.request.Request(page_url,headers={"User-Agent":"Mozilla/5.0 CadenceAndroidBuild/1.0"})
-    with urllib.request.urlopen(req,timeout=60) as response: page=response.read().decode("utf-8","replace")
-    matches=re.findall(r"""(?:src|data-src)=["']([^"']+\\.(?:mp3|wav|ogg)(?:\\?[^"']*)?)["']""",page,re.I)
-    if not matches: raise RuntimeError("Could not locate original ambience audio on "+page_url)
-    media=matches[0]
+    with urllib.request.urlopen(req,timeout=60) as response:
+        page=response.read().decode("utf-8","replace")
+    parser=AudioSourceParser()
+    parser.feed(page)
+    if not parser.urls:
+        raise RuntimeError("Could not locate original ambience audio on "+page_url)
+    media=parser.urls[0]
     if media.startswith("//"): media="https:"+media
     elif media.startswith("/"): media="https://bigsoundbank.com"+media
     elif not media.startswith("http"): media="https://bigsoundbank.com/"+media
     audio_req=urllib.request.Request(media,headers={"User-Agent":"Mozilla/5.0 CadenceAndroidBuild/1.0","Referer":page_url})
-    with urllib.request.urlopen(audio_req,timeout=90) as response: data=response.read()
-    if len(data)<50000: raise RuntimeError("Original ambience recording is unexpectedly small: "+filename)
+    with urllib.request.urlopen(audio_req,timeout=90) as response:
+        data=response.read()
+    if len(data)<50000:
+        raise RuntimeError("Original ambience recording is unexpectedly small: "+filename)
     (RAW/filename).write_bytes(data)
     print("Downloaded real environmental recording",filename,len(data),media)
 
