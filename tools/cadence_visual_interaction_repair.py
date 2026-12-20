@@ -55,20 +55,15 @@ if "LOCKED ON UNTIL SESSION ENDS" not in s:
 '''
     s = s.replace(anchor, block + anchor, 1)
 
-old_end = '''        Button end=button("End session");content.addView(end,m(-1,dp(50),0,dp(5),0,0));
-        end.setOnClickListener(v->new android.app.AlertDialog.Builder(this).setTitle("End focus session?").setMessage("Your recorded focus time will be saved.").setNegativeButton("Keep focusing",null).setPositiveButton("End session",(d,w)->{if(focusTicker!=null)focusTicker.cancel();CadenceStore.stopFocus(this);show("focus");}).show());'''
-new_end = '''        if(!CadenceStore.strictMode(this)){
-            Button end=button("End session");content.addView(end,m(-1,dp(50),0,dp(5),0,0));
-            end.setOnClickListener(v->showEndFocusDialog());
-        } else {
-            Button emergency=button("Emergency override");emergency.setBackground(bg(0xff38202d,15));emergency.setTextColor(0xffff8da4);
-            content.addView(emergency,m(-1,dp(48),0,dp(5),0,0));
-            emergency.setOnClickListener(v->showEndFocusDialog());
-        }'''
-if old_end in s:
-    s = s.replace(old_end, new_end, 1)
-elif "showEndFocusDialog()" not in s:
-    raise RuntimeError("End Focus confirmation insertion point not found")
+# Route both the ordinary and strict emergency exit through the custom animated confirmation.
+import re
+replacements = 0
+for control in ("end", "emergency"):
+    pattern = control + r'\\.setOnClickListener\\(v->new android\\.app\\.AlertDialog\\.Builder\\(this\\).*?\\.show\\(\\)\\);'
+    s, count = re.subn(pattern, control + '.setOnClickListener(v->showEndFocusDialog());', s, count=1, flags=re.S)
+    replacements += count
+if replacements == 0 and "showEndFocusDialog()" not in s:
+    raise RuntimeError("End Focus confirmation listener not found")
 
 if "private void showEndFocusDialog()" not in s:
     method = '''
