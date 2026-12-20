@@ -30,6 +30,7 @@ s = s.replace(field_anchor, field_anchor + '''
     private String selectedScheduleId = "";
     private String draftScheduleId = "";
     private String draftTemplateName = "";
+    private String draftScheduleName = "";
     private int draftStartMinutes = 8 * 60;
     private int draftEndMinutes = 10 * 60;
     private String draftSetupMode = "automatic";
@@ -197,12 +198,12 @@ s = replace_method(s, '    private void renderSchedule() {', schedule)
 
 # Insert complete schedule editor/detail helpers before renderBlocks().
 helper = r'''    private void resetScheduleDraft() {
-        draftScheduleId="";draftTemplateName="";draftStartMinutes=8*60;draftEndMinutes=10*60;
+        draftScheduleId="";draftTemplateName="";draftScheduleName="";draftStartMinutes=8*60;draftEndMinutes=10*60;
         draftSetupMode="automatic";draftExecutionMode="manual";draftDays.clear();draftSessions.clear();
         for(String d:new String[]{"Mon","Tue","Wed","Thu","Fri"})draftDays.add(d);
     }
     private void openScheduleTemplate(String name,String start,String end,String days) {
-        resetScheduleDraft();draftTemplateName=name;
+        resetScheduleDraft();draftTemplateName=name;draftScheduleName=name;
         draftStartMinutes=parseClock(start);draftEndMinutes=parseClock(end);
         for(String d:days.split(","))draftDays.add(d);
         show("create_schedule");
@@ -233,7 +234,7 @@ helper = r'''    private void resetScheduleDraft() {
         content.addView(txt(draftScheduleId.isEmpty()?"Build your routine.":"Edit your routine.",27,WHITE,true));
         content.addView(txt("Every detail can be changed later.",12,MUTED,false),m(-1,-2,0,4,0,16));
         EditText name=edit("Name your schedule");
-        if(!draftTemplateName.isEmpty())name.setText(draftTemplateName);
+        if(!draftScheduleName.isEmpty())name.setText(draftScheduleName);
         content.addView(section("01  ·  SCHEDULE NAME"),m(-1,-2,0,0,0,7));
         content.addView(name,m(-1,dp(54),0,0,0,15));
         content.addView(section("02  ·  REPEAT ON"),m(-1,-2,0,0,0,8));
@@ -254,8 +255,8 @@ helper = r'''    private void resetScheduleDraft() {
         automatic.setBackground(bg(draftSetupMode.equals("automatic")?0xffc6a0ed:0xff3a3046,14));
         manual.setBackground(bg(draftSetupMode.equals("manual")?0xffc6a0ed:0xff3a3046,14));
         modes.addView(automatic,new LinearLayout.LayoutParams(0,dp(48),1));modes.addView(manual,new LinearLayout.LayoutParams(0,dp(48),1));
-        automatic.setOnClickListener(v->{draftSetupMode="automatic";show("create_schedule");});
-        manual.setOnClickListener(v->{draftSetupMode="manual";show("create_schedule");});
+        automatic.setOnClickListener(v->{draftScheduleName=name.getText().toString().trim();draftSetupMode="automatic";show("create_schedule");});
+        manual.setOnClickListener(v->{draftScheduleName=name.getText().toString().trim();draftSetupMode="manual";show("create_schedule");});
         content.addView(modes,m(-1,-2,0,0,0,9));
         if(draftSetupMode.equals("automatic")){
             content.addView(note("Cadence will use your time window to arrange repeating focus and break blocks. Choose the block lengths below."),m(-1,-2,0,0,0,8));
@@ -280,7 +281,7 @@ helper = r'''    private void resetScheduleDraft() {
         Button save=button(draftScheduleId.isEmpty()?"Save schedule":"Save changes");
         content.addView(save,m(-1,dp(56),0,0,0,8));
         save.setOnClickListener(v->{
-            String n=name.getText().toString().trim();
+            String n=name.getText().toString().trim();draftScheduleName=n;
             if(n.isEmpty()){name.setError("Give your schedule a name");return;}
             if(draftDays.isEmpty()){android.widget.Toast.makeText(this,"Choose at least one day",android.widget.Toast.LENGTH_SHORT).show();return;}
             if(draftEndMinutes<=draftStartMinutes){android.widget.Toast.makeText(this,"End time must be later than start time",android.widget.Toast.LENGTH_SHORT).show();return;}
@@ -322,7 +323,7 @@ helper = r'''    private void resetScheduleDraft() {
         } else content.addView(note("Automatic focus and break blocks · "+item.optString("start_label")+" to "+item.optString("end_label")),m(-1,-2,0,0,0,8));
         content.addView(note("Automatic execution is saved as your preference. Starting sessions at exact times while Cadence is closed still requires a background schedule service and device testing."),m(-1,-2,0,8,0,14));
         content.addView(navCard("Edit schedule","Change days, time window or sessions",()->{
-            draftScheduleId=item.optString("id");draftTemplateName=item.optString("name");
+            draftScheduleId=item.optString("id");draftTemplateName=item.optString("name");draftScheduleName=item.optString("name");
             draftStartMinutes=item.optInt("start_minutes",480);draftEndMinutes=item.optInt("end_minutes",600);
             draftSetupMode=item.optString("setup_mode","automatic");draftExecutionMode=item.optString("execution_mode","manual");
             draftDays.clear();org.json.JSONArray da=item.optJSONArray("days");if(da!=null)for(int i=0;i<da.length();i++)draftDays.add(da.optString(i));
@@ -376,6 +377,14 @@ s = s.replace('String.format(java.util.Locale.ROOT,"%.2f h",total/3600000.0)', '
 s = s.replace('String.format(java.util.Locale.ROOT,"%.2f h",e.getValue().getTotalTimeInForeground()/3600000.0)', 'formatDuration(e.getValue().getTotalTimeInForeground())')
 s = s.replace('String.format(java.util.Locale.ROOT,"%.2f h",usageMinutes()/60.0)', 'formatDuration(usageMinutes()*60000L)')
 s = s.replace('String.format(java.util.Locale.ROOT,"%.1f h",usageMinutes()/60.0)', 'formatDuration(usageMinutes()*60000L)')
+
+# Use compact hours/minutes everywhere; never show decimal-hour durations.
+s = replace_method(s, '    private String formatDuration(long ms) {', r'''    private String formatDuration(long ms) {
+        long totalMinutes=Math.max(0L,ms)/60000L;
+        long hours=totalMinutes/60L, minutes=totalMinutes%60L;
+        if(hours>0L) return hours+"h"+(minutes>0L?" "+minutes+"m":"");
+        return minutes+"m";
+    }''')
 
 activity.write_text(s,encoding="utf-8")
 print("Cadence visual + schedule redesign applied.")
