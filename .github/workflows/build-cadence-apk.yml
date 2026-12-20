@@ -62,6 +62,9 @@ jobs:
       - name: Apply requested glass UI, audio, Screen Time and category refinements
         run: python3 tools/cadence_feedback_polish.py
 
+      - name: Apply final requested Screen Time, category, audio and glass refinements
+        run: python3 tools/cadence_final_feedback_pass.py
+
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
 
