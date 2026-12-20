@@ -74,7 +74,12 @@ method=r'''    private void renderFocusEnvironment() {
         String[] themes={"Midnight violet","Deep ocean","Forest dusk","Warm desk","Minimal charcoal","Lavender haze"};
         int[] top={0xff6d4b91,0xff1d6478,0xff356a53,0xff956144,0xff55565d,0xffa184bd};
         int[] bottom={0xff171322,0xff0d202b,0xff101c19,0xff21150f,0xff17181d,0xff30223d};
-        String current=prefs.getString("focus_theme","Midnight violet");
+        String current=prefs.getString("focus_theme","Night sky");
+        if("Midnight violet".equals(current)||"Lavender haze".equals(current)||"Minimal charcoal".equals(current))current="Night sky";
+        else if("Deep ocean".equals(current))current="Ocean dusk";
+        else if("Forest dusk".equals(current))current="Forest";
+        else if("Warm desk".equals(current))current="Library";
+        prefs.edit().putString("focus_theme",current).apply();
         String custom=prefs.getString("focus_wallpaper",null);
         LinearLayout grid=new LinearLayout(this);grid.setOrientation(LinearLayout.VERTICAL);
         for(int row=0;row<3;row++){
@@ -122,6 +127,10 @@ method=r'''    private void renderFocusEnvironment() {
         content.addView(section("02  ·  SOUND & AMBIENCE"),m(-1,-2,0,0,0,8));
         content.addView(txt("Choose a sound to play while you focus.",11,MUTED,false),m(-1,-2,0,0,0,9));
         String sound=prefs.getString("focus_sound","Off");
+        if("Rain ambience".equals(sound))sound="rain_ambience";
+        else if("White noise".equals(sound))sound="white";
+        else if("Brown noise".equals(sound))sound="brown";
+        prefs.edit().putString("focus_sound",sound).apply();
         String[] names={"Rain","White noise","Brown noise"};
         String[] ids={"Rain ambience","White noise","Brown noise"};
         String[] glyphs={"☔","〰","≋"};
