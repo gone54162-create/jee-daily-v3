@@ -1,4 +1,5 @@
 name: Build Cadence V4 APK
+# Rebuild after Focus Java generation fixes.
 
 on:
   workflow_dispatch:
