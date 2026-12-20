@@ -282,7 +282,9 @@ migration=r'''    static Set<String> selectedPackages(Context c) {
         }
         return saved;
     }'''
-s=replace_method(s,"    static Set<String> selectedPackages(Context c) {",migration)
+enforcement_file=PKG/"CadenceEnforcement.java"
+es=enforcement_file.read_text(encoding="utf-8")
+es=replace_method(es,"    static Set<String> selectedPackages(Context c) {",migration)
 
 # Remove the implicit YouTube time-limit enforcement. Only explicitly selected
 # packages can be blocked by the app-blocking engine.
@@ -291,7 +293,8 @@ enforcement=r'''    static boolean shouldBlock(Context c, String packageName) {
         return (CadenceStore.focusActive(c) || isBlockingEnabled(c))
             && selectedPackages(c).contains(packageName);
     }'''
-s=replace_method(s,"    static boolean shouldBlock(Context c, String packageName) {",enforcement)
+es=replace_method(es,"    static boolean shouldBlock(Context c, String packageName) {",enforcement)
+enforcement_file.write_text(es,encoding="utf-8")
 
 # Keep any legacy YouTube usage display human-readable as well.
 s=s.replace('String.format(java.util.Locale.ROOT,"%.2f h",usageMinutes()/60.0)','formatDuration(usageMinutes()*60000L)')
