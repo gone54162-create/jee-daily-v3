@@ -1,0 +1,39 @@
+name: Build Cadence V4 APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "v4/**"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Extract preserved V3 Android project
+        run: unzip -o JEE-Daily-V3-Android-Project.zip -d .
+
+      - name: Apply Cadence V4 foundation
+        run: python3 tools/cadence_v4_patch.py
+
+      - name: Build debug APK
+        run: gradle --no-daemon assembleDebug
+
+      - name: Upload Cadence APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Cadence-V4-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
