@@ -423,5 +423,11 @@ final class CadenceGlassBackground extends Drawable {
     @Override public void onBoundsChange(android.graphics.Rect bounds){invalidateSelf();}
 }''',encoding="utf-8")
 
+# Make the weather-themed choices accurately describe the softer instrumental tracks.
+s=s.replace('"Rain ambience","Windy weather","Jazz beats","Lo-fi beats"',
+            '"Rain Window Lo-fi","Gentle Wind Ambient","Jazz beats","Lo-fi beats"')
+s=s.replace('"Soft continuous rainfall","Open-air wind and slow gusts","Relaxed jazz instrumental","Mellow study instrumental"',
+            '"Cozy rain-window study music","Soft low-energy ambient piano","Relaxed jazz instrumental","Mellow study instrumental"')
+
 activity.write_text(s,encoding="utf-8")
 print("Cadence glass background, session-only themes, calm weather ambience, aligned session controls, vertical Screen Time chart and app-category sorter applied.")
