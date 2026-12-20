@@ -105,6 +105,9 @@ jobs:
       - name: Apply visible glass background and guided permission repair
         run: python3 tools/cadence_visible_background_permission_repair.py
 
+      - name: Apply persistent glass, neon category and Focus interaction repair
+        run: python3 tools/cadence_visual_interaction_repair.py
+
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
 
