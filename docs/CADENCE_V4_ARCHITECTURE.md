@@ -17,11 +17,11 @@ Cadence is a native Android digital-discipline app. Its job is to help a user de
 ## Core experience
 
 - **Today:** current focus state, today's app limits, remaining allowance, and a concise daily progress view.
-- **Focus:** timed focus sessions with normal and strict profiles.
-- **App limits:** per-app daily allowance, including a configurable YouTube daily cap.
-- **Rules:** enabled restrictions, schedules, exceptions, and allowlist configuration.
-- **Insights:** daily and weekly usage totals, focus time, and rule adherence.
-- **Settings:** permission health, accessibility status, usage access, battery/background guidance, and data controls.
+- **Focus:** dedicated destination for the focus dashboard, Pomodoro/timer modes, and a separate Ultra Focus settings screen.
+- **Schedule:** dedicated destination to create and manage personal study schedules.
+- **Blocks:** dedicated destination for per-app limits, YouTube Shorts controls, and restriction configuration.
+- **Insights and Settings:** later dedicated destinations, introduced only when their underlying features are ready.
+- **No group-study/social feature in V4 initial scope.**
 
 ## Technical architecture
 
@@ -58,7 +58,7 @@ Use a layered, testable Android architecture:
 - Establish a reproducible debug APK build before feature work.
 
 ### Phase 1 — foundation
-- Introduce the new product identity and navigation shell without deleting V3 tracking/widget functionality.
+- Introduce the new product identity and three-destination navigation shell (Focus, Schedule, Blocks) without deleting V3 tracking/widget functionality. Preserve the existing launcher icon and widget assets.
 - Define repository interfaces and local persistence for app limits, focus sessions, and permission state.
 - Add a permission-health screen and contextual Settings handoffs.
 
