@@ -278,4 +278,343 @@ final class CadenceFocusAudio {
 }
 ''',encoding="utf-8")
 
+
+
+# ---------------------------------------------------------------------------
+# Cadence sound library + scene themes (v2)
+# ---------------------------------------------------------------------------
+import math as _math, random as _random, struct as _struct, wave as _wave
+
+def _write_audio(filename, kind, seconds=12, rate=22050):
+    rng=_random.Random({"pink":171,"binaural":182,"rain":193,"lofi":204,"deep":215,"cafe":226}.get(kind,237))
+    frames=rate*seconds
+    channels=2 if kind=="binaural" else 1
+    left=[];right=[]
+    brown=0.0;pink_state=[0.0]*7
+    def pink_noise(w):
+        nonlocal pink_state
+        # Paul Kellet-style filtered white noise approximation.
+        pink_state[0]=0.99886*pink_state[0]+w*0.0555179
+        pink_state[1]=0.99332*pink_state[1]+w*0.0750759
+        pink_state[2]=0.96900*pink_state[2]+w*0.1538520
+        pink_state[3]=0.86650*pink_state[3]+w*0.3104856
+        pink_state[4]=0.55000*pink_state[4]+w*0.5329522
+        pink_state[5]=-0.7616*pink_state[5]-w*0.0168980
+        return sum(pink_state[:6])+pink_state[6]+w*0.5362
+    for i in range(frames):
+        t=i/rate
+        w=rng.random()*2-1
+        if kind=="pink":
+            v=pink_noise(w)*0.23
+            l=v;r=v
+        elif kind=="binaural":
+            # A quiet stereo carrier with a 6 Hz interaural difference.
+            # This is an audio effect only; no cognitive/medical claims.
+            fade=min(1.0,i/(rate*0.5),(frames-i)/(rate*0.5))
+            l=0.105*_math.sin(2*_math.pi*220*t)*fade
+            r=0.105*_math.sin(2*_math.pi*226*t)*fade
+        elif kind=="rain":
+            # Soft, layered rainfall: filtered broadband bed, diffuse patter,
+            # and rare rounded drops. No sharp transient spikes.
+            pink=pink_noise(w)*0.20
+            brown=(brown+0.018*w)/1.018
+            bed=0.13*pink+0.035*brown
+            drop=0.0
+            if rng.random()<0.0017:
+                drop=0.11*_math.sin(2*_math.pi*rng.uniform(260,520)*t)*_math.exp(-((t*7)%1.0)*4)
+            l=bed+drop;r=l
+        elif kind=="deep":
+            # Original slow evolving pad, gently detuned and filtered.
+            swell=0.5+0.5*_math.sin(2*_math.pi*t/8.0)
+            l=0.12*swell*_math.sin(2*_math.pi*110*t)+0.035*_math.sin(2*_math.pi*164.8*t)
+            r=0.12*swell*_math.sin(2*_math.pi*110.7*t)+0.035*_math.sin(2*_math.pi*165.4*t)
+        elif kind=="lofi":
+            # Original instrumental loop: soft kick, brushed snare, warm bass,
+            # and mellow electric-piano chord voicings (not based on a song).
+            beat=t%1.0
+            bar=int(t//4)%4
+            roots=[110.0,98.0,130.8,87.3]
+            root=roots[bar]
+            kick=(0.22*_math.exp(-beat*15)*_math.sin(2*_math.pi*(62-25*beat)*t)) if beat<0.24 else 0
+            snare=(0.055*rng.uniform(-1,1)*_math.exp(-((beat-0.5)/0.09)**2)) 
+            chord=[root*2,root*2.4,root*3,root*3.6]
+            keys=sum(0.018*_math.sin(2*_math.pi*f*t)*_math.exp(-((beat-0.02)/0.45)**2) for f in chord)
+            bass=0.05*_math.sin(2*_math.pi*root*t)
+            l=kick+snare+keys+bass;r=kick+snare+keys*0.94+bass
+        elif kind=="cafe":
+            # Original soft jazz-room instrumental: mellow seventh chords,
+            # upright-bass pulse and brushed texture.
+            bar=int(t//3)%4
+            roots=[146.83,130.81,174.61,116.54]
+            root=roots[bar]
+            beat=t%0.75
+            chord=[root,root*1.189,root*1.498,root*1.782]
+            piano=sum(0.022*_math.sin(2*_math.pi*f*t)*_math.exp(-beat*1.8) for f in chord)
+            bass=0.045*_math.sin(2*_math.pi*(root/2)*t)
+            brush=0.008*rng.uniform(-1,1)
+            l=piano+bass+brush;r=piano*0.96+bass+brush
+        else:
+            l=r=0
+        fade=min(1.0,i/(rate*0.35),(frames-i)/(rate*0.35))
+        left.append(max(-0.85,min(0.85,l*fade)))
+        right.append(max(-0.85,min(0.85,r*fade)))
+    with _wave.open(str(RAW/f"cadence_{filename}.wav"),"wb") as out:
+        out.setnchannels(channels);out.setsampwidth(2);out.setframerate(rate)
+        buf=bytearray()
+        for i in range(frames):
+            buf.extend(_struct.pack("<h",int(left[i]*26000)))
+            if channels==2: buf.extend(_struct.pack("<h",int(right[i]*26000)))
+        out.writeframes(buf)
+
+for _name,_kind in [("pink","pink"),("binaural","binaural"),("rain_ambience","rain"),
+                    ("lofi_beats","lofi"),("deep_ambience","deep"),("cafe_jazz","cafe")]:
+    _write_audio(_name,_kind)
+
+# Replace the previous single mixed sound grid with clearly separated
+# "Special sounds" and "Ambiences" groups.
+activity=PKG/"CadenceActivity.java"
+s=activity.read_text(encoding="utf-8")
+start=s.find('        content.addView(section("02  ·  SOUND & AMBIENCE")')
+end=s.find('        LinearLayout controls=card();',start)
+if start<0 or end<0: raise RuntimeError("Sound section boundaries not found")
+sound_ui=r'''        content.addView(section("02  ·  SOUND LIBRARY"),m(-1,-2,0,0,0,8));
+        content.addView(txt("Two kinds of audio, kept separate.",11,MUTED,false),m(-1,-2,0,0,0,12));
+        String sound=prefs.getString("focus_sound","Off");
+        content.addView(section("SPECIAL SOUNDS"),m(-1,-2,0,0,0,6));
+        content.addView(txt("Steady sound textures and tones.",10,MUTED,false),m(-1,-2,0,0,0,8));
+        addFocusSoundGrid(new String[]{"Binaural beats","Pink noise","White noise","Brown noise"},
+            new String[]{"binaural","pink","white","brown"},
+            new String[]{"STEREO  ·  6 HZ","SOFT  ·  EVEN","BRIGHT  ·  STEADY","LOW  ·  DEEP"},
+            sound,prefs);
+        content.addView(section("AMBIENCES"),m(-1,-2,0,14,0,6));
+        content.addView(txt("A place-like atmosphere for longer sessions.",10,MUTED,false),m(-1,-2,0,0,0,8));
+        addFocusSoundGrid(new String[]{"Rain ambience","Lo-fi beats","Deep ambience","Café jazz"},
+            new String[]{"rain_ambience","lofi_beats","deep_ambience","cafe_jazz"},
+            new String[]{"SOFT RAINFALL","ORIGINAL INSTRUMENTAL","SLOW EVOLVING PAD","ORIGINAL JAZZ ROOM"},
+            sound,prefs);
+        content.addView(txt("Binaural beats use separate left/right tones; stereo headphones are needed to hear the difference. Keep volume comfortable. These sounds are for atmosphere, not a proven study or medical treatment.",10,MUTED,false),m(-1,-2,0,7,0,12));
+'''
+s=s[:start]+sound_ui+s[end:]
+# Add reusable sound tile renderer before animateEnvironmentChoice.
+helper=r'''    private void addFocusSoundGrid(String[] labels,String[] ids,String[] subtitles,String current,
+            android.content.SharedPreferences prefs) {
+        for(int row=0;row<2;row++){
+            LinearLayout line=new LinearLayout(this);line.setOrientation(LinearLayout.HORIZONTAL);
+            for(int col=0;col<2;col++){
+                int ix=row*2+col;final String id=ids[ix],label=labels[ix];
+                boolean active=current.equals(id);
+                LinearLayout tile=new LinearLayout(this);tile.setOrientation(LinearLayout.VERTICAL);
+                tile.setPadding(dp(10),dp(10),dp(10),dp(11));
+                android.graphics.drawable.GradientDrawable surface=bg(active?0xff40334d:0xff26242d,18);
+                surface.setStroke(dp(1),active?0xff9478aa:0xff3a3540);tile.setBackground(surface);
+                tile.setElevation(dp(3));
+                TextView mark=txt(active?"Ⅱ":"▶",11,active?0xffeadcf5:0xffc7b4d9,true);
+                mark.setGravity(Gravity.CENTER);mark.setBackground(bg(active?0xff69547b:0xff38313f,18));
+                tile.addView(mark,m(dp(30),dp(30),0,0,0,9));
+                tile.addView(txt(label,12,WHITE,true));
+                tile.addView(txt(subtitles[ix],8,MUTED,true),m(-1,-2,0,4,0,0));
+                tile.setOnClickListener(v->{
+                    animateEnvironmentChoice(tile,()->{
+                        prefs.edit().putString("focus_sound",id).remove("focus_audio_uri").apply();
+                        CadenceFocusAudio.playAmbience(this,id);
+                        show("focus_environment");
+                    });
+                });
+                line.addView(tile,new LinearLayout.LayoutParams(0,-2,1));
+                if(col==0)line.addView(new View(this),new LinearLayout.LayoutParams(dp(9),1));
+            }
+            content.addView(line,m(-1,-2,0,0,0,8));
+        }
+    }
+'''
+if 'private void addFocusSoundGrid(' not in s:
+    anchor='    private void animateEnvironmentChoice(View view,Runnable after) {'
+    if anchor not in s: raise RuntimeError("Sound helper insertion point missing")
+    s=s.replace(anchor,helper+anchor,1)
+
+# Lower the default sound level for newly installed and upgraded sessions.
+s=s.replace('prefs.getInt("focus_sound_volume",70)','prefs.getInt("focus_sound_volume",38)')
+s=s.replace('putInt("focus_sound_volume",70)','putInt("focus_sound_volume",38)')
+
+# Replace audio playback mapping to all supported sound assets.
+audio=PKG/"CadenceFocusAudio.java"
+audio.write_text(r'''package com.jeedaily.v3;
+import android.content.Context;
+import android.media.AudioManager;
+import android.media.MediaPlayer;
+import android.net.Uri;
+
+final class CadenceFocusAudio {
+    private static MediaPlayer player;
+    private static float volume=0.38f;
+    private CadenceFocusAudio() {}
+    static synchronized void stop() {
+        if(player!=null) {
+            try{player.setOnPreparedListener(null);player.stop();}catch(Exception ignored){}
+            try{player.release();}catch(Exception ignored){}
+            player=null;
+        }
+    }
+    static synchronized void setVolume(float value) {
+        volume=Math.max(0f,Math.min(1f,value));
+        if(player!=null)try{player.setVolume(volume,volume);}catch(Exception ignored){}
+    }
+    static synchronized void playAmbience(Context context,String type) {
+        stop();
+        int id;
+        switch(type) {
+            case "pink": id=R.raw.cadence_pink;break;
+            case "white": id=R.raw.cadence_white;break;
+            case "brown": id=R.raw.cadence_brown;break;
+            case "binaural": id=R.raw.cadence_binaural;break;
+            case "rain_ambience": id=R.raw.cadence_rain_ambience;break;
+            case "lofi_beats": id=R.raw.cadence_lofi_beats;break;
+            case "deep_ambience": id=R.raw.cadence_deep_ambience;break;
+            case "cafe_jazz": id=R.raw.cadence_cafe_jazz;break;
+            default: return;
+        }
+        try {
+            MediaPlayer next=MediaPlayer.create(context.getApplicationContext(),id);
+            if(next==null)return;
+            player=next;next.setAudioStreamType(AudioManager.STREAM_MUSIC);
+            next.setVolume(volume,volume);next.setLooping(true);next.start();
+        } catch(Exception e){stop();}
+    }
+    static synchronized void playFile(Context context,Uri uri) {
+        stop();
+        try {
+            MediaPlayer next=new MediaPlayer();player=next;
+            next.setAudioStreamType(AudioManager.STREAM_MUSIC);
+            next.setDataSource(context.getApplicationContext(),uri);
+            next.setVolume(volume,volume);
+            next.setOnPreparedListener(mp->{synchronized(CadenceFocusAudio.class){if(player==mp){mp.setLooping(true);mp.start();}}});
+            next.setOnErrorListener((mp,what,extra)->{synchronized(CadenceFocusAudio.class){if(player==mp)stop();}return true;});
+            next.prepareAsync();
+        } catch(Exception e){stop();}
+    }
+}
+''',encoding="utf-8")
+
+# Premium scene backdrop: illustrated native drawable, not emoji placeholders.
+scene=PKG/"CadenceSceneDrawable.java"
+scene.write_text(r'''package com.jeedaily.v3;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.LinearGradient;
+import android.graphics.Shader;
+import android.graphics.drawable.Drawable;
+import android.graphics.Rect;
+import android.graphics.RectF;
+
+final class CadenceSceneDrawable extends Drawable {
+    private final String scene;
+    private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+    CadenceSceneDrawable(String scene){this.scene=scene;}
+    private void fill(Canvas c,int color){p.setColor(color);p.setStyle(Paint.Style.FILL);p.setShader(null);}
+    private void polygon(Canvas c,int color,float... xy){
+        fill(c,color);Path path=new Path();path.moveTo(xy[0],xy[1]);
+        for(int i=2;i<xy.length;i+=2)path.lineTo(xy[i],xy[i+1]);
+        path.close();c.drawPath(path,p);
+    }
+    private void rect(Canvas c,int color,float l,float t,float r,float b,float radius){
+        fill(c,color);c.drawRoundRect(new RectF(l,t,r,b),radius,radius,p);
+    }
+    @Override public void draw(Canvas c){
+        Rect b=getBounds();float w=b.width(),h=b.height();c.save();c.translate(b.left,b.top);
+        int top=Color.rgb(24,27,39),bottom=Color.rgb(9,11,17);
+        if(scene.equals("Snow mountains")){top=0xff25384a;bottom=0xff0b1722;}
+        else if(scene.equals("Rainy sky")){top=0xff263744;bottom=0xff101923;}
+        else if(scene.equals("Forest")){top=0xff1e3b34;bottom=0xff0a1714;}
+        else if(scene.equals("Library")){top=0xff443326;bottom=0xff17120f;}
+        else if(scene.equals("Classroom")){top=0xff3b3a35;bottom=0xff17191b;}
+        else if(scene.equals("Ocean dusk")){top=0xff1b3d52;bottom=0xff09131e;}
+        else if(scene.equals("Night sky")){top=0xff28213e;bottom=0xff090b16;}
+        p.setShader(new LinearGradient(0,0,w,h,top,bottom,Shader.TileMode.CLAMP));c.drawRect(0,0,w,h,p);p.setShader(null);
+        if(scene.equals("Snow mountains")){
+            polygon(c,0xff30485a,0,h*.72f,w*.18f,h*.30f,w*.36f,h*.72f,w*.56f,h*.24f,w*.82f,h*.72f,w,h*.44f,w,h);
+            polygon(c,0xffdce8ed,w*.10f,h*.49f,w*.18f,h*.30f,w*.27f,h*.51f,w*.21f,h*.47f,w*.18f,h*.53f);
+            polygon(c,0xffc9d8df,w*.45f,h*.43f,w*.56f,h*.24f,w*.69f,h*.48f,w*.59f,h*.43f,w*.56f,h*.50f);
+            rect(c,0x557d9bad,w*.08f,h*.78f,w*.92f,h*.80f,30);
+        } else if(scene.equals("Rainy sky")){
+            for(int i=0;i<38;i++){float x=(i*73%1000)/1000f*w,y=(i*131%700)/700f*h;fill(c,0x668da9bc);c.drawLine(x,y,x-w*.012f,y+h*.06f,p);}
+            rect(c,0x553c5360,w*.08f,h*.60f,w*.92f,h*.64f,24);
+        } else if(scene.equals("Forest")){
+            for(int i=0;i<9;i++){float x=w*(i+0.5f)/9f;float ht=h*(0.27f+(i%3)*0.07f);polygon(c,i%2==0?0xff1a4a3b:0xff245541,x-w*.12f,h*.78f,x,h*.78f-ht,x+w*.12f,h*.78f);}
+            rect(c,0xff0b211a,0,h*.79f,w,h,0);
+            fill(c,0x3342a080);c.drawCircle(w*.72f,h*.31f,w*.13f,p);
+        } else if(scene.equals("Library")){
+            rect(c,0xff251b15,w*.08f,h*.22f,w*.92f,h*.76f,8);
+            for(int shelf=0;shelf<3;shelf++){float y=h*(.32f+shelf*.16f);rect(c,0xff8b6747,w*.10f,y,w*.90f,y+h*.012f,1);
+                for(int j=0;j<10;j++){float x=w*(.13f+j*.075f);rect(c,new int[]{0xff8b5542,0xffa17c50,0xff586c64,0xff6f5268}[j%4],x,y-h*.09f,x+w*.045f,y,2);}
+            }
+            rect(c,0xffb28a5a,w*.43f,h*.75f,w*.57f,h*.82f,5);
+        } else if(scene.equals("Classroom")){
+            rect(c,0xff263b37,w*.12f,h*.17f,w*.88f,h*.57f,7);
+            rect(c,0xffa6a08a,w*.16f,h*.21f,w*.84f,h*.52f,3);
+            rect(c,0xff6c5841,w*.08f,h*.68f,w*.92f,h*.73f,5);
+            for(int i=0;i<4;i++){float x=w*(.16f+i*.18f);rect(c,0xff4a392d,x,h*.76f,x+w*.12f,h*.81f,4);rect(c,0xff876a4e,x+w*.02f,h*.81f,x+w*.10f,h*.86f,3);}
+        } else if(scene.equals("Ocean dusk")){
+            fill(c,0xffd9a77c);c.drawCircle(w*.72f,h*.36f,w*.09f,p);
+            for(int i=0;i<6;i++){fill(c,0x445b9db1);c.drawLine(w*.08f,h*(.62f+i*.045f),w*.92f,h*(.62f+i*.045f),p);}
+        } else {
+            fill(c,0xffc5b1d9);c.drawCircle(w*.72f,h*.30f,w*.075f,p);
+            for(int i=0;i<55;i++){float x=(i*83%1000)/1000f*w,y=(i*47%700)/700f*h;fill(c,0x99ffffff);c.drawCircle(x,y,Math.max(1,w*.0015f),p);}
+        }
+        c.restore();
+    }
+    @Override public void setAlpha(int a){}
+    @Override public void setColorFilter(android.graphics.ColorFilter f){}
+    @Override public int getOpacity(){return android.graphics.PixelFormat.TRANSLUCENT;}
+}
+''',encoding="utf-8")
+
+# Replace background application with the native scene renderer.
+s=activity.read_text(encoding="utf-8")
+def _replace_method(src, signature, replacement):
+    st=src.find(signature)
+    if st<0: raise RuntimeError("Missing method "+signature)
+    brace=src.find("{",st);depth=0
+    for i in range(brace,len(src)):
+        if src[i]=="{":depth+=1
+        elif src[i]=="}":
+            depth-=1
+            if depth==0:return src[:st]+replacement+src[i+1:]
+    raise RuntimeError("Unclosed method "+signature)
+background=r'''    private void applyFocusBackground() {
+        try {
+            android.content.SharedPreferences p=getSharedPreferences("cadence_v4",MODE_PRIVATE);
+            String uri=p.getString("focus_wallpaper",null);
+            if(uri!=null) {
+                java.io.InputStream in=getContentResolver().openInputStream(android.net.Uri.parse(uri));
+                android.graphics.Bitmap bitmap=android.graphics.BitmapFactory.decodeStream(in);
+                if(in!=null)in.close();
+                if(bitmap!=null){shell.setBackground(new android.graphics.drawable.BitmapDrawable(getResources(),bitmap));return;}
+            }
+            shell.setBackground(new CadenceSceneDrawable(p.getString("focus_theme","Night sky")));
+        } catch(Exception ignored) {}
+    }'''
+s=_replace_method(s,"    private void applyFocusBackground() {",background)
+activity.write_text(s,encoding="utf-8")
+
+# Replace the theme list and tile preview with scene names and drawable artwork.
+s=activity.read_text(encoding="utf-8")
+s=s.replace('String[] themes={"Midnight violet","Deep ocean","Forest dusk","Warm desk","Minimal charcoal","Lavender haze"};',
+'''String[] themes={"Snow mountains","Rainy sky","Forest","Library","Classroom","Ocean dusk","Night sky"};''')
+# Use a 2-column grid with 4 rows, including the 7th theme.
+s=s.replace('for(int row=0;row<3;row++){','for(int row=0;row<4;row++){',1)
+s=s.replace('int ix=row*2+col;final String theme=themes[ix];','int ix=row*2+col;if(ix>=themes.length)continue;final String theme=themes[ix];',1)
+old_preview='''android.graphics.drawable.GradientDrawable art=new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,new int[]{top[ix],bottom[ix]});
+                art.setCornerRadius(dp(12));preview.setBackground(art);
+                TextView symbol=txt(new String[]{"✦","≈","❋","☼","◌","✧"}[ix],29,0xfff2e6ff,true);
+                symbol.setGravity(Gravity.CENTER);preview.addView(symbol,new android.widget.FrameLayout.LayoutParams(-1,-1));'''
+new_preview='''preview.setBackground(new CadenceSceneDrawable(theme));'''
+if old_preview not in s: raise RuntimeError("Theme preview block not found")
+s=s.replace(old_preview,new_preview,1)
+# Keep the theme tiles as visual scenes; no decorative glyphs.
+activity.write_text(s,encoding="utf-8")
+
+print("Cadence sound library v2 and native scene themes generated.")
+
 print("Focus environment redesign applied; built-in ambience WAV assets generated.")
