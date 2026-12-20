@@ -69,7 +69,7 @@ public class CadenceActivity extends Activity {
         getWindow().setNavigationBarColor(Color.BLACK);
         show("focus");
     }
-    @Override protected void onResume() { super.onResume(); }
+    @Override protected void onResume() { super.onResume(); if(content!=null) show(page); }
 
     private void show(String target) {
         page=target;
@@ -210,7 +210,7 @@ public class CadenceActivity extends Activity {
         c.setOnClickListener(v->action.run()); return c;
     }
     private View note(String s) { TextView t=txt(s,12,MUTED,false);t.setPadding(dp(15),dp(15),dp(15),dp(15));t.setBackground(bg(PANEL2,14));return t; }
-    private LinearLayout card() { LinearLayout c=new LinearLayout(this);c.setOrientation(LinearLayout.VERTICAL);c.setPadding(dp(17),dp(17),dp(17),dp(17));c.setBackground(bg(PANEL,18));content.addView(c,m(-1,-2,0,0,0,10));return c; }
+    private LinearLayout card() { LinearLayout c=new LinearLayout(this);c.setOrientation(LinearLayout.VERTICAL);c.setPadding(dp(17),dp(17),dp(17),dp(17));c.setBackground(bg(PANEL,18));return c; }
     private TextView section(String s) { return txt(s,10,MUTED,true); }
     private TextView txt(String s,int size,int color,boolean bold) { TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t; }
     private EditText edit(String hint) { EditText e=new EditText(this);e.setSingleLine(true);e.setTextSize(14);e.setTextColor(WHITE);e.setHintTextColor(MUTED);e.setHint(hint);e.setPadding(dp(14),0,dp(14),0);e.setBackground(bg(PANEL,13));return e; }
