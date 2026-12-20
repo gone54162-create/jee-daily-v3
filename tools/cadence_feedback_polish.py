@@ -200,6 +200,101 @@ screen=r'''    private void renderScreenTime() {
     }'''
 replace_method(s,"    private void renderScreenTime() {",screen)
 
+# Repair the Screen Time data path: event logs are preferred; usage-stat totals are a fallback.
+usage_helper=r'''    private java.util.Map<String,Long> readForegroundUsage(long from,long to) {
+        java.util.Map<String,Long> totals=new java.util.HashMap<>();
+        java.util.Map<String,Long> starts=new java.util.HashMap<>();
+        try {
+            android.app.usage.UsageStatsManager manager=(android.app.usage.UsageStatsManager)getSystemService(USAGE_STATS_SERVICE);
+            android.app.usage.UsageEvents events=manager.queryEvents(from,to);
+            if(events!=null) {
+                android.app.usage.UsageEvents.Event event=new android.app.usage.UsageEvents.Event();
+                while(events.hasNextEvent()) {
+                    events.getNextEvent(event);
+                    String pkg=event.getPackageName();
+                    if(pkg==null||pkg.equals(getPackageName()))continue;
+                    int type=event.getEventType();
+                    long stamp=Math.max(from,Math.min(to,event.getTimeStamp()));
+                    if(type==android.app.usage.UsageEvents.Event.MOVE_TO_FOREGROUND||
+                       type==android.app.usage.UsageEvents.Event.ACTIVITY_RESUMED) {
+                        starts.put(pkg,stamp);
+                    } else if(type==android.app.usage.UsageEvents.Event.MOVE_TO_BACKGROUND||
+                              type==android.app.usage.UsageEvents.Event.ACTIVITY_PAUSED) {
+                        Long began=starts.remove(pkg);
+                        if(began!=null&&stamp>began)totals.put(pkg,totals.getOrDefault(pkg,0L)+(stamp-began));
+                    }
+                }
+                for(java.util.Map.Entry<String,Long> open:starts.entrySet())
+                    if(to>open.getValue())totals.put(open.getKey(),totals.getOrDefault(open.getKey(),0L)+(to-open.getValue()));
+            }
+        } catch(Exception ignored) {}
+        if(totals.isEmpty()) {
+            try {
+                java.util.List<android.app.usage.UsageStats> stats=managerStats(from,to);
+                for(android.app.usage.UsageStats item:stats) {
+                    String pkg=item.getPackageName();long used=item.getTotalTimeInForeground();
+                    if(pkg!=null&&!pkg.equals(getPackageName())&&used>0)totals.put(pkg,used);
+                }
+            } catch(Exception ignored) {}
+        }
+        return totals;
+    }
+    private java.util.List<android.app.usage.UsageStats> managerStats(long from,long to) {
+        android.app.usage.UsageStatsManager manager=(android.app.usage.UsageStatsManager)getSystemService(USAGE_STATS_SERVICE);
+        return manager.queryUsageStats(android.app.usage.UsageStatsManager.INTERVAL_BEST,from,to);
+    }'''
+s=replace_method(s,"    private java.util.Map<String,Long> readForegroundUsage(",usage_helper)
+
+# The Focus dashboard's center text now has a bounded inner canvas, not the full-width ring container.
+s=s.replace('gauge.addView(centre,new android.widget.FrameLayout.LayoutParams(-1,-1));',
+'''android.widget.FrameLayout.LayoutParams focusCentreLp=new android.widget.FrameLayout.LayoutParams(dp(178),dp(100),Gravity.CENTER);
+        centre.setGravity(Gravity.CENTER);centre.setClipChildren(false);centre.setClipToPadding(false);
+        for(int i=0;i<centre.getChildCount();i++)if(centre.getChildAt(i) instanceof TextView){
+            TextView t=(TextView)centre.getChildAt(i);t.setGravity(Gravity.CENTER);t.setIncludeFontPadding(false);t.setSingleLine(true);
+            t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        }
+        gauge.addView(centre,focusCentreLp);''',1)
+
+# Keep the active timer and caption inside the ring's inner safe area on narrow screens.
+s=s.replace('clock.setGravity(Gravity.CENTER);clock.setMaxWidth(dp(206));',
+'''clock.setGravity(Gravity.CENTER);clock.setMaxWidth(dp(188));clock.setSingleLine(true);
+        clock.setIncludeFontPadding(false);clock.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        clock.setAutoSizeTextTypeUniformWithConfiguration(18,34,1,android.util.TypedValue.COMPLEX_UNIT_SP);''',1)
+s=s.replace('android.widget.FrameLayout.LayoutParams centreLp=new android.widget.FrameLayout.LayoutParams(dp(214),dp(104),Gravity.CENTER);',
+            'android.widget.FrameLayout.LayoutParams centreLp=new android.widget.FrameLayout.LayoutParams(dp(190),dp(96),Gravity.CENTER);',1)
+s=s.replace('centre.addView(clock,m(-1,-2,0,0,0,4));',
+            'centre.addView(clock,new LinearLayout.LayoutParams(-1,dp(48)));',1)
+s=s.replace('TextView caption=txt(CadenceStore.sessionPaused(this)?"SESSION ON HOLD":"TIME REMAINING",8,MUTED,true);',
+            'TextView caption=txt(CadenceStore.sessionPaused(this)?"SESSION ON HOLD":"TIME REMAINING",8,MUTED,true);caption.setSingleLine(true);caption.setGravity(Gravity.CENTER);caption.setIncludeFontPadding(false);',1)
+
+# Pomodoro Focus and Break are equal, vertically centered tiles with single-line duration labels.
+s=s.replace('f.setPadding(dp(8),dp(10),dp(8),dp(10));f.setBackground(bg(0xff3c3048,15));',
+            'f.setPadding(dp(8),dp(8),dp(8),dp(8));f.setGravity(Gravity.CENTER);f.setMinimumWidth(0);f.setBackground(bg(0xff3c3048,15));',1)
+s=s.replace('TextView fv=txt(focus[0]+" min",23,WHITE,true);fv.setGravity(Gravity.CENTER);f.addView(fv,m(-1,-2,0,6,0,0));',
+            'TextView fv=txt(focus[0]+" min",21,WHITE,true);fv.setGravity(Gravity.CENTER);fv.setSingleLine(true);fv.setIncludeFontPadding(false);fv.setAutoSizeTextTypeUniformWithConfiguration(14,21,1,android.util.TypedValue.COMPLEX_UNIT_SP);f.addView(fv,new LinearLayout.LayoutParams(-1,dp(34)));',1)
+s=s.replace('b.setPadding(dp(8),dp(10),dp(8),dp(10));b.setBackground(bg(0xff302c39,15));',
+            'b.setPadding(dp(8),dp(8),dp(8),dp(8));b.setGravity(Gravity.CENTER);b.setMinimumWidth(0);b.setBackground(bg(0xff302c39,15));',1)
+s=s.replace('TextView bv=txt(rest[0]+" min",23,WHITE,true);bv.setGravity(Gravity.CENTER);b.addView(bv,m(-1,-2,0,6,0,0));',
+            'TextView bv=txt(rest[0]+" min",21,WHITE,true);bv.setGravity(Gravity.CENTER);bv.setSingleLine(true);bv.setIncludeFontPadding(false);bv.setAutoSizeTextTypeUniformWithConfiguration(14,21,1,android.util.TypedValue.COMPLEX_UNIT_SP);b.addView(bv,new LinearLayout.LayoutParams(-1,dp(34)));',1)
+s=s.replace('pair.addView(f,new LinearLayout.LayoutParams(0,dp(82),1));',
+            'pair.addView(f,new LinearLayout.LayoutParams(0,dp(92),1));',1)
+s=s.replace('pair.addView(b,new LinearLayout.LayoutParams(0,dp(82),1));',
+            'pair.addView(b,new LinearLayout.LayoutParams(0,dp(92),1));',1)
+
+# Keep the category selector physically inside its app card so each app has one clear row.
+s=s.replace('''            row.addView(line);
+            content.addView(row,m(-1,-2,0,0,0,6));
+            LinearLayout categoryChoices=new LinearLayout(this);''',
+'''            row.addView(line);
+            LinearLayout categoryChoices=new LinearLayout(this);''',1)
+s=s.replace('''            content.addView(categoryChoices,m(-1,-2,0,0,0,8));
+        }
+        Button refresh=button("Refresh usage data");''',
+'''            row.addView(categoryChoices,m(-1,-2,0,dp(9),0,0));
+            content.addView(row,m(-1,-2,0,0,0,7));
+        }
+        Button refresh=button("Refresh usage data");''',1)
+
 # Keep the Focus dashboard progress ring and its text on exactly the same centered canvas.
 s=s.replace('gauge.addView(ring,new android.widget.FrameLayout.LayoutParams(dp(190),dp(190),Gravity.CENTER));',
             'gauge.addView(ring,new android.widget.FrameLayout.LayoutParams(dp(210),dp(210),Gravity.CENTER));',1)
