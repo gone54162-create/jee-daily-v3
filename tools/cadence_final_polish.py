@@ -205,5 +205,59 @@ s=s.replace(wrong,right,1)
 s=s.replace('tile.setBackground(surface);tile.setElevation(active?dp(3):dp(1));',
             'tile.setBackground(surface);tile.setElevation(active?dp(5):dp(2));',1)
 
+
+# Add depth and a restrained tap response to Focus / Schedule / Blocks navigation.
+nav=r'''    private void addNav(String label,String dest) {
+        String symbol="focus".equals(dest)?"◉":("schedule".equals(dest)?"▦":"⊘");
+        String caption="focus".equals(dest)?"FOCUS":("schedule".equals(dest)?"SCHEDULE":"BLOCKS");
+        boolean active=page.equals(dest);
+        LinearLayout tile=new LinearLayout(this);tile.setOrientation(LinearLayout.VERTICAL);
+        tile.setGravity(Gravity.CENTER);tile.setPadding(dp(5),dp(5),dp(5),dp(4));
+        android.graphics.drawable.GradientDrawable surface=new android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            active?new int[]{0xff5b496d,0xff292431}:new int[]{0xff38333f,0xff201e26});
+        surface.setCornerRadius(dp(15));surface.setStroke(dp(1),active?0xffa68abf:0xff4a4350);
+        tile.setBackground(surface);tile.setElevation(active?dp(8):dp(3));tile.setTranslationZ(active?dp(2):0);
+        TextView icon=txt(symbol,20,active?0xfff0e3fb:0xffc1b6ca,true);
+        icon.setGravity(Gravity.CENTER);icon.setShadowLayer(active?dp(7):dp(2),0,dp(1),active?0xffb18bce:0xff554b60);
+        tile.addView(icon,m(-1,dp(25),0,0,0,1));
+        TextView title=txt(caption,8,active?0xfff0e3fb:0xffaaa1b1,true);
+        title.setGravity(Gravity.CENTER);tile.addView(title,m(-1,dp(13),0,0,0,0));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(54),1);
+        lp.setMargins(dp(4),0,dp(4),0);nav.addView(tile,lp);
+        tile.setOnClickListener(v->{CadenceUiSounds.play(this,"page");tile.animate().scaleX(.94f).scaleY(.94f).setDuration(75).withEndAction(()->{tile.animate().scaleX(1f).scaleY(1f).setDuration(160).start();show(dest);}).start();});
+    }'''
+s=replace_regex_method(s,r'private\s+void\s+addNav\s*\([^)]*\)\s*\{',nav)
+
+# Animate timer digits on change without disturbing the underlying countdown.
+ticker=r'''    private void startActiveTicker(TextView clock) {
+        if(focusTicker!=null)focusTicker.cancel();
+        final String mode=CadenceStore.sessionMode(this);
+        if("stopwatch".equals(mode)) {
+            focusTicker=new android.os.CountDownTimer(31536000000L,1000) {
+                private String last="";
+                @Override public void onTick(long ignored){
+                    if(!CadenceStore.sessionPaused(CadenceActivity.this)){
+                        String next=elapsedClock(System.currentTimeMillis()-CadenceStore.sessionStarted(CadenceActivity.this));
+                        if(!next.equals(last)){last=next;clock.animate().alpha(.55f).scaleX(.97f).scaleY(.97f).setDuration(80).withEndAction(()->{clock.setText(next);clock.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(130).start();}).start();}
+                    }
+                }
+                @Override public void onFinish(){}
+            }.start();
+        } else {
+            long left=CadenceStore.focusEnd(this)-System.currentTimeMillis();
+            if(left<=0){CadenceStore.stopFocus(this);show("focus");return;}
+            focusTicker=new android.os.CountDownTimer(left,1000) {
+                private String last="";
+                @Override public void onTick(long ms){
+                    String next=remainingClock(ms);
+                    if(!next.equals(last)){last=next;clock.animate().alpha(.55f).scaleX(.97f).scaleY(.97f).setDuration(80).withEndAction(()->{clock.setText(next);clock.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(130).start();}).start();}
+                }
+                @Override public void onFinish(){CadenceStore.stopFocus(CadenceActivity.this);show("focus");}
+            }.start();
+        }
+    }'''
+s=replace_method(s,"    private void startActiveTicker(TextView clock) {",ticker)
+
 p.write_text(s,encoding="utf-8")
 print("Cadence premium focus UI, timer dial, separated environment panels, duration picker and ambience routing applied.")
