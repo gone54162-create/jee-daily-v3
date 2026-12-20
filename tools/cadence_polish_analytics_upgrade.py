@@ -287,7 +287,7 @@ s=replace_method(s,"    private void showSessionSheet() {",modal)
 
 # UI feedback when choosing an environment tile or a sound.
 if "CadenceUiSounds.play(this,\"select\");animateEnvironmentChoice" not in s:
-    s=s.replace("animateEnvironmentChoice(tile,()->{","CadenceUiSounds.play(this,\"select\");animateEnvironmentChoice(tile,()->")
+    s=s.replace("animateEnvironmentChoice(tile,()->{","CadenceUiSounds.play(this,\"select\");animateEnvironmentChoice(tile,()->{")
 
 # The home Screen Time preview uses a human-readable duration rather than decimal hours.
 s=s.replace('String.format(java.util.Locale.ROOT,"%.1f h",usageMinutes()/60.0)','compactUsage(usageMinutes()*60000L)')
