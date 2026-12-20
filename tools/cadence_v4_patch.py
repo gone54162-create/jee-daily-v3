@@ -159,7 +159,7 @@ public class CadenceActivity extends Activity {
         content.addView(schedule,m(-1,-2,0,0,0,14));
 
         Button start=button(CadenceStore.sessionRunning(this)?"End focus session":"Start focus timer");
-        start.setOnClickListener(v->{ if(CadenceStore.focusActive(this)) { CadenceStore.stopFocus(this); show("focus"); } else showSessionSheet(); });
+        start.setOnClickListener(v->{ if(CadenceStore.sessionRunning(this)) { CadenceStore.stopFocus(this); if(focusTicker!=null)focusTicker.cancel(); show("focus"); } else showSessionSheet(); });
         content.addView(start,m(-1,dp(60),0,4,0,0));
     }
     private void renderSchedule() {
@@ -234,11 +234,11 @@ public class CadenceActivity extends Activity {
         refreshSessionOptions(tv,0,25,5,45,options);
         final TextView[] focusRow={null},breakRow={null};
         // Rebuild option rows with tap-to-configure controls for the selected mode.
-        Runnable refresh=()->{
+        final Runnable[] refresh={null}; refresh[0]=()->{
             for(int j=0;j<3;j++){tv[j].setTextColor(j==mode[0]?GREEN:WHITE);tv[j].setBackground(bg(j==mode[0]?0xff344b30:PANEL2,14));}
             options.removeAllViews();
             if(mode[0]==0){
-                TextView frow=optionRow("Focus duration",focus[0]+" minutes"); frow.setOnClickListener(v->pickMinutes("Focus duration",focus[0],n->{focus[0]=n;refresh.run();}));
+                TextView frow=optionRow("Focus duration",focus[0]+" minutes"); frow.setOnClickListener(v->pickMinutes("Focus duration",focus[0],n->{focus[0]=n;refresh[0].run();}));
                 TextView brow=optionRow("Break duration",rest[0]==0?"No break":rest[0]+" minutes"); brow.setOnClickListener(v->new android.app.AlertDialog.Builder(this).setTitle("Break duration").setItems(new String[]{"No breaks","5 minutes","10 minutes","15 minutes"},(d,w)->{rest[0]=new int[]{0,5,10,15}[w];refresh.run();}).show());
                 options.addView(frow,m(-1,dp(58),0,0,0,7));options.addView(brow,m(-1,dp(58),0,0,0,9));
                 options.addView(txt("Focus block → timed break. App blocking pauses during the break.",12,MUTED,false));
@@ -369,7 +369,7 @@ public class CadenceActivity extends Activity {
     private void startFocusTicker() {
         if(focusTicker!=null)focusTicker.cancel();
         if("stopwatch".equals(CadenceStore.sessionMode(this))){
-            focusTicker=new android.os.CountDownTimer(Long.MAX_VALUE,1000){
+            focusTicker=new android.os.CountDownTimer(31536000000L,1000){
                 @Override public void onTick(long ignored){if(focusStatus!=null)focusStatus.setText(elapsedClock(System.currentTimeMillis()-CadenceStore.sessionStarted(CadenceActivity.this)));}
                 @Override public void onFinish(){}
             }.start();return;
