@@ -227,7 +227,7 @@ nav=r'''    private void addNav(String label,String dest) {
         lp.setMargins(dp(4),0,dp(4),0);nav.addView(tile,lp);
         tile.setOnClickListener(v->{CadenceUiSounds.play(this,"page");tile.animate().scaleX(.94f).scaleY(.94f).setDuration(75).withEndAction(()->{tile.animate().scaleX(1f).scaleY(1f).setDuration(160).start();show(dest);}).start();});
     }'''
-s=replace_regex_method(s,r'private\s+void\s+addNav\s*\([^)]*\)\s*\{',nav)
+s=replace_method(s,"    private void addNav(String label,String dest) {",nav)
 
 # Animate timer digits on change without disturbing the underlying countdown.
 ticker=r'''    private void startActiveTicker(TextView clock) {
