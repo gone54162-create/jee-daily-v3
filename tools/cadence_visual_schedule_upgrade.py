@@ -297,7 +297,11 @@ helper = r'''    private void resetScheduleDraft() {
                 item.put("sessions",new org.json.JSONArray(draftSessions));
                 item.put("active",true);
                 if(draftScheduleId.isEmpty())all.put(item);
-                saveSchedules(all);selectedScheduleId=item.optString("id");resetScheduleDraft();show("schedule_detail");
+                saveSchedules(all);selectedScheduleId=item.optString("id");resetScheduleDraft();
+                new android.app.AlertDialog.Builder(this).setTitle("Schedule saved")
+                    .setMessage("Your routine is saved in Cadence.")
+                    .setNegativeButton("Back to schedules",(dialog,which)->show("schedule"))
+                    .setPositiveButton("View schedule",(dialog,which)->show("schedule_detail")).show();
             }catch(Exception ignored){android.widget.Toast.makeText(this,"Could not save this schedule",android.widget.Toast.LENGTH_SHORT).show();}
         });
         content.addView(backButton("Cancel","schedule"),m(-1,dp(48),0,0,0,0));
