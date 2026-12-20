@@ -56,12 +56,16 @@ if "LOCKED ON UNTIL SESSION ENDS" not in s:
     s = s.replace(anchor, block + anchor, 1)
 
 # Route both the ordinary and strict emergency exit through the custom animated confirmation.
-import re
+lines = s.splitlines()
 replacements = 0
-for control in ("end", "emergency"):
-    pattern = control + r'\\.setOnClickListener\\(v->new android\\.app\\.AlertDialog\\.Builder\\(this\\).*?\\.show\\(\\)\\);'
-    s, count = re.subn(pattern, control + '.setOnClickListener(v->showEndFocusDialog());', s, count=1, flags=re.S)
-    replacements += count
+for i, line in enumerate(lines):
+    if "end.setOnClickListener(v->new android.app.AlertDialog.Builder(this)" in line:
+        lines[i] = '        end.setOnClickListener(v->showEndFocusDialog());'
+        replacements += 1
+    elif "emergency.setOnClickListener(v->new android.app.AlertDialog.Builder(this)" in line:
+        lines[i] = '            emergency.setOnClickListener(v->showEndFocusDialog());'
+        replacements += 1
+s = "\n".join(lines) + "\n"
 if replacements == 0 and "showEndFocusDialog()" not in s:
     raise RuntimeError("End Focus confirmation listener not found")
 
