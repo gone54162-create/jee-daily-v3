@@ -732,35 +732,39 @@ src = src[:start] + r'''    private void renderBlocks() {
         content.addView(note("Selected-app blocking requires Accessibility access. YouTube's daily limit also requires Usage Access. Android may delay or restrict background launches on some devices; verify enforcement on this phone."));
     }
     private void renderApps() {
-        header("Choose apps","Apps selected here are blocked while your blocking session is active.");
+        header("Choose apps","Select what Cadence should restrict during a focus session.");
         java.util.Set<String> selected=CadenceEnforcement.selectedPackages(this);
         java.util.ArrayList<android.content.pm.ApplicationInfo> apps=new java.util.ArrayList<>();
-        for(android.content.pm.ApplicationInfo info:getPackageManager().getInstalledApplications(0)) {
-            if(info.packageName.equals(getPackageName())) continue;
-            if(getPackageManager().getLaunchIntentForPackage(info.packageName)!=null) apps.add(info);
-        }
-        java.util.Collections.sort(apps,(a,b)->getPackageManager().getApplicationLabel(a).toString().compareToIgnoreCase(getPackageManager().getApplicationLabel(b).toString()));
+        android.content.pm.PackageManager pm=getPackageManager();
+        for(android.content.pm.ApplicationInfo info:pm.getInstalledApplications(0)){if(info.packageName.equals(getPackageName()))continue;if(pm.getLaunchIntentForPackage(info.packageName)!=null)apps.add(info);}
+        java.util.Collections.sort(apps,(a,b)->pm.getApplicationLabel(a).toString().compareToIgnoreCase(pm.getApplicationLabel(b).toString()));
+        LinearLayout summary=card();summary.setOrientation(LinearLayout.HORIZONTAL);summary.setGravity(Gravity.CENTER_VERTICAL);
+        summary.addView(txt("SELECTED APPS",10,MUTED,true),new LinearLayout.LayoutParams(0,-2,1));
+        TextView count=txt(selected.size()+" selected",15,GREEN,true);summary.addView(count);content.addView(summary,m(-1,dp(54),0,0,0,12));
+        EditText search=edit("Search installed apps");content.addView(search,m(-1,dp(52),0,0,0,12));
+        LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);content.addView(list,m(-1,-2,0,0,0,8));
         java.util.ArrayList<android.widget.CheckBox> checks=new java.util.ArrayList<>();
-        for(android.content.pm.ApplicationInfo info:apps) {
-            android.widget.CheckBox cb=new android.widget.CheckBox(this);
-            cb.setText(getPackageManager().getApplicationLabel(info));
-            cb.setTextColor(WHITE); cb.setTextSize(14); cb.setButtonTintList(android.content.res.ColorStateList.valueOf(GREEN));
-            cb.setChecked(selected.contains(info.packageName));
-            cb.setTag(info.packageName);
-            cb.setPadding(dp(8),dp(7),dp(8),dp(7));
-            cb.setBackground(bg(PANEL,12));
-            content.addView(cb,m(-1,dp(52),0,0,0,6));
-            checks.add(cb);
+        for(android.content.pm.ApplicationInfo info:apps){
+            LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(10),dp(5),dp(10),dp(5));row.setBackground(bg(PANEL,14));
+            ImageView icon=new ImageView(this);try{icon.setImageDrawable(pm.getApplicationIcon(info));}catch(Exception ignored){}
+            row.addView(icon,m(dp(38),dp(38),0,0,12,0));
+            LinearLayout labels=new LinearLayout(this);labels.setOrientation(LinearLayout.VERTICAL);
+            String label=pm.getApplicationLabel(info).toString();labels.addView(txt(label,14,WHITE,true));labels.addView(txt(info.packageName,9,MUTED,false),m(-1,-2,0,2,0,0));
+            row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
+            android.widget.CheckBox check=new android.widget.CheckBox(this);check.setButtonTintList(android.content.res.ColorStateList.valueOf(GREEN));check.setChecked(selected.contains(info.packageName));check.setTag(info.packageName);
+            row.addView(check,m(dp(42),dp(48),4,0,0,0));row.setOnClickListener(v->check.setChecked(!check.isChecked()));
+            list.addView(row,m(-1,dp(60),0,0,0,6));checks.add(check);row.setTag((label+" "+info.packageName).toLowerCase(java.util.Locale.ROOT));
         }
-        Button save=button("Save selected apps");
-        save.setOnClickListener(v->{
-            java.util.HashSet<String> chosen=new java.util.HashSet<>();
-            for(android.widget.CheckBox cb:checks) if(cb.isChecked()) chosen.add((String)cb.getTag());
-            CadenceEnforcement.saveSelectedPackages(this,chosen);
-            show("blocks");
+        search.addTextChangedListener(new android.text.TextWatcher(){
+            public void beforeTextChanged(CharSequence c,int st,int n,int after){}
+            public void onTextChanged(CharSequence c,int st,int before,int countText){String q=c.toString().trim().toLowerCase(java.util.Locale.ROOT);for(int i=0;i<list.getChildCount();i++){View row=list.getChildAt(i);row.setVisibility(((String)row.getTag()).contains(q)?View.VISIBLE:View.GONE);}}
+            public void afterTextChanged(android.text.Editable e){}
         });
-        content.addView(save,m(-1,dp(54),0,14,0,8));
-        content.addView(note("Choose only the apps you want blocked. You can change this list when a blocking session is stopped."));
+        Button save=button("Save  ·  "+selected.size()+" selected");
+        for(android.widget.CheckBox cb:checks)cb.setOnCheckedChangeListener((v,checked)->{int n=0;for(android.widget.CheckBox item:checks)if(item.isChecked())n++;count.setText(n+" selected");save.setText("Save  ·  "+n+" selected");});
+        content.addView(save,m(-1,dp(56),0,12,0,8));
+        save.setOnClickListener(v->{java.util.HashSet<String> chosen=new java.util.HashSet<>();for(android.widget.CheckBox cb:checks)if(cb.isChecked())chosen.add((String)cb.getTag());CadenceEnforcement.saveSelectedPackages(this,chosen);show("blocks");});
+        content.addView(note("✓ Icons and names come from Android's installed-app list. Selected apps are restricted only while a focus session or blocking rule is active."),m(-1,-2,0,8,0,8));
         content.addView(backButton("Back to Blocks","blocks"));
     }
 ''' + src[end:]
