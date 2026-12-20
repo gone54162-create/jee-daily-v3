@@ -308,7 +308,7 @@ final class CadenceSceneDrawable extends Drawable {
     private void color(int c){p.setColor(c);p.setStyle(Paint.Style.FILL);p.setShader(null);}
     private void rect(Canvas c,int col,float l,float t,float r,float b,float rad){color(col);c.drawRoundRect(new RectF(l,t,r,b),rad,rad,p);}
     private void circle(Canvas c,int col,float x,float y,float radius){color(col);c.drawCircle(x,y,radius,p);}
-    private void line(Canvas c,int col,float x1,float y1,float x2,float y2,float width){color(col);p.setStrokeWidth(width);p.setStrokeCap(Paint.Cap.ROUND);c.drawLine(x1,y1,x2,y2,p);}
+    private void line(Canvas c,int col,float x1,float y1,float x2,float y2,float width){color(col);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(width);p.setStrokeCap(Paint.Cap.ROUND);c.drawLine(x1,y1,x2,y2,p);}
     private void poly(Canvas c,int col,float... xy){color(col);Path q=new Path();q.moveTo(xy[0],xy[1]);for(int i=2;i<xy.length;i+=2)q.lineTo(xy[i],xy[i+1]);q.close();c.drawPath(q,p);}
     private void glow(Canvas c,int col,float x,float y,float radius){p.setShader(new RadialGradient(x,y,radius,new int[]{col,0x00ffffff},null,Shader.TileMode.CLAMP));c.drawCircle(x,y,radius,p);p.setShader(null);}
     private void sky(Canvas c,float w,float h,int top,int bottom){p.setShader(new LinearGradient(0,0,w,h,top,bottom,Shader.TileMode.CLAMP));c.drawRect(0,0,w,h,p);p.setShader(null);}
