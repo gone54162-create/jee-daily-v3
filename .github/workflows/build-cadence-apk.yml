@@ -32,6 +32,9 @@ jobs:
       - name: Apply Focus session upgrade
         run: python3 tools/cadence_focus_upgrade.py
 
+      - name: Apply visual Focus and Schedule redesign
+        run: python3 tools/cadence_visual_schedule_upgrade.py
+
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
 
