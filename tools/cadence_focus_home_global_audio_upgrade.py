@@ -64,8 +64,8 @@ for url,name in [
     download(url,name,30000)
 
 # Download instrumental tracks under the Pixabay Content License.
-download_pixabay("https://pixabay.com/music/beats-lofi-chill-jazz-272869/","cadence_jazz_beats.mp3")
-download_pixabay("https://pixabay.com/music/beats-lo-fi-instrumental-for-studying-relaxing-study-beats-230927/","cadence_lofi_beats.mp3")
+download("https://wsos.app/media/music/dusty-piano-daydream.m4a","cadence_jazz_beats.m4a",50000)
+download("https://wsos.app/media/music/rain-window-notes.m4a","cadence_lofi_beats.m4a",50000)
 
 # Clean, correctly scaled noise generators. The noise colours have distinct spectra;
 # binaural is stereo with a 6 Hz interaural frequency difference.
