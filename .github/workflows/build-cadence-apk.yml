@@ -38,6 +38,9 @@ jobs:
       - name: Apply Focus environment and audio upgrade
         run: python3 tools/cadence_focus_environment_upgrade.py
 
+      - name: Apply Focus polish and Screen Time analytics
+        run: python3 tools/cadence_polish_analytics_upgrade.py
+
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
 
