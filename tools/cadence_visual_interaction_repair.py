@@ -115,3 +115,48 @@ b = b.replace("float x2=w*(.92f-phase*.45f),y2=h*.48f;",
 b = b.replace("motion.setDuration(14500L);","motion.setDuration(19000L);")
 bg.write_text(b)
 print("Cadence visual and Focus interaction repair applied")
+
+
+# Replace the confusing one-dialog permission path with the actual Android 13+
+# restricted-settings sequence: trigger warning, allow restricted settings, then enable service.
+start = s.find("    private void renderPermissions() {")
+end = s.find("    private void renderShorts() {", start)
+if start < 0 or end < 0:
+    raise RuntimeError("Could not locate permission setup screen for guided repair")
+permission_method = r'''    private void renderPermissions() {
+        header("Permission setup","Cadence needs your approval for usage monitoring and app blocking. Android controls these permissions; Cadence cannot switch them on itself.");
+        content.addView(settingInfo("1 · Usage access", "Reads foreground app usage so daily limits can be calculated. It does not read passwords or message contents.",hasUsageAccess()?"Permission granted":"Permission required"));
+        Button usage=button(hasUsageAccess()?"Review usage access":"Open Usage Access settings");
+        usage.setOnClickListener(v->{try{startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS));}catch(Exception e){startActivity(new Intent(Settings.ACTION_SETTINGS));}});
+        content.addView(usage,m(-1,dp(50),0,10,0,18));
+
+        content.addView(settingInfo("2 · Accessibility service", "Required for Cadence to detect the foreground app and enforce the app rules you selected.",hasAccessibilityAccess()?"Permission granted":"Permission required"));
+        if(Build.VERSION.SDK_INT>=33 && !hasAccessibilityAccess()) {
+            content.addView(settingInfo("Why Android blocks it","Because this Cadence build was installed as an APK, Android may classify its Accessibility service as a restricted setting. This is Android's security check, not a Cadence error.","Android 13 and newer"));
+            content.addView(txt("Follow these steps in order. Don't skip Step 1.",12,0xffd9c7ef,true),m(-1,-2,0,2,0,8));
+
+            Button step1=button("1 · Trigger Android's restriction notice");
+            step1.setOnClickListener(v->openAccessibilitySettings());
+            content.addView(step1,m(-1,dp(50),0,7,0,5));
+            content.addView(txt("In Accessibility → Installed apps, tap Cadence. If Android shows “Restricted setting”, press OK. Then return to Cadence.",11,MUTED,false),m(-1,-2,0,0,0,12));
+
+            Button step2=button("2 · Allow restricted settings");
+            step2.setOnClickListener(v->openCadenceAppInfo());
+            content.addView(step2,m(-1,dp(50),0,0,0,5));
+            content.addView(txt("On Cadence App info, tap ⋮ in the top-right → Allow restricted settings → confirm. If the option is missing, make sure you completed Step 1 first.",11,MUTED,false),m(-1,-2,0,0,0,12));
+
+            Button step3=button("3 · Enable Cadence Accessibility");
+            step3.setOnClickListener(v->openAccessibilitySettings());
+            content.addView(step3,m(-1,dp(50),0,0,0,8));
+            content.addView(note("Back in Accessibility → Installed apps → Cadence, switch the service on and approve Android's confirmation. Return to Cadence; this page refreshes and checks the permission again."));
+        } else {
+            Button accessibility=button(hasAccessibilityAccess()?"Review Accessibility settings":"Open Accessibility settings");
+            accessibility.setOnClickListener(v->openAccessibilitySettings());
+            content.addView(accessibility,m(-1,dp(50),0,10,0,8));
+            content.addView(note(hasAccessibilityAccess()?"Accessibility is enabled.":"Find Cadence under Installed apps and enable its service. Android will show a confirmation before granting access."));
+        }
+        content.addView(backButton("Back to Blocks","blocks"));
+    }
+'''
+s = s[:start] + permission_method + s[end:]
+activity.write_text(s)
