@@ -16,10 +16,28 @@ final class CadenceStore {
     private static SharedPreferences p(Context c) { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
     static int limitMinutes(Context c) { return p(c).getInt("youtube_limit_minutes", 240); }
     static void setLimitMinutes(Context c, int v) { p(c).edit().putInt("youtube_limit_minutes", Math.max(1, Math.min(v, 1440))).apply(); }
-    static long focusEnd(Context c) { return p(c).getLong("focus_end", 0L); }
-    static void startFocus(Context c, int m) { p(c).edit().putLong("focus_end", System.currentTimeMillis()+m*60000L).putInt("focus_duration",m).apply(); }
-    static void stopFocus(Context c) { p(c).edit().remove("focus_end").apply(); }
-    static boolean focusActive(Context c) { return focusEnd(c)>System.currentTimeMillis(); }
+    static long focusEnd(Context c) { return p(c).getLong("focus_end",0L); }
+    static String sessionMode(Context c) { return p(c).getString("session_mode","timer"); }
+    static String sessionPhase(Context c) { return p(c).getString("session_phase","focus"); }
+    static int breakMinutes(Context c) { return p(c).getInt("break_minutes",5); }
+    static long sessionStarted(Context c) { return p(c).getLong("session_started",0L); }
+    static boolean sessionRunning(Context c) { return focusEnd(c)>System.currentTimeMillis(); }
+    static boolean focusActive(Context c) { return sessionRunning(c) && !"break".equals(sessionPhase(c)); }
+    static void startFocus(Context c,int m) { startTimed(c,m,"timer",0); }
+    static void startPomodoro(Context c,int focus,int rest) { startTimed(c,focus,"pomodoro",rest); }
+    private static void startTimed(Context c,int m,String mode,int rest) {
+        long now=System.currentTimeMillis();
+        p(c).edit().putLong("focus_end",now+m*60000L).putLong("session_started",now).putInt("focus_duration",m).putInt("break_minutes",rest).putString("session_mode",mode).putString("session_phase","focus").apply();
+    }
+    static void startStopwatch(Context c) {
+        long now=System.currentTimeMillis();
+        p(c).edit().putLong("focus_end",Long.MAX_VALUE).putLong("session_started",now).putString("session_mode","stopwatch").putString("session_phase","focus").apply();
+    }
+    static void startBreak(Context c) {
+        int rest=breakMinutes(c); if(rest<=0){stopFocus(c);return;}
+        p(c).edit().putLong("focus_end",System.currentTimeMillis()+rest*60000L).putString("session_phase","break").apply();
+    }
+    static void stopFocus(Context c) { p(c).edit().remove("focus_end").remove("session_started").putString("session_phase","focus").apply(); }
     static void saveSchedule(Context c,String name,String time,String days) {
         p(c).edit().putString("schedule_name",name).putString("schedule_time",time).putString("schedule_days",days).apply();
     }
@@ -115,13 +133,13 @@ public class CadenceActivity extends Activity {
         ring.addView(inner,ip);
         LinearLayout ringText=new LinearLayout(this); ringText.setOrientation(LinearLayout.VERTICAL); ringText.setGravity(Gravity.CENTER);
         ringText.addView(txt(CadenceStore.focusActive(this)?"IN FOCUS":"TODAY",10,MUTED,true));
-        focusStatus=txt(CadenceStore.focusActive(this)?remaining():"0m",34,WHITE,true);
+        focusStatus=txt(CadenceStore.sessionRunning(this)?remaining():"0m",34,WHITE,true);
         ringText.addView(focusStatus,m(-1,-2,0,7,0,3));
         ringText.addView(txt("Focus goal · 6h",12,MUTED,false));
         ring.addView(ringText,new android.widget.FrameLayout.LayoutParams(-1,-1));
         ringWrap.addView(ring,new LinearLayout.LayoutParams(dp(224),dp(224)));
         content.addView(ringWrap,m(-1,dp(246),0,0,0,14));
-        if(CadenceStore.focusActive(this)) startFocusTicker();
+        if(CadenceStore.sessionRunning(this)) startFocusTicker();
 
         LinearLayout screen=card();
         screen.addView(txt("SCREEN TIME",10,MUTED,true));
@@ -140,7 +158,7 @@ public class CadenceActivity extends Activity {
         schedule.setOnClickListener(v->show("schedule"));
         content.addView(schedule,m(-1,-2,0,0,0,14));
 
-        Button start=button(CadenceStore.focusActive(this)?"End focus session":"Start focus timer");
+        Button start=button(CadenceStore.sessionRunning(this)?"End focus session":"Start focus timer");
         start.setOnClickListener(v->{ if(CadenceStore.focusActive(this)) { CadenceStore.stopFocus(this); show("focus"); } else showSessionSheet(); });
         content.addView(start,m(-1,dp(60),0,4,0,0));
     }
@@ -203,36 +221,61 @@ public class CadenceActivity extends Activity {
     }
     private void showSessionSheet() {
         final android.app.Dialog dialog=new android.app.Dialog(this);
-        LinearLayout panel=new LinearLayout(this); panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setPadding(dp(20),dp(18),dp(20),dp(22)); panel.setBackground(bg(PANEL,26));
-        TextView handle=txt("━━━━",12,MUTED,true); handle.setGravity(Gravity.CENTER);
-        panel.addView(handle,m(-1,dp(22),0,0,0,12));
-        final String[] modes={"Pomodoro","Timer","Stopwatch"};
-        final int[] chosen={0};
+        LinearLayout panel=new LinearLayout(this); panel.setOrientation(LinearLayout.VERTICAL); panel.setPadding(dp(20),dp(18),dp(20),dp(22)); panel.setBackground(bg(PANEL,26));
+        TextView handle=txt("━━━━",12,MUTED,true); handle.setGravity(Gravity.CENTER); panel.addView(handle,m(-1,dp(22),0,0,0,12));
+        panel.addView(txt("Start a focus session",21,WHITE,true),m(-1,-2,0,0,0,5));
+        panel.addView(txt("Choose a mode. Each one behaves differently.",12,MUTED,false),m(-1,-2,0,0,0,16));
+        final int[] mode={0},focus={25},rest={5},duration={45};
         LinearLayout tabs=new LinearLayout(this); tabs.setPadding(dp(4),dp(4),dp(4),dp(4)); tabs.setBackground(bg(PANEL2,16));
-        TextView[] tabViews=new TextView[3];
-        for(int i=0;i<3;i++) {
-            final int index=i; TextView t=txt(modes[i],13,i==0?GREEN:WHITE,true); t.setGravity(Gravity.CENTER);
-            t.setBackground(i==0?bg(0xff344b30,14):bg(PANEL2,14));
-            tabs.addView(t,new LinearLayout.LayoutParams(0,dp(48),1)); tabViews[i]=t;
-            t.setOnClickListener(v->{chosen[0]=index;for(int j=0;j<3;j++){tabViews[j].setTextColor(j==index?GREEN:WHITE);tabViews[j].setBackground(bg(j==index?0xff344b30:PANEL2,14));}});
-        }
-        panel.addView(tabs,m(-1,-2,0,0,0,18));
-        TextView duration=txt("Focus time                                      25 mins  ›",15,WHITE,true);
-        duration.setPadding(dp(14),dp(18),dp(14),dp(18)); duration.setBackground(bg(PANEL2,14));
-        panel.addView(duration,m(-1,-2,0,0,0,2));
-        final int[] mins={25};
-        duration.setOnClickListener(v->{final String[] values={"15 minutes","25 minutes","45 minutes","60 minutes","90 minutes","120 minutes"};new android.app.AlertDialog.Builder(this).setTitle("Focus duration").setItems(values,(d,w)->{int[] numbers={15,25,45,60,90,120};mins[0]=numbers[w];duration.setText("Focus time                                      "+mins[0]+" mins  ›");}).show();});
-        TextView breaks=txt("Break                                             5 mins  ›",15,WHITE,true);
-        breaks.setPadding(dp(14),dp(18),dp(14),dp(18)); breaks.setBackground(bg(PANEL2,14));
-        panel.addView(breaks,m(-1,-2,0,0,0,14));
-        breaks.setOnClickListener(v->new android.app.AlertDialog.Builder(this).setTitle("Break duration").setItems(new String[]{"No breaks","5 minutes","10 minutes","15 minutes"},(d,w)->breaks.setText("Break                                             "+new String[]{"No breaks","5 minutes","10 minutes","15 minutes"}[w]+"  ›")).show());
-        panel.addView(navCard("Blocked apps",CadenceEnforcement.selectedPackages(this).size()+" apps selected",()->{dialog.dismiss();show("apps");}),m(-1,-2,0,0,0,12));
-        Button go=button("Continue"); panel.addView(go,m(-1,dp(58),0,6,0,0));
-        go.setOnClickListener(v->{dialog.dismiss();if(chosen[0]==2){new android.app.AlertDialog.Builder(this).setMessage("Stopwatch mode is not available in this build yet.").setPositiveButton("OK",null).show();return;}beginFocus(chosen[0]==0?25:mins[0]);});
-        dialog.setContentView(panel); android.view.Window window=dialog.getWindow();
-        if(window!=null){window.setBackgroundDrawableResource(android.R.color.transparent);window.setLayout(-1,-2);window.setGravity(Gravity.BOTTOM);window.addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);android.view.WindowManager.LayoutParams lp=window.getAttributes();lp.dimAmount=0.65f;window.setAttributes(lp);}
-        dialog.show(); if(window!=null)window.setLayout(-1,-2);
+        TextView[] tv=new TextView[3]; String[] names={"Pomodoro","Timer","Stopwatch"};
+        for(int i=0;i<3;i++){final int ix=i;TextView t=txt(names[i],13,WHITE,true);t.setGravity(Gravity.CENTER);tabs.addView(t,new LinearLayout.LayoutParams(0,dp(48),1));tv[i]=t;t.setOnClickListener(v->{mode[0]=ix;refreshSessionOptions(tv,mode[0],focus[0],rest[0],duration[0],options);});}
+        panel.addView(tabs,m(-1,-2,0,0,0,16));
+        LinearLayout options=new LinearLayout(this);options.setOrientation(LinearLayout.VERTICAL);panel.addView(options,m(-1,-2,0,0,0,14));
+        refreshSessionOptions(tv,0,25,5,45,options);
+        final TextView[] focusRow={null},breakRow={null};
+        // Rebuild option rows with tap-to-configure controls for the selected mode.
+        Runnable refresh=()->{
+            for(int j=0;j<3;j++){tv[j].setTextColor(j==mode[0]?GREEN:WHITE);tv[j].setBackground(bg(j==mode[0]?0xff344b30:PANEL2,14));}
+            options.removeAllViews();
+            if(mode[0]==0){
+                TextView frow=optionRow("Focus duration",focus[0]+" minutes"); frow.setOnClickListener(v->pickMinutes("Focus duration",focus[0],n->{focus[0]=n;refresh.run();}));
+                TextView brow=optionRow("Break duration",rest[0]==0?"No break":rest[0]+" minutes"); brow.setOnClickListener(v->new android.app.AlertDialog.Builder(this).setTitle("Break duration").setItems(new String[]{"No breaks","5 minutes","10 minutes","15 minutes"},(d,w)->{rest[0]=new int[]{0,5,10,15}[w];refresh.run();}).show());
+                options.addView(frow,m(-1,dp(58),0,0,0,7));options.addView(brow,m(-1,dp(58),0,0,0,9));
+                options.addView(txt("Focus block → timed break. App blocking pauses during the break.",12,MUTED,false));
+            } else if(mode[0]==1){
+                TextView drow=optionRow("Countdown duration",duration[0]+" minutes");drow.setOnClickListener(v->pickMinutes("Countdown duration",duration[0],n->{duration[0]=n;refresh.run();}));
+                options.addView(drow,m(-1,dp(58),0,0,0,9));options.addView(txt("One countdown. The session ends automatically at zero.",12,MUTED,false));
+            } else {
+                options.addView(note("Counts upward from 00:00. No duration or break. Selected apps remain blocked until you stop the stopwatch."),m(-1,-2,0,0,0,8));
+            }
+        };
+        // Rebind tab actions to the full mode renderer.
+        for(int i=0;i<3;i++){final int ix=i;tv[i].setOnClickListener(v->{mode[0]=ix;refresh.run();});}
+        Button go=button("Start session");panel.addView(go,m(-1,dp(58),0,16,0,0));
+        go.setOnClickListener(v->{
+            dialog.dismiss();
+            if(!hasAccessibilityAccess()){show("permissions");return;}
+            if(CadenceEnforcement.selectedPackages(this).isEmpty()){show("apps");return;}
+            if(mode[0]==0)CadenceStore.startPomodoro(this,focus[0],rest[0]);
+            else if(mode[0]==1)CadenceStore.startFocus(this,duration[0]);
+            else CadenceStore.startStopwatch(this);
+            show("focus");
+        });
+        refresh.run();
+        dialog.setContentView(panel);android.view.Window w=dialog.getWindow();
+        if(w!=null){w.setBackgroundDrawableResource(android.R.color.transparent);w.setLayout(-1,-2);w.setGravity(Gravity.BOTTOM);w.addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);android.view.WindowManager.LayoutParams lp=w.getAttributes();lp.dimAmount=.65f;w.setAttributes(lp);}
+        dialog.show();if(w!=null)w.setLayout(-1,-2);
+    }
+    private interface MinutePicked { void picked(int value); }
+    private void pickMinutes(String title,int current,MinutePicked picked) {
+        String[] labels={"15 minutes","25 minutes","45 minutes","60 minutes","90 minutes","120 minutes"};int[] values={15,25,45,60,90,120};
+        new android.app.AlertDialog.Builder(this).setTitle(title).setItems(labels,(d,w)->picked.picked(values[w])).show();
+    }
+    private TextView optionRow(String title,String value) {
+        TextView t=txt(title+"                         "+value+"   ›",15,WHITE,true);t.setGravity(Gravity.CENTER_VERTICAL);t.setPadding(dp(14),0,dp(14),0);t.setBackground(bg(PANEL2,14));return t;
+    }
+    private void refreshSessionOptions(TextView[] tabs,int mode,int focus,int rest,int duration,LinearLayout options) {
+        for(int j=0;j<3;j++){tabs[j].setTextColor(j==mode?GREEN:WHITE);tabs[j].setBackground(bg(j==mode?0xff344b30:PANEL2,14));}
     }
     private void renderLimit() {
         header("YouTube limit","Set your daily usage allowance.");
@@ -324,19 +367,32 @@ public class CadenceActivity extends Activity {
         show("focus");
     }
     private void startFocusTicker() {
-        if(focusTicker!=null) focusTicker.cancel();
-        long remainingMs=CadenceStore.focusEnd(this)-System.currentTimeMillis();
-        if(remainingMs<=0) { CadenceStore.stopFocus(this); show("focus"); return; }
-        focusTicker=new android.os.CountDownTimer(remainingMs,1000) {
-            @Override public void onTick(long ms) { if(focusStatus!=null) focusStatus.setText(remainingClock(ms)); }
-            @Override public void onFinish() { CadenceStore.stopFocus(CadenceActivity.this); show("focus"); }
+        if(focusTicker!=null)focusTicker.cancel();
+        if("stopwatch".equals(CadenceStore.sessionMode(this))){
+            focusTicker=new android.os.CountDownTimer(Long.MAX_VALUE,1000){
+                @Override public void onTick(long ignored){if(focusStatus!=null)focusStatus.setText(elapsedClock(System.currentTimeMillis()-CadenceStore.sessionStarted(CadenceActivity.this)));}
+                @Override public void onFinish(){}
+            }.start();return;
+        }
+        long ms=CadenceStore.focusEnd(this)-System.currentTimeMillis();
+        if(ms<=0){
+            if("pomodoro".equals(CadenceStore.sessionMode(this))&&"focus".equals(CadenceStore.sessionPhase(this))&&CadenceStore.breakMinutes(this)>0){CadenceStore.startBreak(this);show("focus");return;}
+            CadenceStore.stopFocus(this);show("focus");return;
+        }
+        focusTicker=new android.os.CountDownTimer(ms,1000){
+            @Override public void onTick(long left){if(focusStatus!=null)focusStatus.setText(remainingClock(left));}
+            @Override public void onFinish(){
+                if("pomodoro".equals(CadenceStore.sessionMode(CadenceActivity.this))&&"focus".equals(CadenceStore.sessionPhase(CadenceActivity.this))&&CadenceStore.breakMinutes(CadenceActivity.this)>0){CadenceStore.startBreak(CadenceActivity.this);show("focus");}
+                else{CadenceStore.stopFocus(CadenceActivity.this);show("focus");}
+            }
         }.start();
     }
+    private String elapsedClock(long ms){long n=Math.max(0,ms/1000),h=n/3600,m=(n%3600)/60,sec=n%60;return h>0?String.format(java.util.Locale.ROOT,"%d:%02d:%02d",h,m,sec):String.format(java.util.Locale.ROOT,"%02d:%02d",m,sec);}
     private String remainingClock(long ms) {
         long total=Math.max(0,(ms+999)/1000), h=total/3600, m=(total%3600)/60, sec=total%60;
         return h>0?String.format(java.util.Locale.ROOT,"%d:%02d:%02d",h,m,sec):String.format(java.util.Locale.ROOT,"%02d:%02d",m,sec);
     }
-    private String remaining() { return remainingClock(CadenceStore.focusEnd(this)-System.currentTimeMillis()); }
+    private String remaining() { return "stopwatch".equals(CadenceStore.sessionMode(this))?elapsedClock(System.currentTimeMillis()-CadenceStore.sessionStarted(this)):remainingClock(CadenceStore.focusEnd(this)-System.currentTimeMillis()); }
 }
 ''', encoding="utf-8")
 
