@@ -41,6 +41,9 @@ jobs:
       - name: Apply Focus polish and Screen Time analytics
         run: python3 tools/cadence_polish_analytics_upgrade.py
 
+      - name: Inspect generated Focus and Screen Time source
+        run: nl -ba app/src/main/java/com/jeedaily/v3/CadenceActivity.java | sed -n '460,495p'
+
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
 
