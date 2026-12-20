@@ -120,7 +120,7 @@ focus = r'''    private void renderFocus() {
         LinearLayout streak=card();streak.setBackground(bg(0xff30243b,18));
         streak.addView(txt("✧  YOUR RHYTHM",9,0xffd8b9f2,true));
         streak.addView(txt("Build consistency",13,WHITE,true),m(-1,-2,0,7,0,0));
-        stats.addView(sessions,new LinearLayout.LayoutParams(0,-2,1));stats.addView(streak,m(dp(8),-2,0,0,0,0));
+        stats.addView(sessions,new LinearLayout.LayoutParams(0,-2,1));stats.addView(new View(this),new LinearLayout.LayoutParams(dp(8),1));stats.addView(streak,new LinearLayout.LayoutParams(0,-2,1));
         content.addView(stats,m(-1,-2,0,0,0,13));
 
         LinearLayout environment=card();environment.setBackground(bg(0xff251e30,18));
@@ -260,14 +260,14 @@ helper = r'''    private void resetScheduleDraft() {
         content.addView(modes,m(-1,-2,0,0,0,9));
         if(draftSetupMode.equals("automatic")){
             content.addView(note("Cadence will use your time window to arrange repeating focus and break blocks. Choose the block lengths below."),m(-1,-2,0,0,0,8));
-            content.addView(navCard("Focus block","45 minutes · tap to change",()->pickMinutes("Focus block",45,n->{getSharedPreferences("cadence_v4",MODE_PRIVATE).edit().putInt("draft_focus_minutes",n).apply();show("create_schedule");})),m(-1,-2,0,0,0,7));
-            content.addView(navCard("Break length","10 minutes · tap to change",()->pickMinutes("Break length",10,n->{getSharedPreferences("cadence_v4",MODE_PRIVATE).edit().putInt("draft_break_minutes",n).apply();show("create_schedule");})),m(-1,-2,0,0,0,7));
+            content.addView(navCard("Focus block","45 minutes · tap to change",()->pickMinutes("Focus block",45,n->{getSharedPreferences("cadence_v4",MODE_PRIVATE).edit().putInt("draft_focus_minutes",n).apply();draftScheduleName=name.getText().toString().trim();show("create_schedule");})),m(-1,-2,0,0,0,7));
+            content.addView(navCard("Break length","10 minutes · tap to change",()->pickMinutes("Break length",10,n->{getSharedPreferences("cadence_v4",MODE_PRIVATE).edit().putInt("draft_break_minutes",n).apply();draftScheduleName=name.getText().toString().trim();show("create_schedule");})),m(-1,-2,0,0,0,7));
         } else {
             content.addView(txt("Add the sessions you want, in the order you want them.",11,MUTED,false),m(-1,-2,0,0,0,8));
             for(int i=0;i<draftSessions.size();i++)content.addView(note("◷  "+draftSessions.get(i)),m(-1,-2,0,0,0,6));
             content.addView(navCard("＋  Add a study session","Name and duration",()->{
                 EditText input=new EditText(this);input.setSingleLine(true);input.setHint("e.g. Physics practice");
-                new android.app.AlertDialog.Builder(this).setTitle("Add study session").setView(input).setPositiveButton("Add",(d,w)->{String v=input.getText().toString().trim();if(!v.isEmpty())draftSessions.add(v+" · 60m");show("create_schedule");}).setNegativeButton("Cancel",null).show();
+                new android.app.AlertDialog.Builder(this).setTitle("Add study session").setView(input).setPositiveButton("Add",(d,w)->{String v=input.getText().toString().trim();if(!v.isEmpty())draftSessions.add(v+" · 60m");draftScheduleName=name.getText().toString().trim();show("create_schedule");}).setNegativeButton("Cancel",null).show();
             }),m(-1,-2,0,0,0,8));
         }
         content.addView(section("05  ·  WHEN SHOULD SESSIONS START?"),m(-1,-2,0,10,0,7));
