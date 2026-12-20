@@ -162,9 +162,7 @@ final class CadenceFocusAudio {
             MediaPlayer next=MediaPlayer.create(context.getApplicationContext(),id);
             if(next==null)return;
             player=next;playing=type;
-            next.setAudioAttributes(new AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_MEDIA)
-                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
+            next.setAudioStreamType(android.media.AudioManager.STREAM_MUSIC);
             next.setVolume(volume,volume);
             next.setLooping(true);
             next.setOnErrorListener((mp,what,extra)->{synchronized(CadenceFocusAudio.class){if(player==mp)stop();}return true;});
