@@ -35,6 +35,11 @@ final class CadenceStore {
     }
     private static String dayKey() { java.util.Calendar x=java.util.Calendar.getInstance(); return x.get(java.util.Calendar.YEAR)+"_"+x.get(java.util.Calendar.DAY_OF_YEAR); }
     static long todayFocusMs(Context c) { return p(c).getLong("focus_total_"+dayKey(),0L); }
+    static long currentFocusMs(Context c) {
+        long total=todayFocusMs(c);
+        if(sessionRunning(c) && !"break".equals(sessionPhase(c)) && sessionStarted(c)>0L) total+=Math.max(0L,System.currentTimeMillis()-sessionStarted(c));
+        return total;
+    }
     private static void recordFocus(Context c) {
         SharedPreferences q=p(c); long start=q.getLong("session_started",0L);
         if(start>0L && !"break".equals(q.getString("session_phase","focus"))) {
@@ -65,6 +70,9 @@ import android.app.usage.UsageStatsManager;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
@@ -76,7 +84,9 @@ import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ImageView;
 import android.widget.ScrollView;
+import android.app.TimePickerDialog;
 import android.widget.TextView;
 import java.util.Calendar;
 import java.util.Map;
@@ -88,7 +98,8 @@ public class CadenceActivity extends Activity {
     private static final String YOUTUBE="com.google.android.youtube";
     private LinearLayout shell, content, nav;
     private String page="focus";
-    private TextView focusStatus;
+    private TextView focusStatus, focusTodayLabel;
+    private FocusProgressView focusProgress;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -136,19 +147,19 @@ public class CadenceActivity extends Activity {
 
         LinearLayout ringWrap=new LinearLayout(this); ringWrap.setGravity(Gravity.CENTER);
         android.widget.FrameLayout ring=new android.widget.FrameLayout(this);
-        ring.setBackground(bg(PANEL2,120));
-        android.view.View inner=new android.view.View(this); inner.setBackground(bg(BG,120));
-        android.widget.FrameLayout.LayoutParams ip=new android.widget.FrameLayout.LayoutParams(dp(178),dp(178),Gravity.CENTER);
-        ring.addView(inner,ip);
+        focusProgress=new FocusProgressView(this);
+        focusProgress.setProgress(CadenceStore.currentFocusMs(this)/(6f*60f*60f*1000f));
+        ring.addView(focusProgress,new android.widget.FrameLayout.LayoutParams(-1,-1));
         LinearLayout ringText=new LinearLayout(this); ringText.setOrientation(LinearLayout.VERTICAL); ringText.setGravity(Gravity.CENTER);
-        ringText.addView(txt(CadenceStore.focusActive(this)?"IN FOCUS":"TODAY",10,MUTED,true));
-        focusStatus=txt(CadenceStore.sessionRunning(this)?remaining():"0m",34,WHITE,true);
+        ringText.addView(txt(CadenceStore.sessionRunning(this)?"SESSION ACTIVE":"FOCUS TODAY",10,MUTED,true));
+        focusStatus=txt(CadenceStore.sessionRunning(this)?remaining():formatDuration(CadenceStore.currentFocusMs(this)),34,WHITE,true);
         ringText.addView(focusStatus,m(-1,-2,0,7,0,3));
-        ringText.addView(txt("Focus goal · 6h",12,MUTED,false));
+        focusTodayLabel=txt(CadenceStore.sessionRunning(this)?"TIME REMAINING":"OF 6H DAILY GOAL",11,MUTED,true);
+        ringText.addView(focusTodayLabel);
         ring.addView(ringText,new android.widget.FrameLayout.LayoutParams(-1,-1));
         ringWrap.addView(ring,new LinearLayout.LayoutParams(dp(224),dp(224)));
         content.addView(ringWrap,m(-1,dp(246),0,0,0,8));
-        long focusedMinutes=CadenceStore.todayFocusMs(this)/60000L;
+        long focusedMinutes=CadenceStore.currentFocusMs(this)/60000L;
         LinearLayout target=card();
         LinearLayout targetTop=new LinearLayout(this);targetTop.setGravity(Gravity.CENTER_VERTICAL);
         targetTop.addView(txt("DAILY FOCUS GOAL",10,MUTED,true),new LinearLayout.LayoutParams(0,-2,1));
@@ -390,7 +401,7 @@ public class CadenceActivity extends Activity {
         if(focusTicker!=null)focusTicker.cancel();
         if("stopwatch".equals(CadenceStore.sessionMode(this))){
             focusTicker=new android.os.CountDownTimer(31536000000L,1000){
-                @Override public void onTick(long ignored){if(focusStatus!=null)focusStatus.setText(elapsedClock(System.currentTimeMillis()-CadenceStore.sessionStarted(CadenceActivity.this)));}
+                @Override public void onTick(long ignored){if(focusStatus!=null)focusStatus.setText(elapsedClock(System.currentTimeMillis()-CadenceStore.sessionStarted(CadenceActivity.this))); updateFocusProgress();}
                 @Override public void onFinish(){}
             }.start();return;
         }
@@ -400,12 +411,36 @@ public class CadenceActivity extends Activity {
             CadenceStore.stopFocus(this);show("focus");return;
         }
         focusTicker=new android.os.CountDownTimer(ms,1000){
-            @Override public void onTick(long left){if(focusStatus!=null)focusStatus.setText(remainingClock(left));}
+            @Override public void onTick(long left){if(focusStatus!=null)focusStatus.setText(remainingClock(left)); updateFocusProgress();}
             @Override public void onFinish(){
                 if("pomodoro".equals(CadenceStore.sessionMode(CadenceActivity.this))&&"focus".equals(CadenceStore.sessionPhase(CadenceActivity.this))&&CadenceStore.breakMinutes(CadenceActivity.this)>0){CadenceStore.startBreak(CadenceActivity.this);show("focus");}
                 else{CadenceStore.stopFocus(CadenceActivity.this);show("focus");}
             }
         }.start();
+    }
+    private void updateFocusProgress() {
+        long ms=CadenceStore.currentFocusMs(this);
+        if(focusProgress!=null)focusProgress.setProgress(ms/(6f*60f*60f*1000f));
+        if(focusTodayLabel!=null)focusTodayLabel.setText(CadenceStore.sessionRunning(this)?"TIME REMAINING":String.format(java.util.Locale.ROOT,"%.0f%% OF 6H GOAL",Math.min(100,ms*100f/(6f*60f*60f*1000f))));
+    }
+    private String formatDuration(long ms) {
+        long min=ms/60000L; if(min<60)return min+"m";
+        return (min/60)+"h "+String.format(java.util.Locale.ROOT,"%02dm",min%60);
+    }
+    private static final class FocusProgressView extends View {
+        private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF arc=new RectF();
+        private float progress;
+        FocusProgressView(Context c){super(c);}
+        void setProgress(float p){progress=Math.max(0f,Math.min(1f,p));invalidate();}
+        @Override protected void onDraw(Canvas canvas){
+            super.onDraw(canvas);float d=getResources().getDisplayMetrics().density,stroke=11f*d,pad=stroke/2f+2*d;
+            float size=Math.min(getWidth(),getHeight()),left=(getWidth()-size)/2f+pad,top=(getHeight()-size)/2f+pad;
+            arc.set(left,top,left+size-2*pad,top+size-2*pad);
+            paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(stroke);paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setColor(Color.rgb(42,45,43));canvas.drawArc(arc,0,360,false,paint);
+            paint.setColor(Color.rgb(139,220,105));canvas.drawArc(arc,-90,360f*progress,false,paint);
+        }
     }
     private String elapsedClock(long ms){long n=Math.max(0,ms/1000),h=n/3600,m=(n%3600)/60,sec=n%60;return h>0?String.format(java.util.Locale.ROOT,"%d:%02d:%02d",h,m,sec):String.format(java.util.Locale.ROOT,"%02d:%02d",m,sec);}
     private String remainingClock(long ms) {
