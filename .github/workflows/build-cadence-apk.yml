@@ -89,6 +89,9 @@ jobs:
       - name: Apply direct user feedback repair
         run: python3 tools/cadence_user_feedback_repair.py
 
+      - name: Apply accurate usage, strict mode and glass background repair
+        run: python3 tools/cadence_accuracy_strict_repair.py
+
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
 
