@@ -257,21 +257,7 @@ screen=r'''    private void renderScreenTime() {
         content.addView(refresh,m(-1,dp(50),0,10,0,10));
         content.addView(backButton("Back to Focus","focus"));
     }
-    private String appLabel(String pkg) {
-        try{return getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(pkg,0)).toString();}
-        catch(Exception e){return pkg;}
-    }
-    private String compactUsage(long ms) {
-        long mins=Math.max(0,ms)/60000L,hrs=mins/60L,rem=mins%60L;
-        if(hrs>0&&rem>0)return hrs+"h "+rem+"m";
-        if(hrs>0)return hrs+"h";
-        return rem+"m";
-    }
-    private LinearLayout metricCard(String label,String value,String hint) {
-        LinearLayout c=card();c.setPadding(dp(12),dp(12),dp(12),dp(12));
-        c.addView(txt(label,9,MUTED,true));c.addView(txt(value,19,WHITE,true),m(-1,-2,0,5,0,2));
-        c.addView(txt(hint,9,MUTED,false));return c;
-    }'''
+'''
 s=replace_method(s,"    private void renderScreenTime() {",screen)
 
 # Global surfaces and navigation now use one restrained, consistent visual language.
