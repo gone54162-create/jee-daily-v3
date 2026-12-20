@@ -7,7 +7,15 @@ s = activity.read_text()
 
 # Keep the animated purple glass layer fixed behind the scrolling viewport.
 if 'scroll.setBackground(new CadenceGlassBackground())' not in s:
-    m = re.search(r'(?m)^.*ScrollView scroll=new ScrollView\\(this\\);.*
+    m = re.search(r'(?m)^.*ScrollView scroll=new ScrollView\\(this\\);.*$', s)
+    if not m:
+        raise RuntimeError("ScrollView declaration not found")
+    line = m.group(0)
+    line = line.replace('scroll.setBackgroundColor(Color.TRANSPARENT);', '')
+    line = line.replace('scroll.setFillViewport(true);', 'scroll.setFillViewport(true); scroll.setClipToPadding(false); scroll.setBackground(new CadenceGlassBackground()); scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);')
+    s = s[:m.start()] + line + s[m.end():]
+s = s.replace('content=new LinearLayout(this); content.setOrientation(LinearLayout.VERTICAL);',
+              'content=new LinearLayout(this); content.setOrientation(LinearLayout.VERTICAL); content.setBackgroundColor(Color.TRANSPARENT);', 1)
 
 # Neon, slightly muted category palette.
 s = s.replace('int[] colors={0xff75aaff,0xffef7777,0xffe8e5ec};',
