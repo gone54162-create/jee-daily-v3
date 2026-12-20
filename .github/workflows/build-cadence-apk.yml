@@ -53,6 +53,9 @@ jobs:
       - name: Apply reliability, Screen Time categories and scene upgrade
         run: python3 tools/cadence_reliability_categories_upgrade.py
 
+      - name: Apply Focus home, global themes and audio assets
+        run: python3 tools/cadence_focus_home_global_audio_upgrade.py
+
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
 
