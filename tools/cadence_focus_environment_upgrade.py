@@ -188,6 +188,36 @@ s=replace_method(s,'    private void renderFocusEnvironment() {',method)
 # Make the chosen wallpaper/theme visible immediately on the active screen too.
 # The show() call above reapplies it on every relevant destination.
 
+# Add a deliberate confirmation step before the session is actually started.
+start_old = """        go.setOnClickListener(v->{
+            dialog.dismiss();
+            if(!hasAccessibilityAccess()){show("permissions");return;}
+            if(CadenceEnforcement.selectedPackages(this).isEmpty()){show("apps");return;}
+            if(mode[0]==0)CadenceStore.startPomodoro(this,focus[0],rest[0]);
+            else if(mode[0]==1)CadenceStore.startFocus(this,duration[0]);
+            else CadenceStore.startStopwatch(this);
+            show("active_focus");
+        });"""
+start_new = """        go.setOnClickListener(v->{
+            dialog.dismiss();
+            String description=mode[0]==0?"Pomodoro · "+focus[0]+" min focus / "+rest[0]+" min break":(mode[0]==1?"Timer · "+duration[0]+" minutes":"Stopwatch · open-ended");
+            new android.app.AlertDialog.Builder(this).setTitle("Ready to focus?")
+                .setMessage(description+"\\n\\nYour selected app restrictions will be active during the session.")
+                .setNegativeButton("Not yet",null)
+                .setPositiveButton("Start Focus",(confirm,which)->{
+                    if(!hasAccessibilityAccess()){show("permissions");return;}
+                    if(CadenceEnforcement.selectedPackages(this).isEmpty()){show("apps");return;}
+                    if(mode[0]==0)CadenceStore.startPomodoro(this,focus[0],rest[0]);
+                    else if(mode[0]==1)CadenceStore.startFocus(this,duration[0]);
+                    else CadenceStore.startStopwatch(this);
+                    show("active_focus");
+                }).show();
+        });"""
+if start_old in s:
+    s=s.replace(start_old,start_new,1)
+elif 'setTitle("Ready to focus?")' not in s:
+    raise RuntimeError("Could not locate Focus session start handler")
+
 activity.write_text(s,encoding="utf-8")
 
 audio=PKG/"CadenceFocusAudio.java"
