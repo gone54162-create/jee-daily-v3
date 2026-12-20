@@ -35,7 +35,10 @@ for n,k in [("rain","rain"),("white","white"),("brown","brown")]:
 activity=PKG/"CadenceActivity.java"
 s=activity.read_text(encoding="utf-8")
 if "import android.widget.SeekBar;" not in s:
-    s=s.replace("package com.jeedaily.v3;\\n", "package com.jeedaily.v3;\\n\\nimport android.widget.SeekBar;\\n", 1)
+    lines=s.splitlines()
+    package_index=next(i for i,line in enumerate(lines) if line.startswith("package "))
+    lines.insert(package_index+1, "import android.widget.SeekBar;")
+    s="\\n".join(lines)+"\\n"
 
 def replace_method(src, signature, replacement):
     start=src.find(signature)
