@@ -50,6 +50,9 @@ jobs:
       - name: Apply Cadence interaction and Schedule upgrade
         run: python3 tools/cadence_interaction_schedule_upgrade.py
 
+      - name: Apply reliability, Screen Time categories and scene upgrade
+        run: python3 tools/cadence_reliability_categories_upgrade.py
+
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
 
