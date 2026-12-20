@@ -906,7 +906,7 @@ method = r'''    private void renderFocusEnvironment() {
         }
     }
 '''
-if !focus_src.includes(anchor) throw new Error("Focus settings insertion point missing");
+if anchor not in focus_src: raise RuntimeError("Focus settings insertion point missing")
 focus_src = focus_src.replace(anchor,method+anchor);
 focus_java.write_text(focus_src,encoding="utf-8");
 
