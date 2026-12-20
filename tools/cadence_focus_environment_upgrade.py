@@ -38,7 +38,7 @@ if "import android.widget.SeekBar;" not in s:
     lines=s.splitlines()
     package_index=next(i for i,line in enumerate(lines) if line.startswith("package "))
     lines.insert(package_index+1, "import android.widget.SeekBar;")
-    s="\\n".join(lines)+"\\n"
+    s="\n".join(lines)+"\n"
 
 def replace_method(src, signature, replacement):
     start=src.find(signature)
