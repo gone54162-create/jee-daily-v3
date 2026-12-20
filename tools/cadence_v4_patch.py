@@ -151,7 +151,7 @@ public class CadenceActivity extends Activity {
         header("Blocks","Manage the distractions you want to limit.");
         content.addView(section("APP LIMITS"),m(-1,-2,0,0,0,10));
         content.addView(navCard("YouTube","Daily allowance · "+CadenceStore.limitMinutes(this)+" min",()->show("limit")));
-        content.addView(navCard("Usage access",""+(hasUsageAccess()?"Permission ready":"Needs setup"),()->show("permissions")));
+        content.addView(navCard("Permissions & special access","Usage Access + Accessibility",()->show("permissions")));
         content.addView(section("CONTENT CONTROLS"),m(-1,-2,0,22,0,10));
         content.addView(navCard("YouTube Shorts","Control Shorts separately from regular videos",()->show("shorts")));
         content.addView(note("A restriction is shown as configured until its enforcement service is implemented and verified. This build does not yet block apps or Shorts."));
