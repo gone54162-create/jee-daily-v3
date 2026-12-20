@@ -59,6 +59,9 @@ jobs:
       - name: Apply final Focus UI and ambience routing polish
         run: python3 tools/cadence_final_polish.py
 
+      - name: Apply requested glass UI, audio, Screen Time and category refinements
+        run: python3 tools/cadence_feedback_polish.py
+
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
 
