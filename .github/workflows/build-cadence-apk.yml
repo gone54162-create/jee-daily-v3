@@ -414,22 +414,15 @@ jobs:
           addPermissionStep("5 · Notification Access","Allows Cadence to receive notification events. Cadence does not read or store notification text.",hasNotificationAccess(),"ENABLED",()->beginRestrictedPermissionSetup("notifications"));'''
           if old not in s: raise SystemExit('Permission action anchors missing')
           s=s.replace(old,new,1)
-          old='''        if(Build.VERSION.SDK_INT>=33 && !hasAccessibilityAccess()) {
-              content.addView(note("If Android shows ‘Restricted setting’ for Accessibility, open Cadence App info → ⋮ → Allow restricted settings, then return here and enable Cadence under Installed apps."),m(-1,-2,0,0,0,8));
-              Button appInfo=button("Open Cadence App info");appInfo.setOnClickListener(v->openCadenceAppInfo());content.addView(appInfo,m(-1,dp(46),0,0,0,8));
-          }'''
-          new='''        if(Build.VERSION.SDK_INT>=33 && (!hasAccessibilityAccess() || !hasNotificationAccess())) {
+          start=s.index('        if(Build.VERSION.SDK_INT>=33 && !hasAccessibilityAccess()) {',s.index('    private void renderPermissions()'))
+          end=s.index('        content.addView(backButton("Back to Blocks","blocks"));',start)
+          s=s[:start]+'''        if(Build.VERSION.SDK_INT>=33 && (!hasAccessibilityAccess() || !hasNotificationAccess())) {
               content.addView(note("If Android blocks Accessibility or Notification Access as a restricted setting, Cadence will first open its App info page. Tap ⋮ → Allow restricted settings → confirm. When you return, Cadence opens the requested permission screen automatically."),m(-1,-2,0,0,0,8));
-          }'''
-          if old not in s: raise SystemExit('Restricted settings guidance block missing')
-          s=s.replace(old,new,1)
-          old='''        @Override protected void onResume() {
-              super.onResume();
-              if(content!=null)show(page);
-              if(CadenceStore.sessionRunning(this)) restoreSelectedFocusSound();
-              else CadenceFocusAudio.stop();
-          }'''
-          new='''        @Override protected void onResume() {
+          }
+  '''+s[end:]
+          start=s.index('        @Override protected void onResume()')
+          end=s.index('    @Override protected void onNewIntent',start)
+          s=s[:start]+'''        @Override protected void onResume() {
               super.onResume();
               if(content!=null)show(page);
               if(CadenceStore.sessionRunning(this)) restoreSelectedFocusSound();
@@ -440,11 +433,11 @@ jobs:
                   if("accessibility".equals(pending))openAccessibilitySettings();
                   else if("notifications".equals(pending))openNotificationSettings();
               }
-          }'''
-          if old not in s: raise SystemExit('onResume block missing')
-          s=s.replace(old,new,1)
-          needle='''    private void openAccessibilitySettings(){try{startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));}catch(Exception e){startActivity(new Intent(Settings.ACTION_SETTINGS));}}'''
-          helper='''    private void beginRestrictedPermissionSetup(String target){
+          }
+
+  '''+s[end:]
+          needle='    private void openAccessibilitySettings(){try{startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));}catch(Exception e){startActivity(new Intent(Settings.ACTION_SETTINGS));}}'
+          helper=r'''    private void beginRestrictedPermissionSetup(String target){
               boolean granted="accessibility".equals(target)?hasAccessibilityAccess():hasNotificationAccess();
               if(granted){if("accessibility".equals(target))openAccessibilitySettings();else openNotificationSettings();return;}
               if(Build.VERSION.SDK_INT>=33){
@@ -459,7 +452,7 @@ jobs:
               }else if("accessibility".equals(target))openAccessibilitySettings();
               else openNotificationSettings();
           }
-          private void openAccessibilitySettings(){try{startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));}catch(Exception e){startActivity(new Intent(Settings.ACTION_SETTINGS));}}'''
+  '''+needle
           if needle not in s: raise SystemExit('Accessibility settings helper missing')
           s=s.replace(needle,helper,1)
           p.write_text(s)
