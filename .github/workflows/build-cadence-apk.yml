@@ -127,7 +127,15 @@ jobs:
         run: python3 tools/cadence_subtle_ambience.py
 
       - name: Apply separate Focus progress pages and final UI repair
-        run: python3 tools/cadence_progress_redesign.py
+        run: |
+          python3 tools/cadence_progress_redesign.py
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('app/src/main/java/com/jeedaily/v3/CadenceActivity.java')
+          s=p.read_text()
+          s=s.replace('Math.max(dp(3),(int)(getResources().getDisplayMetrics().widthPixels-dp(70))*fraction)', 'Math.max(dp(3),(int)((getResources().getDisplayMetrics().widthPixels-dp(70))*fraction))')
+          p.write_text(s)
+          PY
 
       - name: Verify final Cadence source and advance install version
         run: |
