@@ -137,6 +137,9 @@ jobs:
           p.write_text(s)
           PY
 
+      - name: Apply Penrose progress and schedule duration repair
+        run: python3 tools/cadence_penrose_schedule_fix.py
+
       - name: Add accurate focus percentages, calendar values and monthly average
         run: |
           python3 - <<'PY'
@@ -232,6 +235,10 @@ jobs:
             'MONTHLY TOTAL',
             'Recorded-day goal',
             'days with recorded focus',
+            'Tap to open daily report',
+            'draftPrefs.getInt("draft_focus_minutes",45)',
+            'item.put("focus_minutes"',
+            'item.put("break_minutes"',
           ]
           missing=[x for x in required if x not in s]
           if missing:
@@ -250,8 +257,8 @@ jobs:
           g=Path('app/build.gradle')
           t=g.read_text()
           import re
-          t,nc=re.subn(r'versionCode\s+\d+', 'versionCode 11', t, count=1)
-          t,nv=re.subn(r"versionName\s+'[^']+'", "versionName '1.10'", t, count=1)
+          t,nc=re.subn(r'versionCode\s+\d+', 'versionCode 12', t, count=1)
+          t,nv=re.subn(r"versionName\s+'[^']+'", "versionName '1.11'", t, count=1)
           if nc!=1 or nv!=1:
             raise SystemExit('Could not set the next Android install version')
           g.write_text(t)
