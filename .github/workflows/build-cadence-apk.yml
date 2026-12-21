@@ -142,9 +142,10 @@ jobs:
             raise SystemExit('Final source verification failed: '+', '.join(missing))
           admin=Path('app/src/main/java/com/jeedaily/v3/CadenceDeviceAdminReceiver.java')
           policy=Path('app/src/main/java/com/jeedaily/v3/CadenceDevicePolicy.java')
+          expiry=Path('app/src/main/java/com/jeedaily/v3/CadenceRestrictionExpiryReceiver.java')
           manifest=Path('app/src/main/AndroidManifest.xml').read_text()
-          if not admin.exists() or not policy.exists() or '.CadenceDeviceAdminReceiver' not in manifest:
-            raise SystemExit('Managed-device policy receiver or manifest registration missing')
+          if not admin.exists() or not policy.exists() or not expiry.exists() or '.CadenceDeviceAdminReceiver' not in manifest or '.CadenceRestrictionExpiryReceiver' not in manifest:
+            raise SystemExit('Managed-device policy receiver, expiry recovery, or manifest registration missing')
           g=Path('app/build.gradle')
           t=g.read_text()
           import re
