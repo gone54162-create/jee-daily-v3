@@ -115,7 +115,7 @@ replacement='''    private void addJeeWeeklyStats(){
   int height=goals[i]<=0?0:(int)(dp(76)*Math.min(100,pct[i])/100f);
   if(height>0)track.addView(fill,new android.widget.FrameLayout.LayoutParams(-1,Math.max(dp(2),height),Gravity.BOTTOM));
   col.addView(track,new LinearLayout.LayoutParams(-1,dp(80)));
-  String dayLabel=names[i]+(goals[i]>0?"\n"+Math.min(999,pct[i])+"%":"");
+  String dayLabel=names[i]+(goals[i]>0?"\\n"+Math.min(999,pct[i])+"%":"");
   col.addView(txt(dayLabel,8,MUTED,true),new LinearLayout.LayoutParams(-1,dp(30)));
   bars.addView(col,new LinearLayout.LayoutParams(0,dp(128),1));
         }
