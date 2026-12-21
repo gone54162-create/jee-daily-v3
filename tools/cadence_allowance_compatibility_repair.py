@@ -161,8 +161,8 @@ activity.write_text(a,encoding="utf-8")
 import re
 gradle=Path("app/build.gradle")
 g=gradle.read_text(encoding="utf-8")
-g,n1=re.subn(r'versionCode\\s+\\d+','versionCode 25',g,count=1)
-g,n2=re.subn(r"versionName\\s+'[^']+'","versionName '1.24'",g,count=1)
+g,n1=re.subn(r'versionCode\s+\d+','versionCode 25',g,count=1)
+g,n2=re.subn(r"versionName\s+'[^']+'","versionName '1.24'",g,count=1)
 if n1!=1 or n2!=1: raise SystemExit("Could not advance Android version to 1.24")
 gradle.write_text(g,encoding="utf-8")
 
