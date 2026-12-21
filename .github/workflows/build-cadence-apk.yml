@@ -318,6 +318,9 @@ jobs:
             raise SystemExit('Could not set the next Android install version')
           g.write_text(t)
           PY
+      - name: Apply polished 3D Penrose redesign
+        run: python3 tools/cadence_penrose_3d_polish.py
+
       - name: Export final compiled source for inspection
         run: zip -qr /tmp/cadence-final-source.zip app/src/main/java app/src/main/res app/src/main/AndroidManifest.xml app/build.gradle
       - name: Upload final compiled source
