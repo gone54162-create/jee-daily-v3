@@ -74,6 +74,9 @@ jobs:
       - name: Apply final requested Screen Time, category, audio and glass refinements
         run: python3 tools/cadence_final_feedback_pass.py
 
+      - name: Apply animated Penrose splash and UI sound cues
+        run: python3 tools/cadence_motion_splash_audio_upgrade.py
+
       - name: Apply final precision UI, H/M picker and smooth ambience repair
         run: python3 tools/cadence_precision_repair.py
 
