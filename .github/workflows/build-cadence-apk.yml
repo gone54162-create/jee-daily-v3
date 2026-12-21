@@ -250,8 +250,8 @@ jobs:
           g=Path('app/build.gradle')
           t=g.read_text()
           import re
-          t,nc=re.subn(r'versionCode\s+\d+', 'versionCode 9', t, count=1)
-          t,nv=re.subn(r"versionName\s+'[^']+'", "versionName '1.8'", t, count=1)
+          t,nc=re.subn(r'versionCode\s+\d+', 'versionCode 11', t, count=1)
+          t,nv=re.subn(r"versionName\s+'[^']+'", "versionName '1.10'", t, count=1)
           if nc!=1 or nv!=1:
             raise SystemExit('Could not set the next Android install version')
           g.write_text(t)
