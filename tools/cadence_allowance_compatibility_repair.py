@@ -140,4 +140,30 @@ if "private void renderReels()" not in s:
 s=s.replace('''addShortAppToggle("Instagram Reels","Feed-only detection where Instagram exposes its Reels selection.","com.instagram.android","instagram_reels_enabled");''','''addShortAppToggle("Instagram","Whole-app restriction · Reels-only detection is not yet verified.","com.instagram.android","short_app_block_com.instagram.android");''')
 s=s.replace('''content.addView(note("No app is selected automatically. YouTube Shorts and Instagram Reels use feed-level detection; the other switches block the entire selected app during timed Focus."),m(-1,-2,0,0,0,10));''','''content.addView(note("No app is selected automatically. YouTube Shorts uses feed-level detection; the other switches apply whole-app restrictions."),m(-1,-2,0,0,0,10));''')
 activity.write_text(s,encoding="utf-8")
+# Keep the legacy YouTube limit page and the per-app allowance on the same stored value.
+store=PKG/"CadenceStore.java"
+st=store.read_text(encoding="utf-8")
+st=st.replace('''static void setLimitMinutes(Context c, int v) { p(c).edit().putInt("youtube_limit_minutes", Math.max(1, Math.min(v, 1440))).putBoolean("youtube_allowance_enabled",true).apply(); }''',
+'''static void setLimitMinutes(Context c, int v) { int value=Math.max(1,Math.min(v,1440)); p(c).edit().putInt("youtube_limit_minutes",value).putInt("daily_limit_com.google.android.youtube",value).putBoolean("youtube_allowance_enabled",true).apply(); }''')
+store.write_text(st,encoding="utf-8")
+
+# Require the user to select YouTube before its allowance can block the whole app.
+activity=PKG/"CadenceActivity.java"
+a=activity.read_text(encoding="utf-8")
+a=a.replace('''When YouTube reaches the saved limit, Cadence blocks YouTube until the next local day. This rule works independently of the general app-blocking switch.''',
+'''Select YouTube in Choose apps for its saved allowance to be enforced. Cadence will block it only after the selected app reaches its limit; YouTube is never selected automatically.''')
+# Do not let the dedicated Shorts screen enable a rule without Accessibility.
+a=a.replace('''toggle.setOnCheckedChangeListener((button,enabled)->getSharedPreferences("cadence_v4",MODE_PRIVATE).edit().putBoolean("youtube_shorts_enabled",enabled).apply());''',
+'''toggle.setOnCheckedChangeListener((button,enabled)->{if(enabled&&!hasAccessibilityAccess()){button.setChecked(false);show("permissions");return;}getSharedPreferences("cadence_v4",MODE_PRIVATE).edit().putBoolean("youtube_shorts_enabled",enabled).apply();});''')
+activity.write_text(a,encoding="utf-8")
+
+# Advance install version after the failed intermediate compile.
+import re
+gradle=Path("app/build.gradle")
+g=gradle.read_text(encoding="utf-8")
+g,n1=re.subn(r'versionCode\\s+\\d+','versionCode 25',g,count=1)
+g,n2=re.subn(r"versionName\\s+'[^']+'","versionName '1.24'",g,count=1)
+if n1!=1 or n2!=1: raise SystemExit("Could not advance Android version to 1.24")
+gradle.write_text(g,encoding="utf-8")
+
 print("Per-app allowance enforcement, foreground polling and missing short-form pages restored.")
