@@ -247,16 +247,25 @@ icon.write_text(r'''<vector xmlns:android="http://schemas.android.com/apk/res/an
     <path android:fillColor="#F0DFFF" android:pathData="M28,71 L33,70 L29,77 L24,78 Z"/>
 </vector>''')
 
+# Use the actual approved glossy-purple Penrose artwork as the launcher bitmap.
+import base64
+launcher = Path("app/src/main/res/mipmap-xxxhdpi/cadence_launcher.jpg")
+launcher.parent.mkdir(parents=True, exist_ok=True)
+launcher_bytes = base64.b64decode(Path("tools/cadence_penrose_icon.jpg.b64").read_text().strip())
+if not launcher_bytes.startswith(bytes([0xff, 0xd8, 0xff])):
+    raise RuntimeError("Launcher artwork is not a valid JPEG")
+launcher.write_bytes(launcher_bytes)
+
 manifest = Path("app/src/main/AndroidManifest.xml")
 m = manifest.read_text()
-m = m.replace('android:icon="@drawable/ic_jee_mark"', 'android:icon="@drawable/ic_jee_mark"')
-m = m.replace('android:roundIcon="@drawable/ic_jee_mark"', 'android:roundIcon="@drawable/ic_jee_mark"')
+m = m.replace('android:icon="@drawable/ic_jee_mark"', 'android:icon="@mipmap/cadence_launcher"')
+m = m.replace('android:roundIcon="@drawable/ic_jee_mark"', 'android:roundIcon="@mipmap/cadence_launcher"')
 manifest.write_text(m)
 
 # Ensure this repair is an installable update, not the previous 1.15 package.
 gradle = Path("app/build.gradle")
 g = gradle.read_text()
-g, n1 = re.subn(r'versionCode\s+\d+', 'versionCode 17', g, count=1)
+g, n1 = re.subn(r'versionCode\s+\d+', 'versionCode 18', g, count=1)
 g, n2 = re.subn(r"versionName\s+'[^']+'", "versionName '1.16'", g, count=1)
 if n1 != 1 or n2 != 1:
     raise RuntimeError("Could not update Cadence version")
