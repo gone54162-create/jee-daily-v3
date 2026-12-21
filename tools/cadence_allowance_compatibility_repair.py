@@ -382,3 +382,15 @@ if "TYPE_ACCESSIBILITY_OVERLAY" not in service.read_text(encoding="utf-8"): rais
 if "getWindows()" not in service.read_text(encoding="utf-8"): raise SystemExit("Interactive window scan missing")
 if "onDisableRequested" not in receiver.read_text(encoding="utf-8"): raise SystemExit("Device Admin warning missing")
 print("Cadence split-screen/floating-window enforcement and uninstall warning protection patched.")
+
+
+# Java compile fix: query the active-admin state inside the click callback
+# instead of capturing the mutable setup variable.
+from pathlib import Path
+p=Path("app/src/main/java/com/jeedaily/v3/CadenceActivity.java")
+s=p.read_text(encoding="utf-8")
+old="if(adminActive)new android.app.AlertDialog.Builder(this)"
+new="if(d!=null&&d.isAdminActive(CadenceDevicePolicy.admin(this)))new android.app.AlertDialog.Builder(this)"
+if old not in s: raise SystemExit("Uninstall warning dialog compile-fix anchor missing")
+p.write_text(s.replace(old,new,1),encoding="utf-8")
+print("Fixed admin-warning callback capture.")
