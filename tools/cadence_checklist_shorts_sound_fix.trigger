@@ -1,1 +1,1 @@
-Standalone Cadence 1.21 repair script build trigger.
+Retry Cadence 1.21 Checklist, quiet page transition and Shorts feed repair.
