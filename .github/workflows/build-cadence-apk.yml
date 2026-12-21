@@ -372,6 +372,16 @@ jobs:
       - name: Repair Checklist targets, page transition sound and YouTube Shorts
         run: python3 tools/cadence_checklist_shorts_sound_fix.py
 
+      - name: Apply Regain-style guided permissions and standard-mode protection
+        run: |
+          python3 - <<'PY'
+          import base64, zlib
+          from pathlib import Path
+          payload=Path('tools/cadence_regain_protection_upgrade.py.zlib.b64').read_text().strip()
+          source=zlib.decompress(base64.b64decode(payload))
+          exec(compile(source,'tools/cadence_regain_protection_upgrade.py','exec'))
+          PY
+
       - name: Export final compiled source for inspection
         run: zip -qr /tmp/cadence-final-source.zip app/src/main/java app/src/main/res app/src/main/AndroidManifest.xml app/build.gradle
       - name: Upload final compiled source
