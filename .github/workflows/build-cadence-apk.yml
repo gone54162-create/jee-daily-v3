@@ -127,19 +127,26 @@ jobs:
             'renderReels()',
             'youtube_shorts_enabled',
             'instagram_reels_enabled',
+            'carousel.addView(recommendation',
+            'INDIVIDUAL DAILY ALLOWANCES',
+            'ADVANCED PROTECTION',
+            'CadenceDevicePolicy.enterFocusRestrictions(this)',
+            'dailyLimitMinutes',
+            'CadenceDeviceAdminReceiver',
+            'new android.widget.FrameLayout(this)',
           ]
           missing=[x for x in required if x not in s]
           if missing:
             raise SystemExit('Final source verification failed: '+', '.join(missing))
           g=Path('app/build.gradle')
           t=g.read_text()
-          t=t.replace('versionCode 1','versionCode 3',1).replace("versionName '1.0'","versionName '1.2'",1)
+          t=t.replace('versionCode 1','versionCode 4',1).replace("versionName '1.0'","versionName '1.3'",1)
           if 'versionCode 3' not in t or "versionName '1.2'" not in t:
             raise SystemExit('Could not advance Android install version')
           g.write_text(t)
           PY
       - name: Export final compiled source for inspection
-        run: zip -qr /tmp/cadence-final-source.zip app/src/main/java app/src/main/res app/build.gradle
+        run: zip -qr /tmp/cadence-final-source.zip app/src/main/java app/src/main/res app/src/main/AndroidManifest.xml app/build.gradle
       - name: Upload final compiled source
         uses: actions/upload-artifact@v4
         with:
