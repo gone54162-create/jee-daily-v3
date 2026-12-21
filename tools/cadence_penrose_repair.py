@@ -232,3 +232,5 @@ gradle.write_text(g)
 if "renderFocusStats();" not in s or "PathMeasure" not in s or "Three alternating seam details" not in s:
     raise RuntimeError("Penrose / focus analytics repair verification failed")
 activity.write_text(s)
+
+# This repair is intentionally executed after the legacy Penrose patch in the build workflow.
