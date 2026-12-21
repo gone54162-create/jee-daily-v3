@@ -13,6 +13,16 @@ b='''        android.widget.FrameLayout character=new android.widget.FrameLayout
         String mark='''
 if a not in s: raise SystemExit('avatar overlay anchor missing')
 s=s.replace(a,b,1)
+for old,new in [
+    ('ofFloat(avatar,"translationY"','ofFloat(character,"translationY"'),
+    ('ofFloat(avatar,"rotation"','ofFloat(character,"rotation"'),
+    ('ofFloat(avatar,"scaleX"','ofFloat(character,"scaleX"'),
+    ('ofFloat(avatar,"scaleY"','ofFloat(character,"scaleY"'),
+    ('frame.setOnClickListener(v->{avatar.animate().cancel();avatar.setRotation(0f);avatar.setTranslationY(0f);avatar.animate().translationY(-dp(11)).rotation(4f).setDuration(180).withEndAction(()->avatar.animate().translationY(0f).rotation(0f).setDuration(260).start()).start();});',
+     'frame.setOnClickListener(v->{character.animate().cancel();character.setRotation(0f);character.setTranslationY(0f);character.animate().translationY(-dp(11)).rotation(4f).setDuration(180).withEndAction(()->character.animate().translationY(0f).rotation(0f).setDuration(260).start()).start();});')
+]:
+    if old not in s: raise SystemExit('character motion anchor missing: '+old[:45])
+    s=s.replace(old,new,1)
 method=r"""
     private View shreyaExpressionOverlay(String mood){
         return new View(this){
