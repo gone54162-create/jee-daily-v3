@@ -375,6 +375,96 @@ public final class CadenceDeviceAdminReceiver extends DeviceAdminReceiver {
 '''
 (PKG / "CadenceDeviceAdminReceiver.java").write_text(admin_receiver,encoding="utf-8")
 
+
+# Rebuild the managed policy backend with a timer-expiry safety release.
+policy_recovery = r'''package com.jeedaily.v3;
+import android.app.AlarmManager;
+import android.app.PendingIntent;
+import android.app.admin.DevicePolicyManager;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.os.Build;
+import android.os.UserManager;
+import java.util.Set;
+final class CadenceDevicePolicy {
+ private CadenceDevicePolicy(){}
+ static ComponentName admin(Context c){return new ComponentName(c,CadenceDeviceAdminReceiver.class);}
+ static DevicePolicyManager dpm(Context c){return (DevicePolicyManager)c.getSystemService(Context.DEVICE_POLICY_SERVICE);}
+ static boolean isDeviceOwner(Context c){try{return dpm(c)!=null&&dpm(c).isDeviceOwnerApp(c.getPackageName());}catch(Exception e){return false;}}
+ private static boolean enabled(Context c,String k){return c.getSharedPreferences("cadence_v4",Context.MODE_PRIVATE).getBoolean(k,false);}
+ private static PendingIntent expiryIntent(Context c,int flags){return PendingIntent.getBroadcast(c,7102,new Intent(c,CadenceRestrictionExpiryReceiver.class),flags|PendingIntent.FLAG_IMMUTABLE);}
+ private static void scheduleExpiry(Context c){
+  long end=CadenceStore.focusEnd(c),now=System.currentTimeMillis();if(end<=now||end==Long.MAX_VALUE)return;
+  AlarmManager alarm=(AlarmManager)c.getSystemService(Context.ALARM_SERVICE);if(alarm==null)return;
+  alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,end,expiryIntent(c,PendingIntent.FLAG_UPDATE_CURRENT));
+ }
+ private static void cancelExpiry(Context c){
+  AlarmManager alarm=(AlarmManager)c.getSystemService(Context.ALARM_SERVICE);if(alarm==null)return;
+  PendingIntent pi=expiryIntent(c,PendingIntent.FLAG_NO_CREATE);if(pi!=null){alarm.cancel(pi);pi.cancel();}
+ }
+ static void enterFocusRestrictions(android.app.Activity a){applyFocusRestrictions(a.getApplicationContext());}
+ static void leaveFocusRestrictions(android.app.Activity a){release(a.getApplicationContext());}
+ static void applyFocusRestrictions(Context c){
+  boolean active=CadenceStore.focusActive(c)&&!"stopwatch".equals(CadenceStore.sessionMode(c));
+  if(!isDeviceOwner(c)){cancelExpiry(c);return;}if(!active){release(c);return;}
+  scheduleExpiry(c);DevicePolicyManager d=dpm(c);ComponentName n=admin(c);
+  try{if(enabled(c,"advanced_block_windows")&&Build.VERSION.SDK_INT>=29)d.addUserRestriction(n,UserManager.DISALLOW_CREATE_WINDOWS);else if(Build.VERSION.SDK_INT>=29)d.clearUserRestriction(n,UserManager.DISALLOW_CREATE_WINDOWS);}catch(Exception ignored){}
+  try{d.setUninstallBlocked(n,c.getPackageName(),enabled(c,"advanced_protect_uninstall"));}catch(Exception ignored){}
+  reconcileSuspensions(c);
+ }
+ static void release(Context c){
+  cancelExpiry(c);if(!isDeviceOwner(c))return;
+  try{DevicePolicyManager d=dpm(c);ComponentName n=admin(c);if(Build.VERSION.SDK_INT>=29)d.clearUserRestriction(n,UserManager.DISALLOW_CREATE_WINDOWS);d.setUninstallBlocked(n,c.getPackageName(),false);}catch(Exception ignored){}
+  reconcileSuspensions(c);
+ }
+ static void reconcileAfterBoot(Context c){if(CadenceStore.focusActive(c)&&!"stopwatch".equals(CadenceStore.sessionMode(c)))applyFocusRestrictions(c);else release(c);}
+ static void reconcileSuspensions(Context c){
+  if(!isDeviceOwner(c)||Build.VERSION.SDK_INT<24)return;
+  boolean focusBlock=CadenceStore.focusActive(c)&&!"stopwatch".equals(CadenceStore.sessionMode(c))&&enabled(c,"advanced_block_split");
+  boolean allowanceBlock=CadenceEnforcement.isBlockingEnabled(c);
+  Set<String> selected=CadenceEnforcement.selectedPackages(c);
+  for(String pkg:selected){if(pkg==null||pkg.equals(c.getPackageName()))continue;
+   boolean suspend=focusBlock||(allowanceBlock&&CadenceEnforcement.allowanceExceeded(c,pkg));
+   try{dpm(c).setPackagesSuspended(admin(c),new String[]{pkg},suspend);}catch(Exception ignored){}
+  }
+ }
+ static boolean suspendIfManaged(Context c,String pkg){if(Build.VERSION.SDK_INT<24||!isDeviceOwner(c))return false;try{return dpm(c).setPackagesSuspended(admin(c),new String[]{pkg},true).length==0;}catch(Exception e){return false;}}
+ static void unsuspendIfManaged(Context c,String pkg){
+  if(Build.VERSION.SDK_INT<24||!isDeviceOwner(c))return;
+  try{boolean selected=CadenceEnforcement.selectedPackages(c).contains(pkg);
+   boolean focus=selected&&CadenceStore.focusActive(c)&&!"stopwatch".equals(CadenceStore.sessionMode(c))&&enabled(c,"advanced_block_split");
+   boolean limit=selected&&CadenceEnforcement.isBlockingEnabled(c)&&CadenceEnforcement.allowanceExceeded(c,pkg);
+   if(!focus&&!limit)dpm(c).setPackagesSuspended(admin(c),new String[]{pkg},false);
+  }catch(Exception ignored){}
+ }
+}
+'''
+(PKG/"CadenceDevicePolicy.java").write_text(policy_recovery,encoding="utf-8")
+
+expiry_receiver = r'''package com.jeedaily.v3;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+public final class CadenceRestrictionExpiryReceiver extends BroadcastReceiver {
+ @Override public void onReceive(Context context,Intent intent){
+  if(CadenceStore.focusActive(context)&&!"stopwatch".equals(CadenceStore.sessionMode(context)))
+   CadenceDevicePolicy.applyFocusRestrictions(context);
+  else CadenceDevicePolicy.release(context);
+ }
+}
+'''
+(PKG/"CadenceRestrictionExpiryReceiver.java").write_text(expiry_receiver,encoding="utf-8")
+
+manifest_path=Path("app/src/main/AndroidManifest.xml")
+manifest=manifest_path.read_text(encoding="utf-8")
+if ".CadenceRestrictionExpiryReceiver" not in manifest:
+ manifest=manifest.replace('''        <receiver android:name=".MidnightResetReceiver"''',
+ '''        <receiver android:name=".CadenceRestrictionExpiryReceiver" android:exported="false" />
+        <receiver android:name=".MidnightResetReceiver"''',1)
+manifest_path.write_text(manifest,encoding="utf-8")
+
+
 # Apply and release managed restrictions when Focus is paused, resumed, put on break, ended, or rebooted.
 store_path=PKG/"CadenceStore.java"
 store=store_path.read_text(encoding="utf-8")
@@ -398,6 +488,13 @@ boot=boot_path.read_text(encoding="utf-8")
 boot=boot.replace("DailyData.ensureToday(context);","CadenceDevicePolicy.reconcileAfterBoot(context);\n            DailyData.ensureToday(context);",1)
 boot=boot.replace("CadenceDevicePolicy.release(context);\n            CadenceDevicePolicy.reconcileAfterBoot(context);","CadenceDevicePolicy.reconcileAfterBoot(context);",1)
 boot_path.write_text(boot,encoding="utf-8")
+
+midnight_path=PKG/"MidnightResetReceiver.java"
+midnight=midnight_path.read_text(encoding="utf-8")
+if "CadenceDevicePolicy.reconcileSuspensions(context);" not in midnight:
+    midnight=midnight.replace("DailyData.ensureToday(context);","CadenceDevicePolicy.reconcileSuspensions(context);\n        DailyData.ensureToday(context);",1)
+midnight_path.write_text(midnight,encoding="utf-8")
+
 
 # Keep the fixed purple ambience visibly present behind every scrollable page.
 glass_path=PKG/"CadenceGlassBackground.java"
@@ -424,3 +521,5 @@ print("Cadence enforcement v2: per-app event usage, Focus/split-screen enforceme
 # Correct split-screen label for the actual enforcement backend.
 
 # Avoid a transient unlock during active Focus after reboot.
+
+# Ensure timed uninstall and app-suspension policies always expire and recover.
