@@ -396,6 +396,7 @@ store_path.write_text(store,encoding="utf-8")
 boot_path=PKG/"BootReceiver.java"
 boot=boot_path.read_text(encoding="utf-8")
 boot=boot.replace("DailyData.ensureToday(context);","CadenceDevicePolicy.reconcileAfterBoot(context);\n            DailyData.ensureToday(context);",1)
+boot=boot.replace("CadenceDevicePolicy.release(context);\n            CadenceDevicePolicy.reconcileAfterBoot(context);","CadenceDevicePolicy.reconcileAfterBoot(context);",1)
 boot_path.write_text(boot,encoding="utf-8")
 
 # Keep the fixed purple ambience visibly present behind every scrollable page.
@@ -421,3 +422,5 @@ print("Cadence enforcement v2: per-app event usage, Focus/split-screen enforceme
 # Ensure allowance edits immediately reconcile device-owner suspension state.
 
 # Correct split-screen label for the actual enforcement backend.
+
+# Avoid a transient unlock during active Focus after reboot.
