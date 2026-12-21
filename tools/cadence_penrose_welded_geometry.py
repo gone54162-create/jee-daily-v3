@@ -122,4 +122,14 @@ draw = r'''        @Override protected void onDraw(android.graphics.Canvas c){
         }'''
 source = source[:start] + draw + source[end:]
 activity.write_text(source)
+
+# Advance the Android install version so this repair can be installed over prior builds.
+import re
+gradle = Path("app/build.gradle")
+g = gradle.read_text()
+g, c = re.subn(r'versionCode\\s+\\d+', 'versionCode 17', g, count=1)
+g, v = re.subn(r"versionName\\s+'[^']+'", "versionName '1.16'", g, count=1)
+if c != 1 or v != 1:
+    raise SystemExit("Could not advance Cadence install version")
+gradle.write_text(g)
 print("Replaced independent beam/cap rendering with a welded Path.Op.UNION silhouette, shared extrusion and matching progress geometry.")
