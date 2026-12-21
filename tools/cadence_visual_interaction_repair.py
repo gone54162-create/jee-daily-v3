@@ -958,3 +958,241 @@ _new='''        updatePager[0]=()->pager.setText(String.format(java.util.Locale.
 if _old not in _t: raise RuntimeError("Pager callback declaration missing")
 _t=_t.replace(_old,_new,1)
 _activity.write_text(_t)
+
+
+
+# === Cadence advanced enforcement + functional recommendations ===
+from pathlib import Path
+P=Path("app/src/main/java/com/jeedaily/v3")
+a=P/"CadenceActivity.java"; s=a.read_text()
+
+# Keep ambient glass on a fixed root layer, not inside the scrolling content.
+s=s.replace(
+'''        shell.setBackground(glassBackground);glassBackground.setVisible(true,true);''',
+'''        shell.setBackgroundColor(Color.TRANSPARENT);''',1)
+s=s.replace(
+'''        setContentView(shell);
+        applyFocusBackground();''',
+'''        android.widget.FrameLayout root=new android.widget.FrameLayout(this);
+        root.setBackground(glassBackground);root.setWillNotDraw(false);
+        root.addView(shell,new android.widget.FrameLayout.LayoutParams(-1,-1));
+        setContentView(root);glassBackground.setVisible(true,true);
+        applyFocusBackground();''',1)
+
+# The previous carousel had zero children. Add all three actual recommendation pages.
+marker='''        content.addView(carousel,m(-1,-2,0,0,0,8));
+        pager.setGravity(Gravity.CENTER);'''
+cards='''        content.addView(carousel,m(-1,-2,0,0,0,8));
+        for(int i=0;i<templates.length;i++){
+            final int index=i;
+            LinearLayout recommendation=new LinearLayout(this);recommendation.setOrientation(LinearLayout.VERTICAL);
+            recommendation.setPadding(dp(18),dp(17),dp(18),dp(16));
+            android.graphics.drawable.GradientDrawable surface=new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xff30253d,0xff1b1924});
+            surface.setCornerRadius(dp(21));surface.setStroke(dp(1),0xff72558d);
+            recommendation.setBackground(surface);recommendation.setElevation(dp(9));
+            LinearLayout top=new LinearLayout(this);top.setGravity(Gravity.CENTER_VERTICAL);
+            top.addView(txt(templates[i][0],15,WHITE,true),new LinearLayout.LayoutParams(0,-2,1));
+            top.addView(txt("SESSION  "+templates[i][4],8,0xffc7a6ef,true));recommendation.addView(top);
+            TextView time=txt(templates[i][1]+"  —  "+templates[i][2],24,0xffe4d3fa,true);
+            time.setShadowLayer(dp(7),0,0,0x997b4be8);recommendation.addView(time,m(-1,-2,0,dp(14),0,dp(5)));
+            recommendation.addView(txt(templates[i][5],10,0xffc7b7d1,false),m(-1,-2,0,0,0,dp(12)));
+            recommendation.addView(txt("MON  ·  FRI     /     2 HOURS",8,0xff9c8da9,true),m(-1,-2,0,0,0,dp(12)));
+            Button use=button("Use this recommendation  ↗");
+            use.setOnClickListener(v->openScheduleTemplate(templates[index][0],templates[index][1],templates[index][2],templates[index][3]));
+            recommendation.addView(use,new LinearLayout.LayoutParams(-1,dp(46)));
+            carousel.addView(recommendation,new android.widget.FrameLayout.LayoutParams(-1,-2));
+        }
+        pager.setGravity(Gravity.CENTER);'''
+if marker in s and "carousel.addView(recommendation" not in s:s=s.replace(marker,cards,1)
+
+# Put individual allowance controls inside each distracting-app row area; remove the global target box.
+s=s.replace('''            content.addView(navCard("Daily usage allowance","Adjust the daily tracking target",()->show("limit")),m(-1,-2,0,8,0,10));''',
+'''            content.addView(section("INDIVIDUAL DAILY ALLOWANCES"),m(-1,-2,0,12,0,7));
+            java.util.ArrayList<String> allowanceApps=new java.util.ArrayList<>(CadenceEnforcement.selectedPackages(this));
+            java.util.Collections.sort(allowanceApps,(x,y)->appLabel(x).compareToIgnoreCase(appLabel(y)));
+            for(String pkg:allowanceApps){
+                final String target=pkg;long used=today.containsKey(pkg)?today.get(pkg):0L;
+                LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setPadding(dp(10),dp(7),dp(10),dp(7));row.setBackground(bg(0xff211e29,13));
+                ImageView icon=new ImageView(this);try{icon.setImageDrawable(getPackageManager().getApplicationIcon(pkg));}catch(Exception ignored){}
+                row.addView(icon,m(dp(32),dp(32),0,0,9,0));
+                LinearLayout labels=new LinearLayout(this);labels.setOrientation(LinearLayout.VERTICAL);
+                labels.addView(txt(appLabel(pkg),12,WHITE,true));
+                int lim=CadenceEnforcement.dailyLimitMinutes(this,pkg);
+                labels.addView(txt(compactUsage(used)+" used  /  "+CadenceEnforcement.formatLimit(lim)+" limit",9,used>=lim*60000L?0xffff526f:MUTED,false));
+                row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
+                row.addView(txt("EDIT  ›",9,0xffc7a6ef,true));row.setOnClickListener(v->showAppAllowanceDialog(target));
+                content.addView(row,m(-1,dp(56),0,0,0,5));
+            }''',1)
+
+# Add managed-only controls to Blocks page.
+anchor='''        addShortControlTile("Other Shorts","Separate controls for other short-video feeds",null,"other_shorts");
+
+        content.addView(navCard("Permissions","Usage Access and Accessibility status",()->show("permissions")),m(-1,-2,0,12,0,0));'''
+adv='''        addShortControlTile("Other Shorts","Separate controls for other short-video feeds",null,"other_shorts");
+
+        content.addView(section("ADVANCED PROTECTION"),m(-1,-2,0,14,0,7));
+        boolean managed=CadenceDevicePolicy.isDeviceOwner(this);
+        if(!managed)content.addView(note("Advanced system restrictions require Cadence to be provisioned as Android device owner. A normal APK install cannot grant these powers. Standard blocking remains available; do not reset your everyday phone just to enable managed mode."),m(-1,-2,0,0,0,8));
+        else content.addView(note("These restrictions apply only during a timed Focus session and are released when the session ends."),m(-1,-2,0,0,0,8));
+        addAdvancedProtectionTile("Block floating windows","Suppress supported overlay windows during Focus.","advanced_block_windows",managed);
+        addAdvancedProtectionTile("Block distracting apps in split screen","Use managed single-app Focus mode.","advanced_block_split",managed);
+        addAdvancedProtectionTile("Protect Cadence from uninstallation","Temporarily block removal while Focus is active.","advanced_protect_uninstall",managed);
+
+        content.addView(navCard("Permissions","Usage Access and Accessibility status",()->show("permissions")),m(-1,-2,0,12,0,0));'''
+if anchor in s and "ADVANCED PROTECTION" not in s:s=s.replace(anchor,adv,1)
+
+helpers='''    private void addAdvancedProtectionTile(String title,String detail,String key,boolean managed){
+        LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(11),dp(9),dp(10),dp(9));row.setBackground(bg(0xff211e29,14));
+        LinearLayout labels=new LinearLayout(this);labels.setOrientation(LinearLayout.VERTICAL);
+        labels.addView(txt(title,12,WHITE,true));labels.addView(txt(detail,9,MUTED,false),m(-1,-2,0,3,0,0));
+        row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
+        android.widget.Switch toggle=new android.widget.Switch(this);android.content.SharedPreferences p=getSharedPreferences("cadence_v4",MODE_PRIVATE);
+        toggle.setChecked(p.getBoolean(key,false));toggle.setEnabled(managed);
+        toggle.setOnCheckedChangeListener((b,on)->p.edit().putBoolean(key,on).apply());row.addView(toggle);
+        row.setOnClickListener(v->{if(!managed)new android.app.AlertDialog.Builder(this).setTitle("Managed-device setup required").setMessage("Android only allows these restrictions for an enrolled device owner. Standard installation cannot enable them.").setPositiveButton("OK",null).show();else toggle.setChecked(!toggle.isChecked());});
+        content.addView(row,m(-1,-2,0,0,0,6));
+    }
+    private void showAppAllowanceDialog(String pkg){
+        android.widget.NumberPicker picker=new android.widget.NumberPicker(this);picker.setMinValue(5);picker.setMaxValue(720);picker.setValue(CadenceEnforcement.dailyLimitMinutes(this,pkg));
+        picker.setFormatter(v->v<60?v+" min":(v/60)+"h"+(v%60==0?"":" "+(v%60)+"m"));
+        new android.app.AlertDialog.Builder(this).setTitle(appLabel(pkg)+" daily allowance").setView(picker)
+          .setPositiveButton("Save",(d,w)->{CadenceEnforcement.setDailyLimitMinutes(this,pkg,picker.getValue());show("blocks");})
+          .setNegativeButton("Cancel",null).show();
+    }
+'''
+if 'private void showAppAllowanceDialog' not in s:
+    s=s.replace('    private void addShortControlTile(',helpers+'    private void addShortControlTile(',1)
+
+# Active Focus acquires managed restrictions; leaving or pausing releases them.
+s=s.replace('''        page=target;
+        shell=new LinearLayout(this);''','''        page=target;
+        if(!"active_focus".equals(target))CadenceDevicePolicy.leaveFocusRestrictions(this);
+        shell=new LinearLayout(this);''',1)
+s=s.replace('''    private void renderActiveFocus() {
+        content.setPadding''','''    private void renderActiveFocus() {
+        CadenceDevicePolicy.enterFocusRestrictions(this);
+        content.setPadding''',1)
+s=s.replace('''show("active_focus");});''','''CadenceDevicePolicy.leaveFocusRestrictions(this);show("active_focus");});''',1)
+# Purple halo on the progress ring and purple text.
+s=s.replace('''paint.setColor(Color.rgb(167,139,250));canvas.drawArc(arc,-90,360f*progress,false,paint);''',
+'''paint.setColor(Color.rgb(167,139,250));paint.setShadowLayer(16f*d,0,0,0x997b4be8);canvas.drawArc(arc,-90,360f*progress,false,paint);paint.clearShadowLayer();''',1)
+s=s.replace('''else if(color==0xffff526f||color==0xffff7189||color==0xffff667f)t.setShadowLayer(dp(5),0,0,0x99ff526f);return t;''',
+'''else if(color==0xffff526f||color==0xffff7189||color==0xffff667f)t.setShadowLayer(dp(6),0,0,0xaaff526f);else if(color==0xffa78bfa||color==0xffc99bff||color==0xffe2d1f0||color==0xffc7a6ef)t.setShadowLayer(dp(6),0,0,0x997b4be8);return t;''',1)
+a.write_text(s)
+
+# Category selection is the source of truth for distracting apps.
+e=P/"CadenceEnforcement.java"; t=e.read_text()
+start=t.index("    static Set<String> selectedPackages(Context c) {")
+end=t.index("    static void saveSelectedPackages",start)
+t=t[:start]+'''    static Set<String> selectedPackages(Context c) {
+        Set<String> selected=new HashSet<>(prefs(c).getStringSet("blocked_packages",new HashSet<String>()));
+        android.content.SharedPreferences cats=c.getSharedPreferences("cadence_app_categories",Context.MODE_PRIVATE);
+        for(Map.Entry<String,?> item:cats.getAll().entrySet())if(item.getKey().startsWith("category_")){
+            String pkg=item.getKey().substring(9);
+            if("Distracting".equals(item.getValue()))selected.add(pkg);else selected.remove(pkg);
+        }
+        if(!"Distracting".equals(cats.getString("category_com.google.android.youtube","Neutral")))selected.remove("com.google.android.youtube");
+        return selected;
+    }
+'''+t[end:]
+# Insert per-app usage and limits before shouldBlock.
+idx=t.index("    static boolean shouldBlock(Context c, String packageName)")
+t=t[:idx]+'''    static int dailyLimitMinutes(Context c,String pkg){return Math.max(5,Math.min(720,prefs(c).getInt("daily_limit_"+pkg,60)));}
+    static void setDailyLimitMinutes(Context c,String pkg,int mins){prefs(c).edit().putInt("daily_limit_"+pkg,Math.max(5,Math.min(720,mins))).apply();}
+    static String formatLimit(int m){return m<60?m+"m":(m/60)+"h"+(m%60==0?"":" "+(m%60)+"m");}
+    static boolean allowanceExceeded(Context c,String pkg){
+        if(!hasUsageAccess(c)||!selectedPackages(c).contains(pkg))return false;
+        try{Calendar day=Calendar.getInstance();day.set(Calendar.HOUR_OF_DAY,0);day.set(Calendar.MINUTE,0);day.set(Calendar.SECOND,0);day.set(Calendar.MILLISECOND,0);
+            UsageStats u=((UsageStatsManager)c.getSystemService(Context.USAGE_STATS_SERVICE)).queryAndAggregateUsageStats(day.getTimeInMillis(),System.currentTimeMillis()).get(pkg);
+            return u!=null&&u.getTotalTimeInForeground()>=dailyLimitMinutes(c,pkg)*60000L;
+        }catch(Exception ex){return false;}
+    }
+'''+t[idx:]
+t=t.replace('''        // Selected apps are categorised for usage reporting only. Never block an entire app here.
+        return CadenceStore.blockHomeScreen(c) && isHomeScreenPackage(c,packageName);''',
+'''        if(CadenceStore.blockHomeScreen(c)&&isHomeScreenPackage(c,packageName))return true;
+        if(!allowanceExceeded(c,packageName)){CadenceDevicePolicy.unsuspendIfManaged(c,packageName);return false;}
+        if(CadenceDevicePolicy.isDeviceOwner(c))return !CadenceDevicePolicy.suspendIfManaged(c,packageName);
+        return true;''',1)
+e.write_text(t)
+
+# Device-owner backend: package suspension, kiosk lock task, window restriction and temporary uninstall block.
+(P/"CadenceDevicePolicy.java").write_text("""package com.jeedaily.v3;
+import android.app.Activity;
+import android.app.admin.DevicePolicyManager;
+import android.content.ComponentName;
+import android.content.Context;
+import android.os.UserManager;
+final class CadenceDevicePolicy {
+ private CadenceDevicePolicy(){}
+ static ComponentName admin(Context c){return new ComponentName(c,CadenceDeviceAdminReceiver.class);}
+ static DevicePolicyManager dpm(Context c){return (DevicePolicyManager)c.getSystemService(Context.DEVICE_POLICY_SERVICE);}
+ static boolean isDeviceOwner(Context c){try{return dpm(c).isDeviceOwnerApp(c.getPackageName());}catch(Exception e){return false;}}
+ static boolean on(Context c,String k){return c.getSharedPreferences("cadence_v4",0).getBoolean(k,false);}
+ static boolean locked(Activity a){try{return ((android.app.ActivityManager)a.getSystemService(Context.ACTIVITY_SERVICE)).getLockTaskModeState()!=android.app.ActivityManager.LOCK_TASK_MODE_NONE;}catch(Exception e){return false;}}
+ static void enterFocusRestrictions(Activity a){
+  Context c=a.getApplicationContext();if(!isDeviceOwner(c)||!CadenceStore.focusActive(c)||"stopwatch".equals(CadenceStore.sessionMode(c)))return;
+  DevicePolicyManager d=dpm(c);ComponentName n=admin(c);
+  try{
+   if(on(c,"advanced_block_windows")||on(c,"advanced_block_split")){
+    d.setLockTaskPackages(n,new String[]{c.getPackageName()});
+    if(android.os.Build.VERSION.SDK_INT>=28)d.setLockTaskFeatures(n,DevicePolicyManager.LOCK_TASK_FEATURE_NONE);
+    if(d.isLockTaskPermitted(c.getPackageName())&&!locked(a))a.startLockTask();
+   }
+   if(on(c,"advanced_protect_uninstall"))d.setUninstallBlocked(n,c.getPackageName(),true);
+  }catch(Exception ignored){}
+ }
+ static void leaveFocusRestrictions(Activity a){try{if(locked(a))a.stopLockTask();}catch(Exception ignored){}release(a);}
+ static void release(Context c){if(!isDeviceOwner(c))return;try{DevicePolicyManager d=dpm(c);ComponentName n=admin(c);
+  if(android.os.Build.VERSION.SDK_INT>=29)d.clearUserRestriction(n,UserManager.DISALLOW_CREATE_WINDOWS);
+  d.setUninstallBlocked(n,c.getPackageName(),false);
+ }catch(Exception ignored){}}
+ static boolean suspendIfManaged(Context c,String pkg){if(android.os.Build.VERSION.SDK_INT<24||!isDeviceOwner(c))return false;try{return dpm(c).setPackagesSuspended(admin(c),new String[]{pkg},true).length==0;}catch(Exception e){return false;}}
+ static void unsuspendIfManaged(Context c,String pkg){if(android.os.Build.VERSION.SDK_INT<24||!isDeviceOwner(c))return;try{dpm(c).setPackagesSuspended(admin(c),new String[]{pkg},false);}catch(Exception ignored){}}
+ static void recoverIfNoFocus(Context c){if(!CadenceStore.focusActive(c))release(c);}
+}
+""")
+(P/"CadenceDeviceAdminReceiver.java").write_text("""package com.jeedaily.v3;
+import android.app.admin.DeviceAdminReceiver;
+import android.app.admin.DevicePolicyManager;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.os.UserManager;
+public final class CadenceDeviceAdminReceiver extends DeviceAdminReceiver {
+ @Override public void onLockTaskModeEntering(Context c,Intent i,String pkg){
+  super.onLockTaskModeEntering(c,i,pkg);
+  if(android.os.Build.VERSION.SDK_INT>=29&&CadenceDevicePolicy.isDeviceOwner(c)&&c.getSharedPreferences("cadence_v4",0).getBoolean("advanced_block_windows",false))
+   try{DevicePolicyManager d=CadenceDevicePolicy.dpm(c);d.addUserRestriction(new ComponentName(c,CadenceDeviceAdminReceiver.class),UserManager.DISALLOW_CREATE_WINDOWS);}catch(Exception ignored){}
+ }
+ @Override public void onLockTaskModeExiting(Context c,Intent i){super.onLockTaskModeExiting(c,i);CadenceDevicePolicy.release(c);}
+}
+""")
+# Store lifecycle cleanup.
+st=P/"CadenceStore.java"; q=st.read_text()
+q=q.replace('''static boolean focusActive(Context c) { return sessionRunning(c) && !"break".equals(sessionPhase(c)); }''','''static boolean focusActive(Context c) { return sessionRunning(c) && !sessionPaused(c) && !"break".equals(sessionPhase(c)); }''')
+q=q.replace('''putString("session_phase","focus").apply(); }''','''putString("session_phase","focus").apply(); CadenceDevicePolicy.release(c); }''',1) if 'static void stopFocus' in q else q
+st.write_text(q)
+# Category changes release a previously suspended app.
+s=s.replace('''            .edit().putString("category_"+pkg,category).apply();
+    }''','''            .edit().putString("category_"+pkg,category).apply();
+        if(!"Distracting".equals(category))CadenceDevicePolicy.unsuspendIfManaged(this,pkg);
+    }''',1)
+a.write_text(s)
+# Register the admin receiver and metadata.
+m=Path("app/src/main/AndroidManifest.xml"); ms=m.read_text()
+if ".CadenceDeviceAdminReceiver" not in ms:
+ ms=ms.replace('''        <receiver android:name=".MidnightResetReceiver"''','''        <receiver android:name=".CadenceDeviceAdminReceiver" android:permission="android.permission.BIND_DEVICE_ADMIN" android:exported="true">
+            <meta-data android:name="android.app.device_admin" android:resource="@xml/cadence_device_admin" />
+            <intent-filter><action android:name="android.app.action.DEVICE_ADMIN_ENABLED" /></intent-filter>
+        </receiver>
+        <receiver android:name=".MidnightResetReceiver"''',1)
+m.write_text(ms)
+Path("app/src/main/res/xml/cadence_device_admin.xml").write_text('''<?xml version="1.0" encoding="utf-8"?>
+<device-admin xmlns:android="http://schemas.android.com/apk/res/android"><uses-policies /></device-admin>
+''')
+# Reboot clears temporary system restrictions; opening Active Focus can reapply them.
+b=P/"BootReceiver.java"; bs=b.read_text().replace("DailyData.ensureToday(context);","CadenceDevicePolicy.release(context);\\n            DailyData.ensureToday(context);",1);b.write_text(bs)
+print("Cadence advanced enforcement patch applied")
