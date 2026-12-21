@@ -320,6 +320,8 @@ jobs:
           PY
       - name: Apply polished 3D Penrose redesign
         run: python3 tools/cadence_penrose_3d_polish.py
+      - name: Repair 3D Penrose, restore Focus analytics and launcher mark
+        run: python3 tools/cadence_penrose_repair.py
 
       - name: Export final compiled source for inspection
         run: zip -qr /tmp/cadence-final-source.zip app/src/main/java app/src/main/res app/src/main/AndroidManifest.xml app/build.gradle
