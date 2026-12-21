@@ -28,7 +28,7 @@ splash=r'''
         center.setOrientation(LinearLayout.VERTICAL);
         center.setGravity(Gravity.CENTER);
         center.setAlpha(0f);
-        center.setScaleX(.42f); center.setScaleY(.42f);
+        center.setScaleX(.92f); center.setScaleY(.92f);
 
         android.widget.FrameLayout logoFrame = new android.widget.FrameLayout(this);
         logoFrame.setClipChildren(false); logoFrame.setClipToPadding(false);
@@ -46,8 +46,8 @@ splash=r'''
         setContentView(frame);
 
         android.animation.ValueAnimator reveal=android.animation.ValueAnimator.ofFloat(0f,1f);
-        reveal.setDuration(2750L);
-        reveal.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
+        reveal.setDuration(900L);
+        reveal.setInterpolator(new android.view.animation.DecelerateInterpolator());
         reveal.addUpdateListener(a->{
             float f=(Float)a.getAnimatedValue();
             spark.setReveal(f);
@@ -62,14 +62,14 @@ splash=r'''
 
         frame.postDelayed(()->{
             if(isFinishing())return;
-            center.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(760L)
-                .setInterpolator(new android.view.animation.OvershootInterpolator(0.72f)).start();
-        },2050L);
+            center.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(360L)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        },850L);
         // The original two-note Cadence signature lands as the completed loop settles.
-        frame.postDelayed(()->{if(!isFinishing())CadenceUiSounds.play(this,"launch");},2860L);
+        frame.postDelayed(()->{if(!isFinishing())CadenceUiSounds.play(this,"launch");},1260L);
         frame.postDelayed(()->{
             if(!isFinishing() && content==null) show("focus");
-        },4050L);
+        },1800L);
     }
 
     private final class CadenceSparkRevealView extends View {
