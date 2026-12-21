@@ -137,9 +137,6 @@ jobs:
           p.write_text(s)
           PY
 
-      - name: Apply Penrose progress and schedule duration repair
-        run: python3 tools/cadence_penrose_schedule_fix.py
-
       - name: Add accurate focus percentages, calendar values and monthly average
         run: |
           python3 - <<'PY'
@@ -184,6 +181,9 @@ jobs:
           if 'getInt("focus_goal_"+focusDayKey(timestamp),0)' not in q: raise SystemExit('Historical goal snapshot change failed')
           st.write_text(q)
           PY
+
+      - name: Apply Penrose progress and schedule duration repair
+        run: python3 tools/cadence_penrose_schedule_fix.py
 
       - name: Verify final Cadence source and advance install version
         run: |
