@@ -184,18 +184,29 @@ s=s[:start]+carousel+s[end:]
 # Add a visible red glow to the Focus-page distracting label.
 s=s.replace('txt("● Distracting  "+compactUsage(distractingMs),9,0xffef7b82,true)','txt("● Distracting  "+compactUsage(distractingMs),9,0xffff526f,true)',1)
 
-# Draw animated purple ambience as a dedicated full-window view behind shell.
+# Replace either legacy root-drawable or intermediate background-view layer.
 s=s.replace('''        CadenceGlassBackground glassBackground=new CadenceGlassBackground();
         shell.setBackgroundColor(Color.TRANSPARENT);''','''        shell.setBackgroundColor(Color.TRANSPARENT);''',1)
-s=s.replace('''        android.widget.FrameLayout root=new android.widget.FrameLayout(this);
-        root.setBackground(glassBackground);root.setWillNotDraw(false);
+old_layer="""android.widget.FrameLayout root=new android.widget.FrameLayout(this);
+        root.setBackgroundColor(Color.TRANSPARENT);
+        View ambienceLayer=new View(this);ambienceLayer.setBackground(glassBackground);
+        root.addView(ambienceLayer,new android.widget.FrameLayout.LayoutParams(-1,-1));
         root.addView(shell,new android.widget.FrameLayout.LayoutParams(-1,-1));
-        setContentView(root);glassBackground.setVisible(true,true);''','''        android.widget.FrameLayout root=new android.widget.FrameLayout(this);
+        setContentView(root);glassBackground.setVisible(true,true);ambienceLayer.invalidate();"""
+new_layer="""android.widget.FrameLayout root=new android.widget.FrameLayout(this);
         root.setBackgroundColor(0xff050509);root.setWillNotDraw(false);
         CadenceAmbienceView ambience=new CadenceAmbienceView(this);
         root.addView(ambience,new android.widget.FrameLayout.LayoutParams(-1,-1));
         root.addView(shell,new android.widget.FrameLayout.LayoutParams(-1,-1));
-        setContentView(root);ambience.setVisibility(View.VISIBLE);ambience.invalidate();''',1)
+        setContentView(root);ambience.setVisibility(View.VISIBLE);ambience.invalidate();"""
+direct_layer="""android.widget.FrameLayout root=new android.widget.FrameLayout(this);
+        root.setBackground(glassBackground);root.setWillNotDraw(false);
+        root.addView(shell,new android.widget.FrameLayout.LayoutParams(-1,-1));
+        setContentView(root);glassBackground.setVisible(true,true);"""
+if new_layer not in s:
+    if old_layer in s:s=s.replace(old_layer,new_layer,1)
+    elif direct_layer in s:s=s.replace(direct_layer,new_layer,1)
+    else:raise RuntimeError("Could not find either known root ambience implementation")
 activity.write_text(s,encoding='utf-8')
 
 # Store focus sessions by their real start/end timestamps and by start day.
