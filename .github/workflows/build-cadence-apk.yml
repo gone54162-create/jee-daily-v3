@@ -127,14 +127,7 @@ jobs:
         run: python3 tools/cadence_subtle_ambience.py
 
       - name: Apply separate Focus progress pages and final UI repair
-        run: |
-          python3 - <<'PY'
-          import base64,zlib
-          from pathlib import Path
-          encoded=Path('tools/cadence_progress_redesign.py.zlib.b64').read_text().strip()
-          Path('/tmp/cadence_progress_redesign.py').write_bytes(zlib.decompress(base64.b64decode(encoded)))
-          PY
-          python3 /tmp/cadence_progress_redesign.py
+        run: python3 tools/cadence_progress_redesign.py
 
       - name: Verify final Cadence source and advance install version
         run: |
