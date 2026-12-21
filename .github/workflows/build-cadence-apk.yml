@@ -185,6 +185,61 @@ jobs:
       - name: Apply Penrose progress and schedule duration repair
         run: python3 tools/cadence_penrose_schedule_fix.py
 
+      - name: Apply true Penrose identity and proportional progress
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('app/src/main/java/com/jeedaily/v3/CadenceActivity.java')
+          s=p.read_text()
+          start=s.index('    private void renderDailyFocusProgress(){')
+          end=s.index('\n    private void progressPageHeader(',start)
+          new='''    private void renderDailyFocusProgress(){
+                  CadenceStore.ensureDailyGoalSnapshot(this);
+                  long done=CadenceStore.currentFocusMs(this),goal=CadenceStore.dailyGoalMinutes(this)*60000L;
+                  float fraction=goal<=0?0f:Math.max(0f,Math.min(1f,done/(float)goal));
+                  LinearLayout card=card();card.setOrientation(LinearLayout.VERTICAL);card.setGravity(Gravity.CENTER_HORIZONTAL);card.setPadding(dp(15),dp(14),dp(15),dp(14));card.setBackground(bg(0xff17131f,18));card.setOnClickListener(v->show("focus_progress_daily"));
+                  TextView heading=txt("DAILY FOCUS PROGRESS",10,0xffe0d2ed,true);heading.setGravity(Gravity.CENTER);card.addView(heading,m(-1,-2,0,0,0,2));
+                  android.widget.FrameLayout emblem=new android.widget.FrameLayout(this);emblem.addView(new PenroseProgressView(this,fraction),new android.widget.FrameLayout.LayoutParams(-1,-1));
+                  LinearLayout inside=new LinearLayout(this);inside.setOrientation(LinearLayout.VERTICAL);inside.setGravity(Gravity.CENTER);
+                  TextView amount=txt(formatDuration(done),17,WHITE,true);amount.setGravity(Gravity.CENTER);
+                  TextView target=txt("of "+formatDuration(goal),10,0xffc9bfd3,false);target.setGravity(Gravity.CENTER);
+                  TextView percent=txt(Math.round(done*100.0/Math.max(1L,goal))+"%",11,0xffd9b8ff,true);percent.setGravity(Gravity.CENTER);
+                  inside.addView(amount);inside.addView(target,m(-1,-2,0,1,0,1));inside.addView(percent,m(-1,-2,0,3,0,0));
+                  emblem.addView(inside,new android.widget.FrameLayout.LayoutParams(dp(112),dp(76),Gravity.CENTER));card.addView(emblem,new LinearLayout.LayoutParams(dp(214),dp(184)));
+                  TextView hint=txt("Tap to open daily report",9,MUTED,false);hint.setGravity(Gravity.CENTER);card.addView(hint);content.addView(card,m(-1,-2,0,0,0,15));
+              }
+              private final class PenroseProgressView extends View {
+                  private final android.graphics.Paint paint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);private final android.graphics.Path shape=new android.graphics.Path();private final float progress;
+                  PenroseProgressView(Context c,float f){super(c);progress=Math.max(0f,Math.min(1f,f));setLayerType(View.LAYER_TYPE_SOFTWARE,null);}
+                  @Override protected void onDraw(android.graphics.Canvas c){super.onDraw(c);float w=getWidth(),h=getHeight(),cx=w/2f,top=dp(17),bottom=h-dp(17),left=dp(24),right=w-dp(24),sw=dp(17);
+                      shape.reset();shape.moveTo(cx,top);shape.lineTo(right,bottom);shape.lineTo(left,bottom);shape.close();
+                      paint.setStyle(android.graphics.Paint.Style.STROKE);paint.setStrokeWidth(sw);paint.setStrokeCap(android.graphics.Paint.Cap.BUTT);paint.setStrokeJoin(android.graphics.Paint.Join.BEVEL);paint.setColor(0xffaeb0bd);paint.clearShadowLayer();c.drawPath(shape,paint);
+                      android.graphics.PathMeasure pm=new android.graphics.PathMeasure(shape,false);android.graphics.Path lit=new android.graphics.Path();pm.getSegment(0,pm.getLength()*progress,lit,true);paint.setColor(0xffbd83ff);paint.setStrokeWidth(sw);paint.setShadowLayer(dp(12),0,0,0xaa8b35ff);c.drawPath(lit,paint);paint.clearShadowLayer();
+                      paint.setStrokeWidth(dp(2));paint.setColor(0xffe5dff0);c.drawPath(shape,paint);
+                      // Alternating dark corner masks create the impossible over-under beam junctions.
+                      paint.setStyle(android.graphics.Paint.Style.FILL);paint.setColor(0xff17131f);float r=dp(7);c.drawCircle(cx,top,r,paint);c.drawCircle(right,bottom,r,paint);c.drawCircle(left,bottom,r,paint);
+                      paint.setStyle(android.graphics.Paint.Style.STROKE);paint.setStrokeWidth(sw);paint.setColor(0xffaeb0bd);
+                      android.graphics.Path e1=new android.graphics.Path();e1.moveTo(cx+dp(5),top+dp(8));e1.lineTo(right-dp(8),bottom-dp(5));c.drawPath(e1,paint);
+                      android.graphics.Path e2=new android.graphics.Path();e2.moveTo(right-dp(9),bottom);e2.lineTo(left+dp(9),bottom);c.drawPath(e2,paint);
+                      android.graphics.Path e3=new android.graphics.Path();e3.moveTo(left+dp(8),bottom-dp(5));e3.lineTo(cx-dp(5),top+dp(8));c.drawPath(e3,paint);
+                  }
+              }
+          '''
+          s=s[:start]+new+s[end:]
+          p.write_text(s)
+          icon=Path('app/src/main/res/drawable/ic_jee_mark.xml')
+          icon.write_text('''<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="#100C18" android:pathData="M0,0h108v108h-108z"/>
+              <path android:fillColor="#AEB0BD" android:pathData="M50,13 L61,13 L91,72 L80,78 Z"/>
+              <path android:fillColor="#AEB0BD" android:pathData="M80,72 L91,78 L26,78 L26,66 Z"/>
+              <path android:fillColor="#AEB0BD" android:pathData="M17,72 L47,13 L58,19 L28,78 Z"/>
+              <path android:fillColor="#8D43D8" android:pathData="M50,13 L61,13 L91,72 L80,78 Z"/>
+              <path android:fillColor="#B879FF" android:pathData="M80,72 L91,78 L57,78 L51,66 Z"/>
+              <path android:fillColor="#8D43D8" android:pathData="M17,72 L34,39 L45,45 L28,78 Z"/>
+          </vector>''')
+          if 'PenroseProgressView' not in p.read_text() or '0xffaeb0bd' not in p.read_text(): raise SystemExit('Penrose progress verification failed')
+          PY
+
       - name: Verify final Cadence source and advance install version
         run: |
           python3 - <<'PY'
@@ -257,8 +312,8 @@ jobs:
           g=Path('app/build.gradle')
           t=g.read_text()
           import re
-          t,nc=re.subn(r'versionCode\s+\d+', 'versionCode 12', t, count=1)
-          t,nv=re.subn(r"versionName\s+'[^']+'", "versionName '1.11'", t, count=1)
+          t,nc=re.subn(r'versionCode\s+\d+', 'versionCode 13', t, count=1)
+          t,nv=re.subn(r"versionName\s+'[^']+'", "versionName '1.12'", t, count=1)
           if nc!=1 or nv!=1:
             raise SystemExit('Could not set the next Android install version')
           g.write_text(t)
