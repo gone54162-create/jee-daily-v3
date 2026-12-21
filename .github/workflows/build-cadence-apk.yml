@@ -391,6 +391,16 @@ jobs:
               raise SystemExit('Accessibility interrupt lifecycle verification failed')
           p.write_text(s)
           PY
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java')
+          s=p.read_text()
+          old='if(foreground.equals(getPackageName())){removeOverlayBlock();return;}'
+          new='if(foreground.equals(getPackageName())){String cls=event.getClassName()==null?"":event.getClassName().toString();if(cls.endsWith("CadenceActivity")||cls.endsWith("CadenceBlockedActivity"))removeOverlayBlock();return;}'
+          if old not in s: raise SystemExit('Cadence foreground overlay lifecycle anchor missing')
+          s=s.replace(old,new,1)
+          p.write_text(s)
+          PY
 
       - name: Export final compiled source for inspection
         run: zip -qr /tmp/cadence-final-source.zip app/src/main/java app/src/main/res app/src/main/AndroidManifest.xml app/build.gradle
