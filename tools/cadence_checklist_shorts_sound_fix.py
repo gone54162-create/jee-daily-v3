@@ -10,62 +10,73 @@ s=activity.read_text(encoding="utf-8")
 d=store.read_text(encoding="utf-8")
 a=service.read_text(encoding="utf-8")
 
-# Persist per-date question and lecture targets. Missing legacy dates stay explicitly untracked.
-old='''            if(!previous.isEmpty())p.edit().putInt("history_"+previous+"_lectures",p.getInt("lectures",0)).putInt("history_"+previous+"_questions",p.getInt("questions",0)).apply();
-  SharedPreferences.Editor editor = p.edit().putString("date", today).putInt("lectures", 0).putInt("questions", 0)
-      .putBoolean("check_0", false).putBoolean("check_1", false)
-      .putBoolean("check_2", false).putBoolean("check_3", false);
-  if (!p.contains("target")) editor.putInt("target", 30);
-  if (!p.contains("lecture_target")) editor.putInt("lecture_target", 5);
-  editor.apply();'''
-new='''            if(!previous.isEmpty())p.edit()
-      .putInt("history_"+previous+"_lectures",p.getInt("lectures",0))
-      .putInt("history_"+previous+"_questions",p.getInt("questions",0))
-      .putInt("target_"+previous,p.getInt("target",30))
-      .putInt("lecture_target_"+previous,p.getInt("lecture_target",5)).apply();
-  SharedPreferences.Editor editor = p.edit().putString("date", today).putInt("lectures", 0).putInt("questions", 0)
-      .putBoolean("check_0", false).putBoolean("check_1", false)
-      .putBoolean("check_2", false).putBoolean("check_3", false);
-  if (!p.contains("target")) editor.putInt("target", 30);
-  if (!p.contains("lecture_target")) editor.putInt("lecture_target", 5);
-  editor.putInt("target_"+today,p.getInt("target",30))
-      .putInt("lecture_target_"+today,p.getInt("lecture_target",5));
-  editor.apply();'''
-if old not in d: raise SystemExit("DailyData.ensureToday anchor missing")
-d=d.replace(old,new,1)
-old='''    static int lectureTarget(Context c) { ensureToday(c); return Math.max(1,prefs(c).getInt("lecture_target",5)); }
-    static void setLectureTarget(Context c,int target) { ensureToday(c);prefs(c).edit().putInt("lecture_target",Math.max(1,Math.min(100,target))).apply(); }
-    static String key(java.util.Calendar day) { return new java.text.SimpleDateFormat("yyyy-MM-dd",Locale.US).format(day.getTime()); }
-    static int history(Context c,String date,boolean lectures) { ensureToday(c);SharedPreferences p=prefs(c);String k=lectures?"lectures":"questions";return date.equals(todayKey())?p.getInt(k,0):p.getInt("history_"+date+"_"+k,0); }'''
-new='''    static int lectureTarget(Context c) { ensureToday(c); return Math.max(1,prefs(c).getInt("lecture_target",5)); }
-    static void setLectureTarget(Context c,int target) { ensureToday(c);int v=Math.max(1,Math.min(1000,target));prefs(c).edit().putInt("lecture_target",v).putInt("lecture_target_"+todayKey(),v).apply(); }
-    static String key(java.util.Calendar day) { return new java.text.SimpleDateFormat("yyyy-MM-dd",Locale.US).format(day.getTime()); }
-    static int targetForDate(Context c,String date,boolean lectures) { ensureToday(c);SharedPreferences p=prefs(c);return p.getInt((lectures?"lecture_target_":"target_")+date,0); }
-    static int history(Context c,String date,boolean lectures) { ensureToday(c);SharedPreferences p=prefs(c);String k=lectures?"lectures":"questions";return date.equals(todayKey())?p.getInt(k,0):p.getInt("history_"+date+"_"+k,0); }'''
-if old not in d: raise SystemExit("DailyData target accessors anchor missing")
-d=d.replace(old,new,1)
-old='''        ensureToday(c); prefs(c).edit().putInt("target", Math.max(1, Math.min(500, target))).apply();'''
-new='''        ensureToday(c);int v=Math.max(1,Math.min(1000,target));prefs(c).edit().putInt("target",v).putInt("target_"+todayKey(),v).apply();'''
-if old not in d: raise SystemExit("DailyData.setTarget anchor missing")
-d=d.replace(old,new,1)
-same_day='''            editor.apply();
-        }
-    }
+# Persist per-date question and lecture targets without fabricating old target history.
+def replace_method(src, signature, replacement):
+    start=src.find(signature)
+    if start<0: raise SystemExit("Missing method: "+signature)
+    brace=src.find("{",start);depth=0
+    for i in range(brace,len(src)):
+        if src[i]=="{": depth+=1
+        elif src[i]=="}":
+            depth-=1
+            if depth==0: return src[:start]+replacement+src[i+1:]
+    raise SystemExit("Unclosed method: "+signature)
 
-    static int lectures'''
-same_day_new='''            editor.apply();
-        } else {
-  String targetKey="target_"+today,lectureKey="lecture_target_"+today;
-  if(!p.contains(targetKey)||!p.contains(lectureKey))p.edit()
-      .putInt(targetKey,p.getInt("target",30))
-      .putInt(lectureKey,p.getInt("lecture_target",5)).apply();
+ensure='''    static void ensureToday(Context c) {
+        SharedPreferences p=prefs(c);
+        String today=todayKey();
+        String previous=p.getString("date","");
+        if(!today.equals(previous)) {
+            if(!previous.isEmpty()) p.edit()
+                .putInt("history_"+previous+"_lectures",p.getInt("lectures",0))
+                .putInt("history_"+previous+"_questions",p.getInt("questions",0))
+                .putInt("target_"+previous,p.getInt("target",30))
+                .putInt("lecture_target_"+previous,p.getInt("lecture_target",5)).apply();
+            SharedPreferences.Editor editor=p.edit().putString("date",today)
+                .putInt("lectures",0).putInt("questions",0)
+                .putBoolean("check_0",false).putBoolean("check_1",false)
+                .putBoolean("check_2",false).putBoolean("check_3",false);
+            if(!p.contains("target")) editor.putInt("target",30);
+            if(!p.contains("lecture_target")) editor.putInt("lecture_target",5);
+            editor.putInt("target_"+today,p.getInt("target",30))
+                .putInt("lecture_target_"+today,p.getInt("lecture_target",5));
+            editor.apply();
+        } else if(!p.contains("target_"+today)||!p.contains("lecture_target_"+today)) {
+            p.edit().putInt("target_"+today,p.getInt("target",30))
+                .putInt("lecture_target_"+today,p.getInt("lecture_target",5)).apply();
         }
+    }'''
+d=replace_method(d,"    static void ensureToday(Context c) {",ensure)
+setq='''    static void setTarget(Context c,int target) {
+        ensureToday(c);int v=Math.max(1,Math.min(1000,target));
+        prefs(c).edit().putInt("target",v).putInt("target_"+todayKey(),v).apply();
+    }'''
+d=replace_method(d,"    static void setTarget(Context c, int target) {",setq)
+setl='''    static void setLectureTarget(Context c,int target) {
+        ensureToday(c);int v=Math.max(1,Math.min(1000,target));
+        prefs(c).edit().putInt("lecture_target",v).putInt("lecture_target_"+todayKey(),v).apply();
+    }'''
+if "static void setLectureTarget(Context c,int target)" in d:
+    d=replace_method(d,"    static void setLectureTarget(Context c,int target) {",setl)
+elif "static void setLectureTarget(Context c, int target)" in d:
+    d=replace_method(d,"    static void setLectureTarget(Context c, int target) {",setl.replace("setLectureTarget(Context c,int target)","setLectureTarget(Context c, int target)"))
+else: raise SystemExit("Missing lecture target setter")
+hist='''    static int targetForDate(Context c,String date,boolean lectures) {
+        ensureToday(c);SharedPreferences p=prefs(c);
+        return p.getInt((lectures?"lecture_target_":"target_")+date,0);
     }
-
-    static int lectures'''
-if same_day not in d: raise SystemExit("DailyData same-day snapshot anchor missing")
-d=d.replace(same_day,same_day_new,1)
-if 'static int targetForDate(Context c,String date,boolean lectures)' not in d: raise SystemExit("Target history method not installed")
+    static int history(Context c,String date,boolean lectures) {
+        ensureToday(c);SharedPreferences p=prefs(c);String k=lectures?"lectures":"questions";
+        return date.equals(todayKey())?p.getInt(k,0):p.getInt("history_"+date+"_"+k,0);
+    }'''
+if "static int history(Context c,String date,boolean lectures)" in d:
+    d=replace_method(d,"    static int history(Context c,String date,boolean lectures) {",hist)
+else: raise SystemExit("Missing Checklist history accessor")
+if "static int targetForDate(Context c,String date,boolean lectures)" not in d:
+    # Insert the new date-target accessor immediately before history().
+    marker="    static int history(Context c,String date,boolean lectures) {"
+    if marker not in d: raise SystemExit("Could not insert date target accessor")
+    d=d.replace(marker,"    static int targetForDate(Context c,String date,boolean lectures) { ensureToday(c);SharedPreferences p=prefs(c);return p.getInt((lectures?\"lecture_target_\":\"target_\")+date,0); }\n"+marker,1)
 store.write_text(d,encoding="utf-8")
 
 # Weekly bars use each day's own saved target, not the largest observed count.
