@@ -221,6 +221,7 @@ focus_method=r'''    private void renderFocus() {
             .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
     }'''
 s=s.replace(anchor,anchor+"\ns=replace_method(s,'private void renderFocus()',focus_method)\n",1);
+p.write_text(s)
 
 
 # App mark: dark aubergine atmosphere with three-dimensional purple beam faces and bevels.
