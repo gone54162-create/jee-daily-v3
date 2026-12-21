@@ -1194,5 +1194,5 @@ Path("app/src/main/res/xml/cadence_device_admin.xml").write_text('''<?xml versio
 <device-admin xmlns:android="http://schemas.android.com/apk/res/android"><uses-policies /></device-admin>
 ''')
 # Reboot clears temporary system restrictions; opening Active Focus can reapply them.
-b=P/"BootReceiver.java"; bs=b.read_text().replace("DailyData.ensureToday(context);","CadenceDevicePolicy.release(context);\\n            DailyData.ensureToday(context);",1);b.write_text(bs)
+b=P/"BootReceiver.java"; bs=b.read_text().replace("DailyData.ensureToday(context);","CadenceDevicePolicy.release(context);\n            DailyData.ensureToday(context);",1);b.write_text(bs)
 print("Cadence advanced enforcement patch applied")
