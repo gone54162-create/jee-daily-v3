@@ -6,8 +6,10 @@ s=p.read_text()
 # Add a face overlay that changes brows, eyelids and eye highlights while retaining the approved base character.
 a='''        frame.addView(avatar,new android.widget.FrameLayout.LayoutParams(-1,-1));
         String mark='''
-b='''        frame.addView(avatar,new android.widget.FrameLayout.LayoutParams(-1,-1));
-        frame.addView(shreyaExpressionOverlay(mood),new android.widget.FrameLayout.LayoutParams(-1,-1));
+b='''        android.widget.FrameLayout character=new android.widget.FrameLayout(this);
+        character.addView(avatar,new android.widget.FrameLayout.LayoutParams(-1,-1));
+        character.addView(shreyaExpressionOverlay(mood),new android.widget.FrameLayout.LayoutParams(-1,-1));
+        frame.addView(character,new android.widget.FrameLayout.LayoutParams(-1,-1));
         String mark='''
 if a not in s: raise SystemExit('avatar overlay anchor missing')
 s=s.replace(a,b,1)
