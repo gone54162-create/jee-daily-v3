@@ -72,6 +72,70 @@ s=s.replace('shreyaSaveTurn(q,a);answer.setText(shreyaConversationText());speakS
 s=s.replace('item.optString("role").equals("user")?"You: ":"Shreya: "','item.optString("role").equals("user")?"You: ":"Companion: "',1)
 for token in ['Shreya ·','Mute Shreya','SHREYA MEMORY','Shreya history']:
     if token in s: raise SystemExit('Visible character-name token remains: '+token)
+
+# Replace the low-resolution, partially decoded companion frame with a full-canvas,
+# properly sized drawable and add coordinated mood/pose animation states.
+insert = r'''
+    private android.widget.FrameLayout shreyaAvatarFrame(String mood,int widthDp,int heightDp){
+        android.widget.FrameLayout frame=new android.widget.FrameLayout(this);
+        frame.setClipChildren(false);frame.setClipToPadding(false);
+        ImageView avatar=new ImageView(this);
+        avatar.setImageResource(R.drawable.shreya_companion);
+        avatar.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        avatar.setAdjustViewBounds(true);avatar.setCropToPadding(false);
+        avatar.setPadding(0,0,0,dp(3));
+        avatar.setContentDescription("Cadence companion");
+        frame.addView(avatar,new android.widget.FrameLayout.LayoutParams(-1,-1));
+        String mark="guide".equals(mood)?"✨":"thinking".equals(mood)?"💭":"celebrate".equals(mood)?"🌟":"listen".equals(mood)?"💜":"happy".equals(mood)?"✦":"!";
+        TextView moodMark=txt(mark,12,0xfff0d7ff,true);
+        moodMark.setGravity(Gravity.CENTER);
+        moodMark.setBackground(bg(0xff4a3264,20));
+        android.widget.FrameLayout.LayoutParams badge=new android.widget.FrameLayout.LayoutParams(dp(24),dp(24),Gravity.TOP|Gravity.RIGHT);
+        badge.topMargin=dp(2);badge.rightMargin=dp(2);frame.addView(moodMark,badge);
+        float tilt="thinking".equals(mood)?-3.2f:"listen".equals(mood)?2.0f:1.6f;
+        float lift="celebrate".equals(mood)?-dp(8):"thinking".equals(mood)?-dp(3):-dp(5);
+        long duration="celebrate".equals(mood)?760L:"listen".equals(mood)?2100L:1650L;
+        android.animation.ObjectAnimator bob=android.animation.ObjectAnimator.ofFloat(avatar,"translationY",0f,lift,0f);
+        bob.setDuration(duration);bob.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+        android.animation.ObjectAnimator sway=android.animation.ObjectAnimator.ofFloat(avatar,"rotation",-tilt,tilt,-tilt);
+        sway.setDuration(duration*2);sway.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+        android.animation.ObjectAnimator pulse=android.animation.ObjectAnimator.ofFloat(avatar,"scaleX",1f,1.025f,1f);
+        pulse.setDuration(duration*2);pulse.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+        android.animation.ObjectAnimator pulseY=android.animation.ObjectAnimator.ofFloat(avatar,"scaleY",1f,1.025f,1f);
+        pulseY.setDuration(duration*2);pulseY.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+        android.animation.AnimatorSet motion=new android.animation.AnimatorSet();
+        motion.playTogether(bob,sway,pulse,pulseY);motion.start();
+        frame.setOnClickListener(v->{avatar.animate().cancel();avatar.setRotation(0f);avatar.setTranslationY(0f);avatar.animate().translationY(-dp(11)).rotation(4f).setDuration(180).withEndAction(()->avatar.animate().translationY(0f).rotation(0f).setDuration(260).start()).start();});
+        return frame;
+    }
+    private String shreyaMoodForPage(String target){
+        if("focus".equals(target)||target.startsWith("focus_progress"))return "celebrate";
+        if("schedule".equals(target)||"jee_daily".equals(target))return "thinking";
+        if("permissions".equals(target)||"blocks".equals(target)||"apps".equals(target))return "guide";
+        return "happy";
+    }
+'''
+marker='    private void showShreyaPageGuide(String target){'
+if marker not in s: raise SystemExit('avatar helper insertion marker missing')
+s=s.replace(marker,insert+'\n'+marker,1)
+old='ImageView avatar=new ImageView(this);avatar.setImageResource(R.drawable.shreya_companion);avatar.setScaleType(ImageView.ScaleType.FIT_CENTER);avatar.setContentDescription("Companion avatar");\n        card.addView(avatar,new LinearLayout.LayoutParams(dp(82),dp(92)));'
+new='android.widget.FrameLayout avatar=shreyaAvatarFrame(shreyaMoodForPage(target),82,92);\n        card.addView(avatar,new LinearLayout.LayoutParams(dp(82),dp(92)));'
+if old not in s: raise SystemExit('page guide avatar anchor missing')
+s=s.replace(old,new,1)
+old='ImageView avatar=new ImageView(this);avatar.setImageResource(R.drawable.shreya_companion);avatar.setScaleType(ImageView.ScaleType.FIT_CENTER);row.addView(avatar,new LinearLayout.LayoutParams(dp(48),dp(48)));'
+new='android.widget.FrameLayout avatar=shreyaAvatarFrame("happy",48,48);row.addView(avatar,new LinearLayout.LayoutParams(dp(48),dp(48)));'
+if old not in s: raise SystemExit('companion chip avatar anchor missing')
+s=s.replace(old,new,1)
+old='ImageView art=new ImageView(this);art.setImageResource(R.drawable.shreya_companion);art.setScaleType(ImageView.ScaleType.FIT_CENTER);head.addView(art,new LinearLayout.LayoutParams(dp(112),dp(130)));'
+new='android.widget.FrameLayout art=shreyaAvatarFrame("listen",112,130);head.addView(art,new LinearLayout.LayoutParams(dp(112),dp(130)));'
+if old not in s: raise SystemExit('assistant avatar anchor missing')
+s=s.replace(old,new,1)
+old='ImageView mascot=new ImageView(this);mascot.setImageResource(R.drawable.shreya_companion);mascot.setScaleType(ImageView.ScaleType.FIT_CENTER);mascot.setContentDescription("Cadence companion avatar");\n        LinearLayout.LayoutParams mlp=new LinearLayout.LayoutParams(dp(190),dp(190));mlp.gravity=Gravity.CENTER;mlp.bottomMargin=dp(5);box.addView(mascot,mlp);\n        mascot.setScaleX(.88f);mascot.setScaleY(.88f);mascot.setAlpha(0f);mascot.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(550).start();\n        android.animation.ObjectAnimator bob=android.animation.ObjectAnimator.ofFloat(mascot,"translationY",0f,-dp(5),0f);bob.setDuration(2400);bob.setRepeatCount(-1);bob.start();'
+new='android.widget.FrameLayout mascot=shreyaAvatarFrame("welcome",190,190);\n        LinearLayout.LayoutParams mlp=new LinearLayout.LayoutParams(dp(190),dp(190));mlp.gravity=Gravity.CENTER;mlp.bottomMargin=dp(5);box.addView(mascot,mlp);\n        mascot.setScaleX(.88f);mascot.setScaleY(.88f);mascot.setAlpha(0f);mascot.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(550).start();'
+if old not in s: raise SystemExit('onboarding avatar anchor missing')
+s=s.replace(old,new,1)
+p.write_text(s)
+
 p.write_text(s)
 
 # The supplied animated WebP has a malformed animation chunk. Decode its first approved frame into a static PNG.
