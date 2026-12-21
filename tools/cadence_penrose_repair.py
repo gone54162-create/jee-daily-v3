@@ -188,6 +188,39 @@ penrose = r'''    private final class PenroseProgressView extends View {
     }'''
 s = replace_method(s, "private final class PenroseProgressView extends View", penrose)
 
+# The daily Penrose is the only daily-goal progress visualization.
+stats_start = s.find("private void renderFocusStats()")
+gauge_start = s.find("        android.widget.FrameLayout gauge=new android.widget.FrameLayout(this);", stats_start)
+gauge_end_marker = "        content.addView(gauge,m(-1,dp(226),0,0,0,5));"
+gauge_end = s.find(gauge_end_marker, gauge_start)
+if stats_start < 0 or gauge_start < 0 or gauge_end < 0:
+    raise RuntimeError("Could not locate Focus analytics gauge")
+gauge_end += len(gauge_end_marker)
+gauge_block = s[gauge_start:gauge_end]
+if 'if(!"day".equals(period))' not in s[stats_start:gauge_start]:
+    s = s[:gauge_start] + '        if(!"day".equals(period)){\n' + gauge_block + '\n        }\n' + s[gauge_end:]
+
+# Monthly average uses only elapsed dates with recorded focus, and labels its basis.
+old_avg = '''            int daysElapsed="week".equals(period)?Math.max(1,((now.get(Calendar.DAY_OF_WEEK)+5)%7)+1):Math.max(1,now.get(Calendar.DAY_OF_MONTH));
+            TextView avg=txt("DAILY AVERAGE  ·  "+formatDuration(total/daysElapsed),11,0xffc7a6ef,true);avg.setGravity(Gravity.CENTER);
+            content.addView(avg,m(-1,-2,0,0,0,10));'''
+new_avg = '''            if("month".equals(period)){
+                int recordedDays=0;Calendar scan=(Calendar)start.clone();
+                while(scan.getTimeInMillis()<=now.getTimeInMillis()){
+                    if(CadenceStore.focusTotalForDate(this,scan.getTimeInMillis())>0)recordedDays++;
+                    scan.add(Calendar.DAY_OF_YEAR,1);
+                }
+                TextView avg=txt("DAILY AVERAGE  ·  "+formatDuration(total/Math.max(1,recordedDays))+"  ·  "+recordedDays+" RECORDED DAYS",10,0xffc7a6ef,true);
+                avg.setGravity(Gravity.CENTER);content.addView(avg,m(-1,-2,0,0,0,10));
+            }else{
+                int elapsedDays=Math.max(1,((now.get(Calendar.DAY_OF_WEEK)+5)%7)+1);
+                TextView avg=txt("DAILY AVERAGE  ·  "+formatDuration(total/elapsedDays)+"  ·  "+elapsedDays+" ELAPSED DAYS",10,0xffc7a6ef,true);
+                avg.setGravity(Gravity.CENTER);content.addView(avg,m(-1,-2,0,0,0,10));
+            }'''
+if old_avg in s and new_avg not in s:
+    s = s.replace(old_avg, new_avg, 1)
+elif new_avg not in s:
+    raise RuntimeError("Could not locate monthly average calculation")
 # Replace the launcher mark with a dimensional metallic-purple Penrose loop.
 icon = Path("app/src/main/res/drawable/ic_jee_mark.xml")
 icon.write_text(r'''<vector xmlns:android="http://schemas.android.com/apk/res/android"
