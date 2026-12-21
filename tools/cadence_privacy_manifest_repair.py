@@ -2,13 +2,26 @@ from pathlib import Path
 import re
 
 manifest = Path("app/src/main/AndroidManifest.xml")
-m = manifest.read_text()
 
-# Keep the narrow launcher-intent query used by the app picker, not broad package visibility.
-m = re.sub(r'\s*<uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"\s*/>', '', m)
-m = re.sub(r'\s*<uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"\s*/>', '', m)
-m = re.sub(r'\s*<service android:name="\\.CadenceNotificationListener".*?</service>', '', m, flags=re.S)
-manifest.write_text(m)
+# Edit the manifest structurally so attribute order, whitespace, and extra XML
+# attributes cannot cause a sensitive permission to survive cleanup.
+import xml.etree.ElementTree as ET
+ANDROID = "{http://schemas.android.com/apk/res/android}"
+tree = ET.parse(manifest)
+root = tree.getroot()
+for parent in root.iter():
+    for child in list(parent):
+        name = child.attrib.get(ANDROID + "name", "")
+        if child.tag in ("uses-permission", "uses-permission-sdk-23", "uses-permission-sdk-m"):
+            if name in (
+                "android.permission.QUERY_ALL_PACKAGES",
+                "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
+            ):
+                parent.remove(child)
+        elif child.tag == "service" and name.endswith(".CadenceNotificationListener"):
+            parent.remove(child)
+ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
+tree.write(manifest, encoding="utf-8", xml_declaration=True)
 
 activity = Path("app/src/main/java/com/jeedaily/v3/CadenceActivity.java")
 s = activity.read_text()
@@ -33,14 +46,34 @@ s = s.replace('        content.addView(note("Return to this page after granting 
               '        content.addView(note("Return to this page after granting access. Cadence re-checks every status on resume. Android or your phone manufacturer may still limit background activity."),m(-1,-2,0,8,0,8));', 1)
 activity.write_text(s)
 
-# Verify the reduced manifest surface and preserve essential app-blocking services.
-m = manifest.read_text()
-for forbidden in ("QUERY_ALL_PACKAGES", "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS", "CadenceNotificationListener"):
-    if forbidden in m:
+# Verify the actual XML declarations, not incidental text or formatting.
+root = ET.parse(manifest).getroot()
+permissions = {
+    node.attrib.get(ANDROID + "name", "")
+    for node in root.iter()
+    if node.tag in ("uses-permission", "uses-permission-sdk-23", "uses-permission-sdk-m")
+}
+services = {
+    node.attrib.get(ANDROID + "name", "")
+    for node in root.iter()
+    if node.tag == "service"
+}
+for forbidden in (
+    "android.permission.QUERY_ALL_PACKAGES",
+    "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
+):
+    if forbidden in permissions:
         raise SystemExit("Unnecessary sensitive capability remains in manifest: " + forbidden)
-for required in ("PACKAGE_USAGE_STATS", "SYSTEM_ALERT_WINDOW", "CadenceAccessibilityService", "CadenceDeviceAdminReceiver"):
-    if required not in m:
+if any(name.endswith(".CadenceNotificationListener") for name in services):
+    raise SystemExit("Notification listener service remains in manifest")
+for required in ("android.permission.PACKAGE_USAGE_STATS", "android.permission.SYSTEM_ALERT_WINDOW"):
+    if required not in permissions:
         raise SystemExit("Core capability unexpectedly missing: " + required)
+if not any(name.endswith(".CadenceAccessibilityService") for name in services):
+    raise SystemExit("Core accessibility service unexpectedly missing")
+if not any(node.attrib.get(ANDROID + "name", "").endswith(".CadenceDeviceAdminReceiver")
+           for node in root.iter() if node.tag == "receiver"):
+    raise SystemExit("Core device-admin receiver unexpectedly missing")
 if "Notification Access" in activity.read_text():
     raise SystemExit("Notification access is still shown in permission setup")
 print("Privacy manifest repair verified")
