@@ -354,6 +354,9 @@ jobs:
       - name: Redesign Penrose junction layering and startup signature
         run: python3 tools/cadence_penrose_geometry_audio_redesign.py
 
+      - name: Replace segmented Penrose with welded continuous geometry
+        run: python3 tools/cadence_penrose_welded_geometry.py
+
       - name: Export final compiled source for inspection
         run: zip -qr /tmp/cadence-final-source.zip app/src/main/java app/src/main/res app/src/main/AndroidManifest.xml app/build.gradle
       - name: Upload final compiled source
