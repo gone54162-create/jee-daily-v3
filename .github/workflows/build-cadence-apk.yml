@@ -155,7 +155,7 @@ jobs:
           ('content.addView(progressPeriodCard("THIS WEEK",formatDuration(total),"Weekly goal · "+formatDuration(CadenceStore.weeklyGoalMinutes(this)*60000L),"focus_progress"),m(-1,-2,0,12,0,8));',
            'long weeklyGoal=CadenceStore.weeklyGoalMinutes(this)*60000L;int weeklyPct=weeklyGoal<=0?0:(int)Math.round(total*100.0/weeklyGoal);content.addView(progressPeriodCard("THIS WEEK",formatDuration(total),"Weekly goal · "+formatDuration(weeklyGoal)+" · "+weeklyPct+"% complete","focus_progress"),m(-1,-2,0,12,0,8));'),
           ('long hours=focusForDate(d);t.setBackground(bg(key.equals(selected)?0xff76569a:(hours>0?0xff383044:0xff24212b),10));t.setOnClickListener',
-           'long hours=focusForDate(d);t.setText(date+"\\\\n"+(hours>0?formatDuration(hours):"—"));t.setTextSize(8);t.setBackground(bg(key.equals(selected)?0xff76569a:(hours>0?0xff383044:0xff24212b),10));t.setOnClickListener'),
+           'long hours=focusForDate(d);t.setText(date+"\\n"+(hours>0?formatDuration(hours):"—"));t.setTextSize(8);t.setBackground(bg(key.equals(selected)?0xff76569a:(hours>0?0xff383044:0xff24212b),10));t.setOnClickListener'),
           ('long focused=CadenceStore.focusTotalForDate(this,picked.getTimeInMillis());int goal=CadenceStore.dailyGoalForDate(this,picked.getTimeInMillis());String dateLabel=',
            'long focused=CadenceStore.focusTotalForDate(this,picked.getTimeInMillis());int goal=CadenceStore.dailyGoalForDate(this,picked.getTimeInMillis());int datePct=goal<=0?0:(int)Math.round(focused*100.0/(goal*60000L));String dateLabel='),
           ('detail.addView(txt("Goal: "+formatDuration(goal*60000L),14,WHITE,true),m(-1,-2,0,8,0,4));detail.addView(txt("Focused: "+formatDuration(focused),14,WHITE,true));content.addView(detail,m(-1,-2,0,0,0,10));',
@@ -176,8 +176,8 @@ jobs:
           q=st.read_text()
           q=q.replace('static int dailyGoalForDate(Context c,long timestamp) { return p(c).getInt("focus_goal_"+focusDayKey(timestamp),dailyGoalMinutes(c)); }','static int dailyGoalForDate(Context c,long timestamp) { return p(c).getInt("focus_goal_"+focusDayKey(timestamp),0); }',1)
           q=q.replace('static void setDailyGoalMinutes(Context c,int minutes) { p(c).edit().putInt("focus_daily_goal_minutes",Math.max(60,Math.min(1440,minutes))).apply();ensureDailyGoalSnapshot(c); }','static void setDailyGoalMinutes(Context c,int minutes) { int value=Math.max(60,Math.min(1440,minutes));p(c).edit().putInt("focus_daily_goal_minutes",value).putInt("focus_goal_"+focusDayKey(System.currentTimeMillis()),value).apply(); }',1)
-          q=q.replace('private static void startTimed(Context c,int m,String mode,int rest) {\\n        long now=System.currentTimeMillis();','private static void startTimed(Context c,int m,String mode,int rest) {\\n        long now=System.currentTimeMillis();ensureDailyGoalSnapshot(c);',1)
-          q=q.replace('static void startStopwatch(Context c) {\\n        long now=System.currentTimeMillis();','static void startStopwatch(Context c) {\\n        long now=System.currentTimeMillis();ensureDailyGoalSnapshot(c);',1)
+          q=q.replace('private static void startTimed(Context c,int m,String mode,int rest) {\n        long now=System.currentTimeMillis();','private static void startTimed(Context c,int m,String mode,int rest) {\n        long now=System.currentTimeMillis();ensureDailyGoalSnapshot(c);',1)
+          q=q.replace('static void startStopwatch(Context c) {\n        long now=System.currentTimeMillis();','static void startStopwatch(Context c) {\n        long now=System.currentTimeMillis();ensureDailyGoalSnapshot(c);',1)
           if 'getInt("focus_goal_"+focusDayKey(timestamp),0)' not in q: raise SystemExit('Historical goal snapshot change failed')
           st.write_text(q)
           PY
