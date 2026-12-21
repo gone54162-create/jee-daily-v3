@@ -345,6 +345,9 @@ jobs:
       - name: Apply spark-formed Penrose reveal and Cadence signature chime
         run: python3 tools/cadence_spark_reveal_chime.py
 
+      - name: Repair continuous Penrose junctions and launch chime playback
+        run: python3 tools/cadence_junction_audio_repair.py
+
       - name: Export final compiled source for inspection
         run: zip -qr /tmp/cadence-final-source.zip app/src/main/java app/src/main/res app/src/main/AndroidManifest.xml app/build.gradle
       - name: Upload final compiled source
