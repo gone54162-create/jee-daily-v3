@@ -74,6 +74,15 @@ for token in ['Shreya ·','Mute Shreya','SHREYA MEMORY','Shreya history']:
     if token in s: raise SystemExit('Visible character-name token remains: '+token)
 p.write_text(s)
 
+# The supplied animated WebP has a malformed animation chunk. Decode its first approved frame into a static PNG.
+import subprocess
+asset=Path('app/src/main/res/drawable-nodpi/shreya_companion.webp')
+if asset.exists():
+    png=asset.with_suffix('.png')
+    subprocess.run(['ffmpeg','-y','-v','error','-i',str(asset),'-frames:v','1',str(png)],check=True)
+    if not png.exists() or png.stat().st_size<1000: raise SystemExit('Companion avatar PNG conversion failed')
+    asset.unlink()
+
 g=Path('app/build.gradle'); gs=g.read_text()
 gs=re.sub(r'versionCode\s+\d+', 'versionCode 31', gs, count=1)
 gs=re.sub(r"versionName\s+'[^']+'", "versionName '1.30'", gs, count=1)
