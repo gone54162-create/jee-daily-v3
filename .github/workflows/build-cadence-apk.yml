@@ -115,7 +115,10 @@ jobs:
           p=Path('app/src/main/java/com/jeedaily/v3/CadenceActivity.java')
           s=p.read_text()
           required=[
-            'scroll.setBackground(new CadenceGlassBackground())',
+            'scroll.setBackgroundColor(Color.TRANSPARENT)',
+            'new android.widget.ViewFlipper(this)',
+            'addShortControlTile(',
+            'All installed apps are listed',
             '0xff55b7ff',
             '0xffff526f',
             'LOCKED ON',
