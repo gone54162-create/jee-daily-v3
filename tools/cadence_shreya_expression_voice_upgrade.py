@@ -48,7 +48,6 @@ method=r"""
                 else if("celebrate".equals(mood)||"welcome".equals(mood)){q.moveTo(91,88);q.quadTo(98,98,105,88);c.drawPath(q,p);}
                 else{q.moveTo(92,89);q.quadTo(98,96,104,89);c.drawPath(q,p);}
                 c.restore();
-                c.restore();
             }
         };
     }
