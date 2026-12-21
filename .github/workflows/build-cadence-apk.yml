@@ -360,6 +360,9 @@ jobs:
       - name: Apply exact continuous Penrose reference styling and progress fill
         run: python3 tools/cadence_penrose_reference_redesign.py
 
+      - name: Build Penrose UI from complete 3D beams
+        run: python3 tools/cadence_penrose_beam_renderer.py
+
       - name: Export final compiled source for inspection
         run: zip -qr /tmp/cadence-final-source.zip app/src/main/java app/src/main/res app/src/main/AndroidManifest.xml app/build.gradle
       - name: Upload final compiled source
