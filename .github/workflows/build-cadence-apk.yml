@@ -147,10 +147,10 @@ jobs:
             'MINUTES',
             'jee_daily',
             'header("Checklist"',
-            'jeeTargetCard("LECTURE TARGET"',
-            'jeeWeeklyChart(true)',
-            'readAggregatedUsage(',
-            'appIconExecutor.execute(',
+            'addJeeWeeklyChart(true)',
+            'addJeeWeeklyChart(false)',
+            'readMonthlyUsage(',
+            'DailyData.lectureTarget(this)',
           ]
           missing=[x for x in required if x not in s]
           if missing:
