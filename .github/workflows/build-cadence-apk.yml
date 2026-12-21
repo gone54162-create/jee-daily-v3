@@ -363,6 +363,9 @@ jobs:
       - name: Build Penrose UI from complete 3D beams
         run: python3 tools/cadence_penrose_beam_renderer.py
 
+      - name: Upgrade Cadence sound design, app chooser and launch splash
+        run: python3 tools/cadence_sound_splash_apps_upgrade.py
+
       - name: Export final compiled source for inspection
         run: zip -qr /tmp/cadence-final-source.zip app/src/main/java app/src/main/res app/src/main/AndroidManifest.xml app/build.gradle
       - name: Upload final compiled source
