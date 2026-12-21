@@ -29,7 +29,7 @@ method=r"""
             final android.graphics.Paint p=new android.graphics.Paint(3);
             final android.graphics.Path q=new android.graphics.Path();
             @Override protected void onDraw(android.graphics.Canvas c){
-                super.onDraw(c);c.save();c.scale(getWidth()/185f,getHeight()/192f);
+                super.onDraw(c);c.save();float sc=Math.min(getWidth()/185f,getHeight()/192f);c.translate((getWidth()-185f*sc)/2f,(getHeight()-192f*sc)/2f);c.scale(sc,sc);
                 p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeCap(android.graphics.Paint.Cap.ROUND);p.setStrokeJoin(android.graphics.Paint.Join.ROUND);p.setStrokeWidth(2.5f);p.setColor(0x99512b78);
                 q.reset();
                 if("thinking".equals(mood)){
