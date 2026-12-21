@@ -382,6 +382,9 @@ jobs:
           exec(compile(source,'tools/cadence_regain_protection_upgrade.py','exec'))
           PY
 
+      - name: Connect the blocking overlay lifecycle
+        run: python3 tools/cadence_regain_overlay_lifecycle_fix.py
+
       - name: Export final compiled source for inspection
         run: zip -qr /tmp/cadence-final-source.zip app/src/main/java app/src/main/res app/src/main/AndroidManifest.xml app/build.gradle
       - name: Upload final compiled source
