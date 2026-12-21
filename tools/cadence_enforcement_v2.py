@@ -384,3 +384,5 @@ glass=glass.replace("0x4e7443a7,0x315b368c","0x775d39b7,0x3e5b368c")
 glass_path.write_text(glass,encoding="utf-8")
 
 print("Cadence enforcement v2: per-app event usage, Focus/split-screen enforcement, managed restrictions, chooser UI and glow repair applied.")
+
+# Build trigger: execute this repair before final verification.
