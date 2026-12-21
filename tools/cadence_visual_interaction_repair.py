@@ -831,3 +831,112 @@ x=x.replace('android:canRetrieveWindowContent="false"','android:canRetrieveWindo
 xml.write_text(x)
 
 print("Cadence final UI correction pass applied")
+
+
+# Follow-up fixes: avoid YouTube-wide false positives, keep the glass glow visible,
+# and make schedule recommendations a genuine horizontal swipe carousel.
+from pathlib import Path
+PKG = Path("app/src/main/java/com/jeedaily/v3")
+svc=PKG/"CadenceAccessibilityService.java"
+x=svc.read_text()
+x=x.replace(
+'''        AccessibilityNodeInfo source=event.getSource();
+        if(source!=null && hasSelectedLabel(source,label,0,new int[]{0}))return label;
+        AccessibilityNodeInfo root=getRootInActiveWindow();
+        if(root!=null && hasSelectedLabel(root,label,0,new int[]{0}))return label;
+        return null;''',
+'''        // Do not infer the active feed from the whole window tree: YouTube can retain a
+        // selected Shorts navigation node while a normal video is open. Only act on the
+        // explicit accessibility selection event for the Shorts/Reels tab itself.
+        if(event.getEventType()!=AccessibilityEvent.TYPE_VIEW_SELECTED)return null;
+        AccessibilityNodeInfo source=event.getSource();
+        if(source==null)return null;
+        boolean selected=hasSelectedLabel(source,label,0,new int[]{0});
+        source.recycle();
+        return selected?label:null;'''
+)
+svc.write_text(x)
+
+# Start the glass animation as soon as the fixed shell background is constructed and
+# spread low-opacity smoke across the full viewport so it remains visible behind scrolled content.
+bg=PKG/"CadenceGlassBackground.java"
+x=bg.read_text()
+x=x.replace('motion.addUpdateListener(a->{phase=(Float)a.getAnimatedValue();invalidateSelf();});}',
+'''motion.addUpdateListener(a->{phase=(Float)a.getAnimatedValue();invalidateSelf();});motion.start();}''')
+x=x.replace('smoke(c,w*(.18f+.10f*d),h*.10f,Math.max(w*.88f,h*.54f)',
+            'smoke(c,w*(.18f+.10f*d),h*.30f,Math.max(w*1.05f,h*.78f)')
+x=x.replace('smoke(c,w*(.78f-.08f*d),h*.25f,Math.max(w*.72f,h*.48f)',
+            'smoke(c,w*(.78f-.08f*d),h*.52f,Math.max(w*.95f,h*.72f)')
+x=x.replace('smoke(c,w*(.42f+.12f*d),h*.53f,Math.max(w*.66f,h*.40f)',
+            'smoke(c,w*(.42f+.12f*d),h*.78f,Math.max(w*.90f,h*.68f)')
+bg.write_text(x)
+
+activity=PKG/"CadenceActivity.java"
+s=activity.read_text()
+# Keep the background layer fixed and make its animated drawable explicitly visible.
+s=s.replace('shell=new LinearLayout(this); shell.setOrientation(LinearLayout.VERTICAL); shell.setBackground(new CadenceGlassBackground());',
+'''shell=new LinearLayout(this); shell.setOrientation(LinearLayout.VERTICAL);
+        CadenceGlassBackground glassBackground=new CadenceGlassBackground();
+        shell.setBackground(glassBackground);glassBackground.setVisible(true,true);''',1)
+
+# Replace schedule pager with a horizontal swipe ViewFlipper. Interception occurs only for
+# horizontal gestures; vertical gestures still bubble to the containing ScrollView and buttons
+# inside each recommendation remain clickable.
+a=s.find('        android.widget.ViewFlipper carousel=new android.widget.ViewFlipper(this);',s.find('    private void renderSchedule()'))
+b=s.find('        content.addView(carousel,m(-1,-2,0,0,0,8));',a)
+if a<0 or b<0: raise RuntimeError("Schedule carousel boundaries not found")
+new=r'''        android.widget.ViewFlipper carousel=new android.widget.ViewFlipper(this) {
+            float downX,downY;
+            @Override public boolean onInterceptTouchEvent(android.view.MotionEvent ev) {
+                if(ev.getAction()==android.view.MotionEvent.ACTION_DOWN){downX=ev.getX();downY=ev.getY();return false;}
+                if(ev.getAction()==android.view.MotionEvent.ACTION_MOVE){
+                    float dx=ev.getX()-downX,dy=ev.getY()-downY;
+                    return Math.abs(dx)>dp(32)&&Math.abs(dx)>Math.abs(dy)*1.25f;
+                }
+                return super.onInterceptTouchEvent(ev);
+            }
+            @Override public boolean onTouchEvent(android.view.MotionEvent ev) {
+                if(ev.getAction()==android.view.MotionEvent.ACTION_UP){
+                    float dx=ev.getX()-downX;
+                    if(Math.abs(dx)>dp(42)){
+                        if(dx<0&&getDisplayedChild()<getChildCount()-1){
+                            setInAnimation(new android.view.animation.TranslateAnimation(dp(70),0,0,0));
+                            setOutAnimation(new android.view.animation.TranslateAnimation(0,-dp(55),0,0));
+                            getInAnimation().setDuration(230);getOutAnimation().setDuration(180);showNext();
+                        } else if(dx>0&&getDisplayedChild()>0){
+                            setInAnimation(new android.view.animation.TranslateAnimation(-dp(70),0,0,0));
+                            setOutAnimation(new android.view.animation.TranslateAnimation(0,dp(55),0,0));
+                            getInAnimation().setDuration(230);getOutAnimation().setDuration(180);showPrevious();
+                        }
+                        updatePager[0].run();return true;
+                    }
+                }
+                return true;
+            }
+        };
+        carousel.setMeasureAllChildren(true);
+        final TextView pager=txt("01  /  03     ●  ○  ○",10,0xffe1cdf5,true);
+        final String[] dots={"●  ○  ○","○  ●  ○","○  ○  ●"};
+        final Runnable[] updatePager={()->pager.setText(String.format(java.util.Locale.ROOT,
+            "%02d  /  03     %s     ‹  SWIPE  ›",carousel.getDisplayedChild()+1,dots[carousel.getDisplayedChild()]))};
+
+'''
+s=s[:a]+new+s[b:]
+# Emoji and icon-like visual labels for a warmer, more polished recommendation card.
+s=s.replace('{"Morning Session","08:00 AM","10:00 AM","Mon,Tue,Wed,Thu,Fri","01","A calm start · build momentum early"},',
+            '{"☀️  Morning Session","08:00 AM","10:00 AM","Mon,Tue,Wed,Thu,Fri","01","🌱  A calm start · build momentum early"},')
+s=s.replace('{"Afternoon Session","12:00 PM","02:00 PM","Mon,Tue,Wed,Thu,Fri","02","A focused middle block · keep the day moving"},',
+            '{"🌤️  Afternoon Session","12:00 PM","02:00 PM","Mon,Tue,Wed,Thu,Fri","02","⚡  A focused middle block · keep the day moving"},')
+s=s.replace('{"Evening Session","04:00 PM","06:00 PM","Mon,Tue,Wed,Thu,Fri","03","A final deep-work window · finish deliberately"}',
+            '{"🌙  Evening Session","04:00 PM","06:00 PM","Mon,Tue,Wed,Thu,Fri","03","✨  A final deep-work window · finish deliberately"}')
+s=s.replace('content.addView(txt("Swipe vertically to move between sessions.",10,MUTED,false)',
+            'content.addView(txt("👈  Swipe left or right to explore sessions  👉",10,MUTED,false)')
+s=s.replace('slide.addView(txt("MONDAY  –  FRIDAY",8,MUTED,true)',
+            'slide.addView(txt("📅  MONDAY  –  FRIDAY",8,MUTED,true)')
+s=s.replace('Button use=button("Use this recommendation");',
+            'Button use=button("✓  Use this recommendation");')
+# Replace pager's stale gravity section with explicit initial text.
+s=s.replace('pager.setGravity(Gravity.CENTER);\\n        content.addView(pager,m(-1,dp(28),0,0,0,12));',
+            'pager.setGravity(Gravity.CENTER);pager.setText("01  /  03     ●  ○  ○     ‹  SWIPE  ›");\\n        content.addView(pager,m(-1,dp(32),0,0,0,12));')
+activity.write_text(s)
+print("YouTube false-positive, fixed animated glass background, and horizontal schedule carousel patches applied")
