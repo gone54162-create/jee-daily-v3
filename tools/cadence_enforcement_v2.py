@@ -523,3 +523,5 @@ print("Cadence enforcement v2: per-app event usage, Focus/split-screen enforceme
 # Avoid a transient unlock during active Focus after reboot.
 
 # Ensure timed uninstall and app-suspension policies always expire and recover.
+
+# Trigger final build with expiry-receiver verification.
