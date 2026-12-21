@@ -156,7 +156,7 @@ jobs:
             'DailyData.lectureTarget(this)',
             'renderFocusStats()',
             'CadenceAmbienceView ambience=new CadenceAmbienceView(this)',
-            'focus_sessions_json',
+            'CadenceStore.focusSessions(this)',
             'focusTotalBetween(this,',
           ]
           missing=[x for x in required if x not in s]
