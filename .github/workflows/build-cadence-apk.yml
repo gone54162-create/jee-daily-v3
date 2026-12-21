@@ -147,9 +147,11 @@ jobs:
             raise SystemExit('Managed-device policy receiver or manifest registration missing')
           g=Path('app/build.gradle')
           t=g.read_text()
-          t=t.replace('versionCode 1','versionCode 4',1).replace("versionName '1.0'","versionName '1.3'",1)
-          if 'versionCode 3' not in t or "versionName '1.2'" not in t:
-            raise SystemExit('Could not advance Android install version')
+          import re
+          t,nc=re.subn(r'\\bversionCode\\s+\\d+', 'versionCode 4', t, count=1)
+          t,nv=re.subn(r"versionName\\s+'[^']+'", "versionName '1.3'", t, count=1)
+          if nc!=1 or nv!=1:
+            raise SystemExit('Could not set the next Android install version')
           g.write_text(t)
           PY
       - name: Export final compiled source for inspection
