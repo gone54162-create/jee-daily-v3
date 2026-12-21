@@ -108,6 +108,9 @@ jobs:
       - name: Apply persistent glass, neon category and Focus interaction repair
         run: python3 tools/cadence_visual_interaction_repair.py
 
+      - name: Apply Cadence enforcement v2, managed restrictions and chooser polish
+        run: python3 tools/cadence_enforcement_v2.py
+
       - name: Verify final Cadence source and advance install version
         run: |
           python3 - <<'PY'
@@ -132,12 +135,16 @@ jobs:
             'ADVANCED PROTECTION',
             'CadenceDevicePolicy.enterFocusRestrictions(this)',
             'dailyLimitMinutes',
-            'CadenceDeviceAdminReceiver',
             'new android.widget.FrameLayout(this)',
           ]
           missing=[x for x in required if x not in s]
           if missing:
             raise SystemExit('Final source verification failed: '+', '.join(missing))
+          admin=Path('app/src/main/java/com/jeedaily/v3/CadenceDeviceAdminReceiver.java')
+          policy=Path('app/src/main/java/com/jeedaily/v3/CadenceDevicePolicy.java')
+          manifest=Path('app/src/main/AndroidManifest.xml').read_text()
+          if not admin.exists() or not policy.exists() or '.CadenceDeviceAdminReceiver' not in manifest:
+            raise SystemExit('Managed-device policy receiver or manifest registration missing')
           g=Path('app/build.gradle')
           t=g.read_text()
           t=t.replace('versionCode 1','versionCode 4',1).replace("versionName '1.0'","versionName '1.3'",1)
