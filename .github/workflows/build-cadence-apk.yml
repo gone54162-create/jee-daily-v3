@@ -137,6 +137,51 @@ jobs:
           p.write_text(s)
           PY
 
+      - name: Add accurate focus percentages, calendar values and monthly average
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('app/src/main/java/com/jeedaily/v3/CadenceActivity.java')
+          s=p.read_text()
+          replacements=[
+          ('content.addView(progressPeriodCard("DAILY",formatDuration(today),"Goal · "+formatDuration(CadenceStore.dailyGoalMinutes(this)*60000L),"focus_progress_daily"),m(-1,-2,0,0,0,11));',
+           'long dg=CadenceStore.dailyGoalMinutes(this)*60000L;int dpct=dg<=0?0:(int)Math.round(today*100.0/dg);content.addView(progressPeriodCard("DAILY",formatDuration(today),"Goal · "+formatDuration(dg)+" · "+dpct+"% complete","focus_progress_daily"),m(-1,-2,0,0,0,11));'),
+          ('content.addView(progressPeriodCard("WEEKLY",formatDuration(w),"Weekly goal · "+formatDuration(CadenceStore.weeklyGoalMinutes(this)*60000L),"focus_progress_weekly"),m(-1,-2,0,0,0,11));',
+           'long wg=CadenceStore.weeklyGoalMinutes(this)*60000L;int wpct=wg<=0?0:(int)Math.round(w*100.0/wg);content.addView(progressPeriodCard("WEEKLY",formatDuration(w),"Weekly goal · "+formatDuration(wg)+" · "+wpct+"% complete","focus_progress_weekly"),m(-1,-2,0,0,0,11));'),
+          ('content.addView(progressPeriodCard("MONTHLY",formatDuration(mo),"Monthly calendar and daily records","focus_progress_monthly"),m(-1,-2,0,0,0,11));',
+           'long monthGoal=0,monthRecordedDays=0;java.util.Calendar md=(java.util.Calendar)month.clone();while(md.getTimeInMillis()<=now.getTimeInMillis()){long mv=focusForDate(md);if(mv>0){monthGoal+=CadenceStore.dailyGoalForDate(this,md.getTimeInMillis())*60000L;monthRecordedDays++;}md.add(java.util.Calendar.DAY_OF_YEAR,1);}int mpct=monthGoal<=0?0:(int)Math.round(mo*100.0/monthGoal);content.addView(progressPeriodCard("MONTHLY",formatDuration(mo),"Recorded-day goal · "+formatDuration(monthGoal)+" · "+mpct+"% complete","focus_progress_monthly"),m(-1,-2,0,0,0,11));'),
+          ('long value=focusForDate(d);total+=value;LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.addView(txt(names[i],9,MUTED,true),m(dp(38),-2,0,0,9,0));android.widget.FrameLayout track=new android.widget.FrameLayout(this);track.setBackground(bg(0xff393440,12));View fill=new View(this);fill.setBackground(bg(0xff9870c4,12));int width=(int)((getResources().getDisplayMetrics().widthPixels-dp(130))*Math.min(1f,value/(float)Math.max(1,CadenceStore.dailyGoalMinutes(this)*60000L)));track.addView(fill,new android.widget.FrameLayout.LayoutParams(Math.max(dp(2),width),dp(8),Gravity.LEFT|Gravity.CENTER_VERTICAL));row.addView(track,new LinearLayout.LayoutParams(0,dp(8),1));row.addView(txt(formatDuration(value),10,WHITE,true),m(dp(55),-2,0,8,0,0));content.addView(row,m(-1,dp(30),0,0,0,6));',
+           'long value=focusForDate(d);total+=value;long dayGoal=CadenceStore.dailyGoalForDate(this,d.getTimeInMillis())*60000L;int dayPct=dayGoal<=0?0:(int)Math.round(value*100.0/dayGoal);LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.addView(txt(names[i],9,MUTED,true),m(dp(38),-2,0,0,9,0));android.widget.FrameLayout track=new android.widget.FrameLayout(this);track.setBackground(bg(0xff393440,12));View fill=new View(this);fill.setBackground(bg(0xff9870c4,12));int width=(int)((getResources().getDisplayMetrics().widthPixels-dp(164))*Math.min(1f,value/(float)Math.max(1,dayGoal)));track.addView(fill,new android.widget.FrameLayout.LayoutParams(Math.max(dp(2),width),dp(8),Gravity.LEFT|Gravity.CENTER_VERTICAL));row.addView(track,new LinearLayout.LayoutParams(0,dp(8),1));row.addView(txt(formatDuration(value),9,WHITE,true),m(dp(48),-2,0,6,0,0));row.addView(txt(dayPct+"%",9,0xffc7a6ef,true),m(dp(34),-2,0,5,0,0));content.addView(row,m(-1,dp(30),0,0,0,6));'),
+          ('content.addView(progressPeriodCard("THIS WEEK",formatDuration(total),"Weekly goal · "+formatDuration(CadenceStore.weeklyGoalMinutes(this)*60000L),"focus_progress"),m(-1,-2,0,12,0,8));',
+           'long weeklyGoal=CadenceStore.weeklyGoalMinutes(this)*60000L;int weeklyPct=weeklyGoal<=0?0:(int)Math.round(total*100.0/weeklyGoal);content.addView(progressPeriodCard("THIS WEEK",formatDuration(total),"Weekly goal · "+formatDuration(weeklyGoal)+" · "+weeklyPct+"% complete","focus_progress"),m(-1,-2,0,12,0,8));'),
+          ('long hours=focusForDate(d);t.setBackground(bg(key.equals(selected)?0xff76569a:(hours>0?0xff383044:0xff24212b),10));t.setOnClickListener',
+           'long hours=focusForDate(d);t.setText(date+"\\\\n"+(hours>0?formatDuration(hours):"—"));t.setTextSize(8);t.setBackground(bg(key.equals(selected)?0xff76569a:(hours>0?0xff383044:0xff24212b),10));t.setOnClickListener'),
+          ('long focused=CadenceStore.focusTotalForDate(this,picked.getTimeInMillis());int goal=CadenceStore.dailyGoalForDate(this,picked.getTimeInMillis());String dateLabel=',
+           'long focused=CadenceStore.focusTotalForDate(this,picked.getTimeInMillis());int goal=CadenceStore.dailyGoalForDate(this,picked.getTimeInMillis());int datePct=goal<=0?0:(int)Math.round(focused*100.0/(goal*60000L));String dateLabel='),
+          ('detail.addView(txt("Goal: "+formatDuration(goal*60000L),14,WHITE,true),m(-1,-2,0,8,0,4));detail.addView(txt("Focused: "+formatDuration(focused),14,WHITE,true));content.addView(detail,m(-1,-2,0,0,0,10));',
+           'detail.addView(txt("Goal: "+(goal>0?formatDuration(goal*60000L):"Not recorded"),14,WHITE,true),m(-1,-2,0,8,0,4));detail.addView(txt("Focused: "+formatDuration(focused),14,WHITE,true),m(-1,-2,0,0,0,4));detail.addView(txt(goal>0?datePct+"% of daily goal":"Completion percentage unavailable",11,0xffc7a6ef,true));content.addView(detail,m(-1,-2,0,0,0,10));')
+          ]
+          for old,new in replacements:
+              if old not in s: raise SystemExit('Focus progress patch anchor missing: '+old[:90])
+              s=s.replace(old,new,1)
+          # Monthly detail summary: average only across dates with recorded focus.
+          anchor='content.addView(grid,m(-1,-2,0,0,0,12));'
+          extra='''content.addView(grid,m(-1,-2,0,0,0,12));
+          long monthTotal=0,monthGoalTotal=0,recordedDays=0;java.util.Calendar avgDay=(java.util.Calendar)first.clone();while(avgDay.getTimeInMillis()<=now.getTimeInMillis()){long v=focusForDate(avgDay);if(v>0){monthTotal+=v;int g=CadenceStore.dailyGoalForDate(this,avgDay.getTimeInMillis());if(g>0)monthGoalTotal+=g*60000L;recordedDays++;}avgDay.add(java.util.Calendar.DAY_OF_YEAR,1);}int monthPercent=monthGoalTotal<=0?0:(int)Math.round(monthTotal*100.0/monthGoalTotal);LinearLayout monthSummary=card();monthSummary.setOrientation(LinearLayout.VERTICAL);monthSummary.setPadding(dp(15),dp(13),dp(15),dp(13));monthSummary.setBackground(bg(0xff24212c,16));monthSummary.addView(txt("MONTHLY TOTAL  ·  "+formatDuration(monthTotal),15,WHITE,true));monthSummary.addView(txt("Recorded-day goal · "+formatDuration(monthGoalTotal)+" · "+monthPercent+"% complete",10,0xffc7a6ef,true),m(-1,-2,0,5,0,4));monthSummary.addView(txt("Daily average · "+(recordedDays>0?formatDuration(monthTotal/recordedDays):"No recorded days")+"  ("+recordedDays+" days with recorded focus)",10,MUTED,false));content.addView(monthSummary,m(-1,-2,0,0,0,12));'''
+          if anchor not in s: raise SystemExit('Monthly summary anchor missing')
+          s=s.replace(anchor,extra,1)
+          p.write_text(s)
+          # Preserve each date's goal snapshot; do not substitute today's goal for missing historical data.
+          st=Path('app/src/main/java/com/jeedaily/v3/CadenceStore.java')
+          q=st.read_text()
+          q=q.replace('static int dailyGoalForDate(Context c,long timestamp) { return p(c).getInt("focus_goal_"+focusDayKey(timestamp),dailyGoalMinutes(c)); }','static int dailyGoalForDate(Context c,long timestamp) { return p(c).getInt("focus_goal_"+focusDayKey(timestamp),0); }',1)
+          q=q.replace('static void setDailyGoalMinutes(Context c,int minutes) { p(c).edit().putInt("focus_daily_goal_minutes",Math.max(60,Math.min(1440,minutes))).apply();ensureDailyGoalSnapshot(c); }','static void setDailyGoalMinutes(Context c,int minutes) { int value=Math.max(60,Math.min(1440,minutes));p(c).edit().putInt("focus_daily_goal_minutes",value).putInt("focus_goal_"+focusDayKey(System.currentTimeMillis()),value).apply(); }',1)
+          q=q.replace('private static void startTimed(Context c,int m,String mode,int rest) {\\n        long now=System.currentTimeMillis();','private static void startTimed(Context c,int m,String mode,int rest) {\\n        long now=System.currentTimeMillis();ensureDailyGoalSnapshot(c);',1)
+          q=q.replace('static void startStopwatch(Context c) {\\n        long now=System.currentTimeMillis();','static void startStopwatch(Context c) {\\n        long now=System.currentTimeMillis();ensureDailyGoalSnapshot(c);',1)
+          if 'getInt("focus_goal_"+focusDayKey(timestamp),0)' not in q: raise SystemExit('Historical goal snapshot change failed')
+          st.write_text(q)
+          PY
+
       - name: Verify final Cadence source and advance install version
         run: |
           python3 - <<'PY'
