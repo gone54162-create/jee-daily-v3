@@ -447,6 +447,9 @@ jobs:
       - name: Remove direct microphone permission and delegate optional voice input
         run: python3 tools/cadence_sensitive_permission_repair.py
 
+      - name: Reduce unnecessary sensitive permissions and verify app-blocking access
+        run: python3 tools/cadence_privacy_manifest_repair.py
+
       - name: Export final compiled source for inspection
         run: zip -qr /tmp/cadence-final-source.zip app/src/main/java app/src/main/res app/src/main/AndroidManifest.xml app/build.gradle
       - name: Upload final compiled source
