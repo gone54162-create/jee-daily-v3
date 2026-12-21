@@ -189,6 +189,22 @@ activity_path.write_text(activity,encoding="utf-8")
 # Replace the enforcement policy with event-based daily accounting and one shared decision path.
 enforcement_path = PKG / "CadenceEnforcement.java"
 enforcement = enforcement_path.read_text(encoding="utf-8")
+enforcement = enforcement.replace(
+'''static void setBlockingEnabled(Context c, boolean enabled) {
+        prefs(c).edit().putBoolean("blocking_enabled", enabled).apply();
+    }''',
+'''static void setBlockingEnabled(Context c, boolean enabled) {
+        prefs(c).edit().putBoolean("blocking_enabled", enabled).apply();
+        CadenceDevicePolicy.reconcileSuspensions(c);
+    }''')
+enforcement = enforcement.replace(
+'''static void saveSelectedPackages(Context c, Set<String> packages) {
+        prefs(c).edit().putStringSet("blocked_packages", new HashSet<>(packages)).apply();
+    }''',
+'''static void saveSelectedPackages(Context c, Set<String> packages) {
+        prefs(c).edit().putStringSet("blocked_packages", new HashSet<>(packages)).apply();
+        CadenceDevicePolicy.reconcileSuspensions(c);
+    }''')
 start = enforcement.find("    static int dailyLimitMinutes(")
 end = enforcement.rfind("}")
 if start < 0 or end < start:
@@ -395,3 +411,5 @@ print("Cadence enforcement v2: per-app event usage, Focus/split-screen enforceme
 # Rebuild trigger after APK version-check repair.
 
 # Trigger build using the corrected version regex.
+
+# Reconcile managed app suspensions whenever the user changes a block rule.
