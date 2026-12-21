@@ -184,6 +184,10 @@ activity = activity.replace(
 activity = activity.replace('''if(!"active_focus".equals(target))CadenceDevicePolicy.leaveFocusRestrictions(this);''',
 '''if(!"active_focus".equals(target)&&!(CadenceStore.sessionRunning(this)&&"focus_environment".equals(target)))CadenceDevicePolicy.leaveFocusRestrictions(this);''')
 
+activity = activity.replace(
+'''addAdvancedProtectionTile("Block distracting apps in split screen","Use managed single-app Focus mode.","advanced_block_split",managed);''',
+'''addAdvancedProtectionTile("Block distracting apps in split screen","Blocks selected distracting apps during Focus, including split-screen windows.","advanced_block_split",managed);''')
+
 activity_path.write_text(activity,encoding="utf-8")
 
 # Replace the enforcement policy with event-based daily accounting and one shared decision path.
@@ -415,3 +419,5 @@ print("Cadence enforcement v2: per-app event usage, Focus/split-screen enforceme
 # Reconcile managed app suspensions whenever the user changes a block rule.
 
 # Ensure allowance edits immediately reconcile device-owner suspension state.
+
+# Correct split-screen label for the actual enforcement backend.
