@@ -136,6 +136,16 @@ new_class = r'''private final class PenroseProgressView extends View {
                 canvas.drawPath(all, paint);
                 paint.setShader(null);
                 canvas.restore();
+                // Restore the dark machined arrises over the progress fill.
+                paint.setStyle(android.graphics.Paint.Style.STROKE);
+                paint.setStrokeJoin(android.graphics.Paint.Join.MITER);
+                paint.setStrokeCap(android.graphics.Paint.Cap.BUTT);
+                paint.setStrokeWidth(outline);
+                paint.setColor(0xff241033);
+                canvas.drawPath(lower, paint);
+                canvas.drawPath(left, paint);
+                canvas.drawPath(right, paint);
+                paint.setStyle(android.graphics.Paint.Style.FILL);
             }
 
             // Machined bevel glints follow the beam edges, never a triangular spine.
