@@ -158,6 +158,19 @@ if old not in s: raise RuntimeError("Old Penrose camera transform not found")
 s=s.replace(old,"",1)
 s=s.replace('paint.setStyle(android.graphics.Paint.Style.FILL);c.restore();','paint.setStyle(android.graphics.Paint.Style.FILL);',1)
 
+# Remove the transparent cut-outs that caused the black circular holes at the three joints.
+# The overpass faces/caps are retained and painted over the continuous beam underneath.
+clear_block = '''            paint.setStyle(android.graphics.Paint.Style.STROKE);paint.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+            paint.setStrokeWidth(half*2f+dp(3));paint.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.CLEAR));
+            c.drawLine(bx,by,bx+bcx*dp(24),by+bcy*dp(24),paint);
+            c.drawLine(cx,cy,cx+cax*dp(24),cy+cay*dp(24),paint);
+            c.drawLine(ax,ay,ax+abx*dp(24),ay+aby*dp(24),paint);
+            paint.setXfermode(null);paint.setStyle(android.graphics.Paint.Style.FILL);'''
+if clear_block not in s:
+    raise RuntimeError("Penrose transparent joint-cut block not found")
+s=s.replace(clear_block,'''            // Keep the beam continuous beneath each overpass; no CLEAR/Xfermode cut-outs.
+            paint.setXfermode(null);paint.setStyle(android.graphics.Paint.Style.FILL);''',1)
+
 # Build a distinct, original two-part 'tu-ding' startup signature with soft metallic partials and a gentle tail.
 raw=Path("app/src/main/res/raw");raw.mkdir(parents=True,exist_ok=True)
 rate=44100;duration=1.62;frames=int(rate*duration)
