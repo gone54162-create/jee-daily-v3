@@ -309,6 +309,9 @@ onDraw=r'''
 src=replace_inner_method(src,'        private void face(',face)
 src=replace_inner_method(src,'        private void cap(',cap)
 src=replace_inner_method(src,'        private void beam(',beam)
-src=replace_inner_method(src,'        @Override protected void onDraw(android.graphics.Canvas c){',onDraw)
+penrose_start=src.find('private final class PenroseProgressView extends View {')
+if penrose_start<0: raise RuntimeError('Penrose class anchor missing')
+tail=replace_inner_method(src[penrose_start:],'        @Override protected void onDraw(android.graphics.Canvas c){',onDraw)
+src=src[:penrose_start]+tail
 p.write_text(src)
 print('Applied square-section geometric Penrose loop with explicit underpass gaps and overpass noses.')
