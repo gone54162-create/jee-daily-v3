@@ -228,12 +228,16 @@ jobs:
             'focusTotalForDate(',
             'dailyGoalForDate(',
             'ensureDailyGoalSnapshot(',
+            'dayPct+"%"',
+            'MONTHLY TOTAL',
+            'Recorded-day goal',
+            'days with recorded focus',
           ]
           missing=[x for x in required if x not in s]
           if missing:
             raise SystemExit('Final source verification failed: '+', '.join(missing))
           store=Path('app/src/main/java/com/jeedaily/v3/CadenceStore.java').read_text()
-          store_required=['focus_goal_', 'focusTotalForDate(', 'dailyGoalForDate(', 'ensureDailyGoalSnapshot(']
+          store_required=['focus_goal_', 'focusTotalForDate(', 'dailyGoalForDate(', 'ensureDailyGoalSnapshot(', 'getInt("focus_goal_"+focusDayKey(timestamp),0)']
           store_missing=[x for x in store_required if x not in store]
           if store_missing:
             raise SystemExit('Focus history verification failed: '+', '.join(store_missing))
