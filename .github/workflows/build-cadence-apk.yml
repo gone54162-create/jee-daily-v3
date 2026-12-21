@@ -438,6 +438,9 @@ jobs:
       - name: Add private Shreya conversation history and memory controls
         run: python3 tools/cadence_shreya_memory_upgrade.py
 
+      - name: Apply visual companion guide and remove robotic system voice
+        run: python3 tools/cadence_shreya_visual_voice_fix.py
+
       - name: Export final compiled source for inspection
         run: zip -qr /tmp/cadence-final-source.zip app/src/main/java app/src/main/res app/src/main/AndroidManifest.xml app/build.gradle
       - name: Upload final compiled source
