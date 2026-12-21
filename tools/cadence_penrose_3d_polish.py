@@ -61,37 +61,61 @@ new = r'''    private void renderDailyFocusProgress(){
         private void partialFace(android.graphics.Canvas c,float x1,float y1,float x2,float y2,float width,float f){
             if(f<=0)return;f=Math.min(1f,f);face(c,x1,y1,x1+(x2-x1)*f,y1+(y2-y1)*f,width,true);
         }
+        private void corner(android.graphics.Canvas c,float vx,float vy,float ux,float uy,float wx,float wy,float trim,float width,boolean violet){
+            float un=(float)Math.hypot(ux,uy),wn=(float)Math.hypot(wx,wy);if(un<1||wn<1)return;
+            ux/=un;uy/=un;wx/=wn;wy/=wn;
+            float uh=width*.5f,wh=width*.5f;
+            float anx=-uy*uh,any=ux*uh,wnx=-wy*wh,wny=wx*wh;
+            float ax=vx+ux*trim,ay=vy+uy*trim,bx=vx+wx*trim,by=vy+wy*trim;
+            android.graphics.Path front=poly(ax+anx,ay+any,ax-anx,ay-any,bx-wnx,by-wny,bx+wnx,by+wny);
+            android.graphics.Path side=poly(ax-anx,ay-any,bx-wnx,by-wny,bx-wnx+dp(5),by-wny+dp(7),ax-anx+dp(5),ay-any+dp(7));
+            paint.setStyle(android.graphics.Paint.Style.FILL);paint.setShader(null);paint.clearShadowLayer();
+            paint.setColor(violet?0xff542078:0xff302c39);c.drawPath(side,paint);
+            paint.setShader(new android.graphics.LinearGradient(vx-width,vy-width,vx+width,vy+width,
+                violet?new int[]{0xfff4e4ff,0xffbd78f2,0xff7131b1}:new int[]{0xfff6f3fb,0xffb9b7c4,0xff747280},null,android.graphics.Shader.TileMode.CLAMP));
+            if(violet)paint.setShadowLayer(dp(12),0,0,0xb58f43df);
+            c.drawPath(front,paint);paint.clearShadowLayer();paint.setShader(null);
+            paint.setStyle(android.graphics.Paint.Style.STROKE);paint.setStrokeWidth(dp(1.5f));paint.setColor(violet?0xfff4e4ff:0xfffaf8ff);
+            c.drawLine(ax+anx*.7f,ay+any*.7f,bx+wnx*.7f,by+wny*.7f,paint);paint.setStyle(android.graphics.Paint.Style.FILL);
+        }
+        private void edge(android.graphics.Canvas c,float x1,float y1,float x2,float y2,float trim,float width,boolean violet,float fraction){
+            float dx=x2-x1,dy=y2-y1,len=(float)Math.hypot(dx,dy);if(len<=trim+1)return;
+            float sx=x1+dx*trim/len,sy=y1+dy*trim/len;
+            face(c,sx,sy,x2,y2,width,false);
+            float available=len-trim,covered=Math.max(0,Math.min(available,available*fraction));
+            if(violet&&covered>0)face(c,sx,sy,sx+dx*covered/len,sy+dy*covered/len,width,true);
+        }
         @Override protected void onDraw(android.graphics.Canvas c){
             super.onDraw(c);
-            float w=getWidth(),h=getHeight(),cx=w*.5f,top=dp(18),bottom=h-dp(22),left=dp(28),right=w-dp(28),thick=dp(21);
+            float w=getWidth(),h=getHeight(),cx=w*.5f,top=dp(18),bottom=h-dp(22),left=dp(28),right=w-dp(28),thick=dp(22),trim=dp(17);
             float ax=cx,ay=top,bx=right,by=bottom,dx=left,dy=bottom;
-            float l1=(float)Math.hypot(bx-ax,by-ay),l2=bx-dx,l3=(float)Math.hypot(ax-dx,ay-dy),total=l1+l2+l3,remaining=total*progress;
-            // Three solid rectangular prisms, layered to suggest an impossible continuous loop.
-            // Sidewalls are offset first; bright front faces and bevel glints sit above them.
-            face(c,ax,ay,bx,by,thick,false);
-            face(c,bx,by,dx,dy,thick,false);
-            face(c,dx,dy,ax,ay,thick,false);
-            // Repaint the three interlocks with alternating occlusion seams and bevelled bridge caps.
-            paint.setStyle(android.graphics.Paint.Style.STROKE);paint.setShader(null);paint.setStrokeCap(android.graphics.Paint.Cap.BUTT);paint.setStrokeWidth(thick+dp(2));paint.setColor(0xff21182d);
-            c.drawLine(ax+dp(4),ay+dp(7),ax-dp(4),ay-dp(7),paint);
-            c.drawLine(bx-dp(8),by-dp(1),bx+dp(8),by+dp(1),paint);
-            c.drawLine(dx+dp(4),dy-dp(7),dx-dp(4),dy+dp(7),paint);
-            paint.setStyle(android.graphics.Paint.Style.FILL);
-            face(c,ax,ay,bx,by,thick,false);face(c,bx,by,dx,dy,thick,false);face(c,dx,dy,ax,ay,thick,false);
-            // Violet replaces silver continuously around the same beam, proportional to the daily goal.
-            float r=remaining;
-            float f1=l1<=0?0:Math.min(1f,r/l1);partialFace(c,ax,ay,bx,by,thick,f1);r-=l1;
-            float f2=l2<=0?0:Math.min(1f,Math.max(0,r)/l2);partialFace(c,bx,by,dx,dy,thick,f2);r-=l2;
-            float f3=l3<=0?0:Math.min(1f,Math.max(0,r)/l3);partialFace(c,dx,dy,ax,ay,thick,f3);
-            // Polished corner hardware and luminous violet reflections.
-            float[] xs={ax,bx,dx},ys={ay,by,dy};
-            for(int i=0;i<3;i++){
-                paint.setShader(new android.graphics.RadialGradient(xs[i],ys[i],dp(17),new int[]{0xfff7eaff,0xffbd7bfa,0x008e42d8},null,android.graphics.Shader.TileMode.CLAMP));
-                paint.setStyle(android.graphics.Paint.Style.FILL);c.drawCircle(xs[i],ys[i],dp(8),paint);
-            }
-            paint.setShader(null);
-            // Subtle ambient violet bloom behind the entire geometry, without a card or square.
-            paint.setStyle(android.graphics.Paint.Style.STROKE);paint.setStrokeWidth(dp(1));paint.setColor(0x228f45d7);paint.setShadowLayer(dp(18),0,0,0x338d42d8);
+            float l0=(float)Math.hypot(bx-ax,by-ay)-trim,l1=bx-dx-trim,l2=(float)Math.hypot(ax-dx,ay-dy)-trim;
+            float total=l0+l1+l2,done=total*progress;
+            float p0=l0<=0?0:Math.min(1f,done/l0);done-=l0;
+            float p1=l1<=0?0:Math.min(1f,Math.max(0,done)/l1);done-=l1;
+            float p2=l2<=0?0:Math.min(1f,Math.max(0,done)/l2);
+            // Each beam is continuous at its overpass and recessed at its underpass.
+            // The cyclic over/under order creates the impossible Penrose-loop illusion.
+            edge(c,ax,ay,bx,by,trim,thick,false,0);
+            edge(c,bx,by,dx,dy,trim,thick,false,0);
+            edge(c,dx,dy,ax,ay,trim,thick,false,0);
+            // Three corner bridges alternate their occlusion order.
+            corner(c,ax,ay,dx-ax,dy-ay,bx-ax,by-ay,trim,thick,false);
+            corner(c,bx,by,ax-bx,ay-by,dx-bx,dy-by,trim,thick,false);
+            corner(c,dx,dy,bx-dx,by-dy,ax-dx,ay-dy,trim,thick,false);
+            // Purple replaces silver along the same loop in direct proportion to completion.
+            edge(c,ax,ay,bx,by,trim,thick,true,p0);
+            edge(c,bx,by,dx,dy,trim,thick,true,p1);
+            edge(c,dx,dy,ax,ay,trim,thick,true,p2);
+            if(progress>=l0/total)corner(c,bx,by,ax-bx,ay-by,dx-bx,dy-by,trim,thick,true);
+            if(progress>=(l0+l1)/total)corner(c,dx,dy,bx-dx,by-dy,ax-dx,ay-dy,trim,thick,true);
+            if(progress>=.999f)corner(c,ax,ay,dx-ax,dy-ay,bx-ax,by-ay,trim,thick,true);
+            paint.setShader(null);paint.setStyle(android.graphics.Paint.Style.STROKE);paint.setStrokeWidth(dp(1));
+            paint.setColor(0x44ffffff);paint.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+            c.drawLine(ax+dp(2),ay+dp(2),bx-dp(2),by-dp(2),paint);
+            c.drawLine(bx-dp(2),by-dp(2),dx+dp(2),dy-dp(2),paint);
+            c.drawLine(dx+dp(2),dy-dp(2),ax+dp(2),ay+dp(2),paint);
+            paint.setColor(0x338f45d7);paint.setStrokeWidth(dp(2));paint.setShadowLayer(dp(15),0,0,0x448f45d7);
             c.drawPath(poly(ax,ay,bx,by,dx,dy),paint);paint.clearShadowLayer();paint.setStyle(android.graphics.Paint.Style.FILL);
         }
     }
@@ -125,9 +149,9 @@ icon.write_text(r'''<vector xmlns:android="http://schemas.android.com/apk/res/an
 
 g=Path("app/build.gradle")
 t=g.read_text()
-t,nc=re.subn(r'versionCode\s+\d+','versionCode 15',t,count=1)
-t,nv=re.subn(r"versionName\s+'[^']+'","versionName '1.14'",t,count=1)
+t,nc=re.subn(r'versionCode\s+\d+','versionCode 16',t,count=1)
+t,nv=re.subn(r"versionName\s+'[^']+'","versionName '1.15'",t,count=1)
 if nc!=1 or nv!=1: raise SystemExit("Could not bump Cadence version")
 g.write_text(t)
-if "private final class PenroseProgressView" not in s or "partialFace(c,bx,by,dx,dy" not in s:
+if "private final class PenroseProgressView" not in s or "corner bridges alternate their occlusion order" not in s:
     raise SystemExit("3D Penrose geometry verification failed")
