@@ -402,3 +402,99 @@ e=e.replace(old,new,1)
 ep.write_text(e)
 
 print("Cadence Blocks, usage-first UI, compact app tiles, short-form windows and neon glow applied")
+
+
+
+# Surface-specific enforcement for Instagram Reels and YouTube Shorts.
+from pathlib import Path
+svc_path=Path("app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java")
+svc_path.write_text(r'''package com.jeedaily.v3;
+
+import android.accessibilityservice.AccessibilityService;
+import android.content.Intent;
+import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityNodeInfo;
+
+public class CadenceAccessibilityService extends AccessibilityService {
+    private String lastBlockedPackage = "";
+    private String lastBlockedSurface = "";
+    private long lastLaunchAt = 0L;
+
+    @Override public void onAccessibilityEvent(AccessibilityEvent event) {
+        if (event == null || event.getPackageName() == null) return;
+        String foreground = event.getPackageName().toString();
+        getSharedPreferences("cadence_v4", MODE_PRIVATE).edit()
+            .putString("last_foreground_package", foreground)
+            .putLong("last_foreground_seen_at", System.currentTimeMillis())
+            .apply();
+
+        String surface = matchingShortSurface(foreground, event);
+        boolean appBlocked = CadenceEnforcement.shouldBlock(this, foreground);
+        if (!appBlocked && surface == null) return;
+
+        long now = System.currentTimeMillis();
+        String identity = foreground + ":" + (surface == null ? "app" : surface);
+        if (identity.equals(lastBlockedPackage + ":" + lastBlockedSurface) && now-lastLaunchAt < 1200L) return;
+        lastBlockedPackage = foreground;
+        lastBlockedSurface = surface == null ? "app" : surface;
+        lastLaunchAt = now;
+        try {
+            if(CadenceEnforcement.isHomeScreenPackage(this,foreground)) {
+                Intent focus=new Intent(this,CadenceActivity.class);
+                focus.putExtra("cadence_return_to_focus",true);
+                focus.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                startActivity(focus);
+            } else {
+                Intent block = new Intent(this, CadenceBlockedActivity.class);
+                block.putExtra("blocked_app", foreground);
+                if(surface!=null) block.putExtra("blocked_surface",surface);
+                block.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                startActivity(block);
+            }
+        } catch (Exception ignored) { }
+    }
+
+    private String matchingShortSurface(String pkg, AccessibilityEvent event) {
+        android.content.SharedPreferences p=getSharedPreferences("cadence_v4",MODE_PRIVATE);
+        String label=null;
+        if("com.google.android.youtube".equals(pkg) && p.getBoolean("youtube_shorts_enabled",false)) label="shorts";
+        else if("com.instagram.android".equals(pkg) && p.getBoolean("instagram_reels_enabled",false)) label="reels";
+        if(label==null)return null;
+        AccessibilityNodeInfo source=event.getSource();
+        if(source!=null && hasSelectedLabel(source,label,0,new int[]{0}))return label;
+        AccessibilityNodeInfo root=getRootInActiveWindow();
+        if(root!=null && hasSelectedLabel(root,label,0,new int[]{0}))return label;
+        return null;
+    }
+
+    private boolean hasSelectedLabel(AccessibilityNodeInfo node,String label,int depth,int[] visited) {
+        if(node==null||depth>12||visited[0]>250)return false;
+        visited[0]++;
+        CharSequence text=node.getText(),desc=node.getContentDescription();
+        String a=text==null?"":text.toString().toLowerCase(java.util.Locale.ROOT);
+        String b=desc==null?"":desc.toString().toLowerCase(java.util.Locale.ROOT);
+        boolean matches=("shorts".equals(label)&&(a.equals("shorts")||b.equals("shorts")||a.contains("youtube shorts")||b.contains("youtube shorts")))
+            ||("reels".equals(label)&&(a.equals("reels")||b.equals("reels")||a.contains("instagram reels")||b.contains("instagram reels")));
+        if(matches && node.isSelected())return true;
+        for(int i=0;i<node.getChildCount();i++){
+            AccessibilityNodeInfo child=node.getChild(i);
+            if(child!=null){
+                boolean found=hasSelectedLabel(child,label,depth+1,visited);
+                child.recycle();
+                if(found)return true;
+            }
+        }
+        return false;
+    }
+
+    @Override public void onInterrupt() { }
+}
+''')
+
+blocked_path=Path("app/src/main/java/com/jeedaily/v3/CadenceBlockedActivity.java")
+b=blocked_path.read_text()
+b=b.replace('String app=getIntent().getStringExtra("blocked_app");','String app=getIntent().getStringExtra("blocked_app");\n        String surface=getIntent().getStringExtra("blocked_surface");\n        boolean feedBlocked=surface!=null&&!surface.isEmpty();')
+b=b.replace('title.setText("This app is blocked");','title.setText(feedBlocked?"This feed is blocked":"This app is blocked");')
+b=b.replace('detail.setText("Your Cadence restriction is active. The selected app"+(app==null?"":" ("+app+")")+" is unavailable during this block.");','detail.setText(feedBlocked?"Your Cadence "+surface+" restriction is active. The rest of the app is not selected for blocking.":"Your Cadence restriction is active. The selected app"+(app==null?"":" ("+app+")")+" is unavailable during this block.");')
+blocked_path.write_text(b)
+print("Cadence surface-specific Reels and Shorts enforcement applied")
