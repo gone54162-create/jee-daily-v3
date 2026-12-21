@@ -152,3 +152,6 @@ gs=re.sub(r'versionCode\s+\d+', 'versionCode 31', gs, count=1)
 gs=re.sub(r"versionName\s+'[^']+'", "versionName '1.30'", gs, count=1)
 g.write_text(gs)
 print('Companion visual guide, silent page transitions, no robotic TTS, and name-free UI applied.')
+
+# Layer the expression-state renderer and secure neural-voice client after the base companion repair.
+exec(compile(Path('tools/cadence_shreya_expression_voice_upgrade.py').read_text(), 'tools/cadence_shreya_expression_voice_upgrade.py', 'exec'))
