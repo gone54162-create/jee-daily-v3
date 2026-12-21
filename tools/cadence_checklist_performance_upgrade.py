@@ -1,2 +1,111 @@
-import base64,zlib
-exec(zlib.decompress(base64.b64decode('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')))
+from pathlib import Path
+import re
+a=Path("app/src/main/java/com/jeedaily/v3/CadenceActivity.java")
+s=a.read_text()
+# Persistent, independent animated ambience layer behind the complete app shell.
+s=s.replace("""android.widget.FrameLayout root=new android.widget.FrameLayout(this);
+        root.setBackground(glassBackground);root.setWillNotDraw(false);
+        root.addView(shell,new android.widget.FrameLayout.LayoutParams(-1,-1));
+        setContentView(root);glassBackground.setVisible(true,true);""","""android.widget.FrameLayout root=new android.widget.FrameLayout(this);
+        root.setBackgroundColor(Color.TRANSPARENT);
+        View ambienceLayer=new View(this);ambienceLayer.setBackground(glassBackground);
+        root.addView(ambienceLayer,new android.widget.FrameLayout.LayoutParams(-1,-1));
+        root.addView(shell,new android.widget.FrameLayout.LayoutParams(-1,-1));
+        setContentView(root);glassBackground.setVisible(true,true);ambienceLayer.invalidate();""",1)
+s=s.replace('addNav("Focus","focus"); addNav("JEE Daily","jee_daily");','addNav("Focus","focus"); addNav("Checklist","jee_daily");',1)
+s=s.replace('header("JEE Daily","Track the work that moves your preparation forward.");','header("Checklist","Track lectures, questions and daily preparation tasks.");',1)
+s=s.replace('focusStat.addView(txt("FOCUS TIME",8,MUTED,true));','focusStat.addView(txt("LECTURES TODAY",8,MUTED,true));',1)
+s=s.replace('focusStat.addView(txt(formatDuration(CadenceStore.currentFocusMs(this)),18,0xffc7a6ef,true),m(-1,-2,0,4,0,0));','focusStat.addView(txt(String.valueOf(DailyData.lectures(this)),18,0xffc7a6ef,true),m(-1,-2,0,4,0,0));',1)
+s=s.replace('TextView edit=txt("EDIT TARGET  ↗",9,0xffc7a6ef,true);edit.setPadding(dp(8),dp(5),dp(4),dp(5));edit.setOnClickListener(v->editJeeQuestionTarget());','TextView edit=txt("EDIT  ✎",10,0xffc7a6ef,true);edit.setPadding(dp(8),dp(5),dp(4),dp(5));edit.setOnClickListener(v->editJeeTarget(false));',1)
+needle='''bar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff393441));
+        progress.addView(bar,m(-1,dp(7),0,0,0,0));content.addView(progress,m(-1,-2,0,0,0,12));'''
+repl='''bar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff393441));
+        progress.addView(bar,m(-1,dp(7),0,0,0,0));content.addView(progress,m(-1,-2,0,0,0,12));
+        LinearLayout lectureTarget=card();lectureTarget.setPadding(dp(14),dp(13),dp(14),dp(14));
+        LinearLayout lectureHead=new LinearLayout(this);lectureHead.setGravity(Gravity.CENTER_VERTICAL);
+        lectureHead.addView(txt("DAILY LECTURE TARGET",10,MUTED,true),new LinearLayout.LayoutParams(0,-2,1));
+        TextView editLecture=txt("EDIT  ✎",10,0xffc7a6ef,true);editLecture.setOnClickListener(v->editJeeTarget(true));lectureHead.addView(editLecture);
+        lectureTarget.addView(lectureHead);
+        int lectureGoal=DailyData.lectureTarget(this),lectureCount=DailyData.lectures(this);
+        lectureTarget.addView(txt(lectureCount+" of "+lectureGoal+" lectures",15,WHITE,true),m(-1,-2,0,9,0,8));
+        android.widget.ProgressBar lectureBar=new android.widget.ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+        lectureBar.setMax(lectureGoal);lectureBar.setProgress(Math.min(lectureCount,lectureGoal));
+        lectureBar.setProgressTintList(android.content.res.ColorStateList.valueOf(0xff55b7ff));
+        lectureBar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff393441));
+        lectureTarget.addView(lectureBar,m(-1,dp(7),0,0,0,0));content.addView(lectureTarget,m(-1,-2,0,0,0,12));
+        addJeeWeeklyStats();'''
+if needle not in s: raise SystemExit("question progress block not found")
+s=s.replace(needle,repl,1)
+start=s.index('    private void editJeeQuestionTarget(){')
+end=s.index('\n    private void renderBlocks()',start)
+s=s[:start]+'''    private void editJeeTarget(boolean lectures){
+        LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(dp(16),dp(14),dp(16),dp(8));panel.setBackground(bg(0xff211b2b,18));
+        panel.addView(txt(lectures?"LECTURES PER DAY":"QUESTIONS PER DAY",9,0xffc7a6ef,true));
+        EditText input=edit(lectures?"Lecture target":"Question target");input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        input.setText(String.valueOf(lectures?DailyData.lectureTarget(this):DailyData.target(this)));input.setTextSize(23);input.setGravity(Gravity.CENTER);
+        panel.addView(input,m(-1,dp(58),0,9,0,8));panel.addView(txt("Set a realistic daily target. You can edit it anytime.",10,MUTED,false));
+        android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(this).setTitle(lectures?"Edit lecture target":"Edit question target").setView(panel).setNegativeButton("Cancel",null).setPositiveButton("Save",null).create();
+        dialog.setOnShowListener(v->dialog.getButton(-1).setOnClickListener(w->{try{int n=Integer.parseInt(input.getText().toString().trim());if(lectures)DailyData.setLectureTarget(this,n);else DailyData.setTarget(this,n);WidgetRefresh.update(this);dialog.dismiss();show("jee_daily");}catch(Exception e){input.setError("Enter a valid target");}}));dialog.show();
+    }
+    private void addJeeWeeklyStats(){
+        content.addView(section("WEEKLY PROGRESS  ·  MONDAY TO SUNDAY"),m(-1,-2,0,0,0,8));
+        addJeeWeeklyChart(true);addJeeWeeklyChart(false);
+        content.addView(note("Daily totals are saved by date. Days before tracking began show zero; past totals are never guessed."),m(-1,-2,0,0,0,12));
+    }
+    private void addJeeWeeklyChart(boolean lectures){
+        LinearLayout panel=card();panel.setPadding(dp(13),dp(13),dp(13),dp(12));panel.addView(txt(lectures?"LECTURES COMPLETED":"QUESTIONS SOLVED",10,MUTED,true));
+        Calendar monday=Calendar.getInstance();monday.set(Calendar.HOUR_OF_DAY,0);monday.set(Calendar.MINUTE,0);monday.set(Calendar.SECOND,0);monday.set(Calendar.MILLISECOND,0);
+        monday.add(Calendar.DAY_OF_YEAR,-((monday.get(Calendar.DAY_OF_WEEK)+5)%7));
+        int[] values=new int[7];int max=1;String[] names={"Mon","Tue","Wed","Thu","Fri","Sat","Sun"};
+        for(int i=0;i<7;i++){Calendar day=(Calendar)monday.clone();day.add(Calendar.DAY_OF_YEAR,i);values[i]=DailyData.history(this,DailyData.key(day),lectures);max=Math.max(max,values[i]);}
+        LinearLayout bars=new LinearLayout(this);bars.setGravity(Gravity.BOTTOM);bars.setOrientation(LinearLayout.HORIZONTAL);
+        for(int i=0;i<7;i++){LinearLayout col=new LinearLayout(this);col.setOrientation(LinearLayout.VERTICAL);col.setGravity(Gravity.CENTER_HORIZONTAL);
+            col.addView(txt(String.valueOf(values[i]),9,WHITE,true),new LinearLayout.LayoutParams(-1,dp(18)));
+            android.widget.FrameLayout track=new android.widget.FrameLayout(this);track.setBackground(bg(0xff302b38,7));
+            View fill=new View(this);fill.setBackground(bg(lectures?0xff55b7ff:0xffa78bfa,7));
+            track.addView(fill,new android.widget.FrameLayout.LayoutParams(-1,Math.max(dp(3),dp(76)*values[i]/max),Gravity.BOTTOM));
+            col.addView(track,new LinearLayout.LayoutParams(-1,dp(80)));col.addView(txt(names[i],9,MUTED,true),new LinearLayout.LayoutParams(-1,dp(20)));
+            bars.addView(col,new LinearLayout.LayoutParams(0,dp(118),1));}
+        panel.addView(bars,m(-1,dp(118),0,10,0,0));content.addView(panel,m(-1,-2,0,0,0,10));
+    }
+''' + s[end:]
+# Aggregate monthly UsageStats rather than replaying every event in a month.
+s=s.replace('java.util.Map<String,Long> usage=readForegroundUsage(range[0],range[1]);','java.util.Map<String,Long> usage="month".equals(period)?readMonthlyUsage(range[0],range[1]):readForegroundUsage(range[0],range[1]);',1)
+idx=s.index('    private java.util.Map<String,Long> readForegroundUsage(long from,long to)')
+s=s[:idx]+'''    private java.util.Map<String,Long> readMonthlyUsage(long from,long to){
+        java.util.Map<String,Long> totals=new java.util.HashMap<>();
+        try{UsageStatsManager manager=(UsageStatsManager)getSystemService(USAGE_STATS_SERVICE);
+            java.util.List<UsageStats> stats=manager.queryUsageStats(UsageStatsManager.INTERVAL_DAILY,from,to);
+            if(stats!=null)for(UsageStats item:stats){String pkg=item.getPackageName();long ms=item.getTotalTimeInForeground();if(pkg!=null&&ms>0&&!pkg.equals(getPackageName()))totals.put(pkg,totals.getOrDefault(pkg,0L)+ms);}
+        }catch(Exception ignored){}return totals;
+    }
+''' + s[idx:]
+# Reduce installed-app enumeration overhead and defer icon loading.
+s=s.replace('pm.getInstalledApplications(android.content.pm.PackageManager.GET_META_DATA)','pm.getInstalledApplications(0)',1)
+s=s.replace('''try{icon.setImageDrawable(pm.getApplicationIcon(info));}catch(Exception ignored){}
+            tile.addView(icon,m(dp(40),dp(40),0,0,11,0));''','''icon.setImageResource(android.R.drawable.sym_def_app_icon);
+            final android.content.pm.ApplicationInfo iconInfo=info;
+            new Thread(()->{try{android.graphics.drawable.Drawable drawable=pm.getApplicationIcon(iconInfo);runOnUiThread(()->{if(icon.getParent()!=null)icon.setImageDrawable(drawable);});}catch(Exception ignored){}}).start();
+            tile.addView(icon,m(dp(40),dp(40),0,0,11,0));''',1)
+# Easier horizontal gesture recognition on the recommendation pager.
+s=s.replace('Math.abs(dx)>dp(32)&&Math.abs(dx)>Math.abs(dy)*1.25f','Math.abs(dx)>dp(12)&&Math.abs(dx)>Math.abs(dy)*1.10f',1)
+s=s.replace('Math.abs(dx)>dp(42)','Math.abs(dx)>dp(24)',1)
+a.write_text(s)
+
+dpath=Path("app/src/main/java/com/jeedaily/v3/DailyData.java")
+d=dpath.read_text()
+d=d.replace('''if (!today.equals(p.getString("date", ""))) {
+            SharedPreferences.Editor editor = p.edit().putString("date", today).putInt("lectures", 0).putInt("questions", 0)''','''if (!today.equals(p.getString("date", ""))) {
+            String previous=p.getString("date","");
+            if(!previous.isEmpty())p.edit().putInt("history_"+previous+"_lectures",p.getInt("lectures",0)).putInt("history_"+previous+"_questions",p.getInt("questions",0)).apply();
+            SharedPreferences.Editor editor = p.edit().putString("date", today).putInt("lectures", 0).putInt("questions", 0)''',1)
+d=d.replace('''if (!p.contains("target")) editor.putInt("target", 30);''','''if (!p.contains("target")) editor.putInt("target", 30);
+            if (!p.contains("lecture_target")) editor.putInt("lecture_target", 5);''',1)
+d=d.replace('''static int target(Context c) { ensureToday(c); return Math.max(1, prefs(c).getInt("target", 30)); }''','''static int target(Context c) { ensureToday(c); return Math.max(1, prefs(c).getInt("target", 30)); }
+    static int lectureTarget(Context c) { ensureToday(c); return Math.max(1,prefs(c).getInt("lecture_target",5)); }
+    static void setLectureTarget(Context c,int target) { ensureToday(c);prefs(c).edit().putInt("lecture_target",Math.max(1,Math.min(100,target))).apply(); }
+    static String key(java.util.Calendar day) { return new java.text.SimpleDateFormat("yyyy-MM-dd",Locale.US).format(day.getTime()); }
+    static int history(Context c,String date,boolean lectures) { ensureToday(c);SharedPreferences p=prefs(c);String k=lectures?"lectures":"questions";return date.equals(todayKey())?p.getInt(k,0):p.getInt("history_"+date+"_"+k,0); }''',1)
+d=d.replace('''p.edit().putInt("lectures", Math.max(0, p.getInt("lectures", 0) + amount)).apply();''','''int value=Math.max(0,p.getInt("lectures",0)+amount);p.edit().putInt("lectures",value).putInt("history_"+todayKey()+"_lectures",value).apply();''',1)
+d=d.replace('''p.edit().putInt("questions", Math.max(0, p.getInt("questions", 0) + amount)).apply();''','''int value=Math.max(0,p.getInt("questions",0)+amount);p.edit().putInt("questions",value).putInt("history_"+todayKey()+"_questions",value).apply();''',1)
+dpath.write_text(d)
