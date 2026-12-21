@@ -393,3 +393,5 @@ print("Cadence enforcement v2: per-app event usage, Focus/split-screen enforceme
 # Rebuild trigger: align verification and split-screen copy.
 
 # Rebuild trigger after APK version-check repair.
+
+# Trigger build using the corrected version regex.
