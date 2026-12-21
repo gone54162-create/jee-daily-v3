@@ -115,13 +115,13 @@ new_class = r'''private final class PenroseProgressView extends View {
 
             // Back-to-front order creates the alternating impossible junctions.
             drawFace(canvas, lower,
-                new int[]{0xff76449a,0xff4b2869,0xff2d173f,0xff1c0d29},
+                new int[]{0xffc7c1d0,0xff9b95a8,0xff686273,0xff393442},
                 new float[]{0f,.28f,.72f,1f}, oy + 365f*scale, oy + 431f*scale, outline);
             drawFace(canvas, left,
-                new int[]{0xffe0baff,0xffa85ce8,0xff7833bd,0xff42145e},
+                new int[]{0xfff5f1ff,0xffd8d2e2,0xffa49caf,0xff70697d},
                 new float[]{0f,.22f,.58f,1f}, oy, oy + 431f*scale, outline);
             drawFace(canvas, right,
-                new int[]{0xfff0dcff,0xffbd8bea,0xff7135a9,0xff2c1044},
+                new int[]{0xffffffff,0xffe7e1ef,0xffc0b9cb,0xff81798f},
                 new float[]{0f,.28f,.68f,1f}, oy, oy + 431f*scale, outline);
 
             // Silver base gradually becomes purple, clipped to the union of the three beams.
