@@ -158,6 +158,7 @@ sounds.write_text(ui)
 
 if "lightPhase*pathTotal" not in source or "beam(c,ax,ay,bx,by,half,p0,true,true);" not in source:
     raise SystemExit("Penrose progress or travelling highlight verification failed")
+activity.write_text(source)
 if raw.stat().st_size < 40000:
     raise SystemExit("Generated launch chime is unexpectedly small")
 print("Cadence Penrose over/under junctions and softer two-note launch chime repaired.")
