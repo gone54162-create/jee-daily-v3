@@ -1,5 +1,5 @@
 name: Build Cadence V4 APK
-# Rebuild after Focus Java generation fixes and final Penrose/audio renderer verification.
+# Rebuild after persisted Penrose over-under junction and refined launch chime repair.
 
 on:
   workflow_dispatch:
