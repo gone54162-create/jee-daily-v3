@@ -1,0 +1,76 @@
+name: Build Cadence 1.22 Protection APK
+
+on:
+  workflow_run:
+    workflows: ["Build Cadence V4 APK"]
+    types: [completed]
+    branches: ["v4/cadence-categories-ambience-fix"]
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  protection-build:
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out Cadence patch
+        uses: actions/checkout@v4
+        with:
+          ref: v4/cadence-categories-ambience-fix
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Download source from successful base build
+        uses: actions/download-artifact@v4
+        with:
+          name: cadence-final-source
+          path: source-artifact
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ github.event.workflow_run.id }}
+
+      - name: Restore compiled Cadence source tree
+        run: unzip -oq source-artifact/cadence-final-source.zip -d .
+
+      - name: Apply verified five-permission and enforcement repair
+        run: |
+          cat tools/cadence_v122_patch.part1.b64 tools/cadence_v122_patch.part2a.b64 tools/cadence_v122_patch.part2b.b64 > /tmp/cadence-v122-patch.b64
+          python3 - <<'PY'
+          import base64, zlib
+          from pathlib import Path
+          payload=Path('/tmp/cadence-v122-patch.b64').read_text().strip()
+          source=zlib.decompress(base64.b64decode(payload))
+          exec(compile(source,'cadence_v122_patch.py','exec'))
+          PY
+
+      - name: Export patched Cadence 1.22 source
+        run: zip -qr /tmp/cadence-1.22-source.zip app/src/main/java app/src/main/res app/src/main/AndroidManifest.xml app/build.gradle
+
+      - name: Build Cadence 1.22 APK
+        run: gradle --no-daemon assembleDebug
+
+      - name: Verify APK and source metadata
+        run: |
+          test -s app/build/outputs/apk/debug/app-debug.apk
+          sha256sum app/build/outputs/apk/debug/app-debug.apk
+          grep -q "versionName '1.22'" app/build.gradle
+          grep -q 'CadenceNotificationListener' app/src/main/AndroidManifest.xml
+
+      - name: Upload Cadence 1.22 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Cadence-1.22-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Upload patched Cadence 1.22 source
+        uses: actions/upload-artifact@v4
+        with:
+          name: Cadence-1.22-source
+          path: /tmp/cadence-1.22-source.zip
+          if-no-files-found: error
