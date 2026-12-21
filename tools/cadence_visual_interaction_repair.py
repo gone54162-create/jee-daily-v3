@@ -160,3 +160,245 @@ permission_method = r'''    private void renderPermissions() {
 '''
 s = s[:start] + permission_method + s[end:]
 activity.write_text(s)
+
+
+
+# Cadence Blocks redesign: usage-first, distracting-only app selection, compact icon tiles,
+# separate Reels / YouTube Shorts / other Shorts controls, and neon text/bar treatment.
+from pathlib import Path
+p = Path("app/src/main/java/com/jeedaily/v3/CadenceActivity.java")
+s = p.read_text()
+
+def replace_method(source, signature, next_signature, body):
+    a = source.find(signature)
+    b = source.find(next_signature, a + len(signature))
+    if a < 0 or b < 0:
+        raise RuntimeError("Missing method boundary: " + signature)
+    return source[:a] + body + "\n\n" + source[b:]
+
+blocks = r'''    private void renderBlocks() {
+        content.setPadding(dp(18),dp(18),dp(18),dp(24));
+        header("Blocks","Review today's distracting-app usage before choosing what to restrict.");
+        if(!hasUsageAccess()) {
+            content.addView(settingInfo("Daily usage","Grant Usage Access to see today's time for distracting apps.","Permission required"));
+            content.addView(backButton("Set up Usage Access","permissions"),m(-1,dp(48),0,8,0,12));
+        } else {
+            java.util.Calendar day=java.util.Calendar.getInstance();
+            day.set(java.util.Calendar.HOUR_OF_DAY,0);day.set(java.util.Calendar.MINUTE,0);
+            day.set(java.util.Calendar.SECOND,0);day.set(java.util.Calendar.MILLISECOND,0);
+            java.util.Map<String,Long> today=readForegroundUsage(day.getTimeInMillis(),System.currentTimeMillis());
+            java.util.ArrayList<java.util.Map.Entry<String,Long>> distracting=new java.util.ArrayList<>();
+            for(java.util.Map.Entry<String,Long> e:today.entrySet())
+                if(e.getValue()!=null&&e.getValue()>0&&"Distracting".equals(appCategory(e.getKey())))
+                    distracting.add(e);
+            distracting.sort((a,b)->Long.compare(b.getValue(),a.getValue()));
+            long total=0;for(java.util.Map.Entry<String,Long> e:distracting)total+=e.getValue();
+            LinearLayout summary=card();summary.setPadding(dp(14),dp(13),dp(14),dp(13));
+            summary.setBackground(bg(0xff2c202d,18));
+            summary.addView(txt("DISTRACTING APPS · TODAY",9,0xffff7189,true));
+            summary.addView(txt(compactUsage(total),27,0xffff6b85,true),m(-1,-2,0,4,0,2));
+            summary.addView(txt("Only apps you categorise as Distracting appear here.",10,MUTED,false));
+            content.addView(summary,m(-1,-2,0,0,0,12));
+            content.addView(section("TODAY'S APP USAGE"),m(-1,-2,0,2,0,8));
+            if(distracting.isEmpty()) {
+                content.addView(note("No distracting-app usage yet. Open App categories and mark the apps you want to monitor as Distracting."),m(-1,-2,0,0,0,8));
+            } else {
+                int limit=Math.min(12,distracting.size());
+                for(int i=0;i<limit;i++) {
+                    java.util.Map.Entry<String,Long> e=distracting.get(i);String pkg=e.getKey();
+                    LinearLayout tile=new LinearLayout(this);tile.setGravity(Gravity.CENTER_VERTICAL);
+                    tile.setPadding(dp(10),dp(5),dp(11),dp(5));tile.setBackground(bg(0xff211e29,13));
+                    ImageView icon=new ImageView(this);try{icon.setImageDrawable(getPackageManager().getApplicationIcon(pkg));}catch(Exception ignored){}
+                    tile.addView(icon,m(dp(32),dp(32),0,0,10,0));
+                    LinearLayout labels=new LinearLayout(this);labels.setOrientation(LinearLayout.VERTICAL);
+                    labels.addView(txt(appLabel(pkg),12,WHITE,true));
+                    labels.addView(txt("DISTRACTING",8,0xffff667f,true),m(-1,-2,0,2,0,0));
+                    tile.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
+                    tile.addView(txt(compactUsage(e.getValue()),12,0xffff7189,true));
+                    content.addView(tile,m(-1,dp(48),0,0,0,5));
+                }
+            }
+            content.addView(navCard("Daily usage allowance","Choose a daily limit with the animated time picker",()->show("limit")),m(-1,-2,0,10,0,8));
+        }
+        java.util.Set<String> selected=CadenceEnforcement.selectedPackages(this);
+        content.addView(section("APP BLOCKING"),m(-1,-2,0,10,0,8));
+        content.addView(navCard("Choose distracting apps",selected.size()+" selected · Productive and Neutral apps are excluded",()->show("apps")),m(-1,-2,0,0,0,8));
+        content.addView(section("SHORT-FORM CONTROLS"),m(-1,-2,0,12,0,8));
+        content.addView(navCard("Instagram Reels","Separate Reels controls and daily usage",()->show("reels")),m(-1,-2,0,0,0,7));
+        content.addView(navCard("YouTube Shorts","Separate Shorts controls from regular YouTube",()->show("shorts")),m(-1,-2,0,0,0,7));
+        content.addView(navCard("Other Shorts","Other short-video apps and feeds",()->show("other_shorts")),m(-1,-2,0,0,0,7));
+        content.addView(section("STATUS"),m(-1,-2,0,12,0,8));
+        boolean active=CadenceEnforcement.isBlockingEnabled(this);
+        Button toggle=button(active?"Pause app blocking":"Enable selected app blocking");
+        toggle.setOnClickListener(v->{
+            if(active){CadenceEnforcement.setBlockingEnabled(this,false);show("blocks");return;}
+            if(!hasAccessibilityAccess()){show("permissions");return;}
+            if(CadenceEnforcement.selectedPackages(this).isEmpty()){show("apps");return;}
+            CadenceEnforcement.setBlockingEnabled(this,true);show("blocks");
+        });
+        content.addView(toggle,m(-1,dp(50),0,0,0,8));
+        content.addView(navCard("App categories","Choose Productive, Distracting or Neutral for each app",()->show("app_categories")),m(-1,-2,0,0,0,8));
+        content.addView(navCard("Permissions & special access","Usage Access and Accessibility",()->show("permissions")),m(-1,-2,0,0,0,0));
+    }'''
+s = replace_method(s, "    private void renderBlocks() {", "    private void renderApps() {", blocks)
+
+apps = r'''    private void renderApps() {
+        content.setPadding(dp(18),dp(18),dp(18),dp(24));
+        header("Choose distracting apps","Only apps marked Distracting can be selected. Productive and Neutral apps stay untouched.");
+        java.util.Set<String> selected=CadenceEnforcement.selectedPackages(this);
+        android.content.pm.PackageManager pm=getPackageManager();
+        java.util.ArrayList<android.content.pm.ApplicationInfo> apps=new java.util.ArrayList<>();
+        for(android.content.pm.ApplicationInfo info:pm.getInstalledApplications(0)) {
+            if(info.packageName.equals(getPackageName())||pm.getLaunchIntentForPackage(info.packageName)==null)continue;
+            if("Distracting".equals(appCategory(info.packageName)))apps.add(info);
+        }
+        java.util.Collections.sort(apps,(a,b)->pm.getApplicationLabel(a).toString().compareToIgnoreCase(pm.getApplicationLabel(b).toString()));
+        LinearLayout top=card();top.setPadding(dp(12),dp(10),dp(12),dp(10));
+        top.addView(txt(selected.size()+" selected",14,0xffff7189,true));
+        top.addView(txt("No app is preselected. You decide what to restrict.",10,MUTED,false),m(-1,-2,0,3,0,0));
+        content.addView(top,m(-1,-2,0,0,0,10));
+        content.addView(navCard("Manage app categories","Mark only genuinely distracting apps as Distracting",()->show("app_categories")),m(-1,-2,0,0,0,10));
+        EditText search=edit("Search distracting apps");content.addView(search,m(-1,dp(46),0,0,0,10));
+        LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);content.addView(list);
+        java.util.ArrayList<android.widget.CheckBox> checks=new java.util.ArrayList<>();
+        for(android.content.pm.ApplicationInfo info:apps) {
+            String label=pm.getApplicationLabel(info).toString();
+            LinearLayout tile=new LinearLayout(this);tile.setGravity(Gravity.CENTER_VERTICAL);
+            tile.setPadding(dp(9),dp(4),dp(9),dp(4));tile.setBackground(bg(0xff211e29,12));
+            ImageView icon=new ImageView(this);try{icon.setImageDrawable(pm.getApplicationIcon(info));}catch(Exception ignored){}
+            tile.addView(icon,m(dp(30),dp(30),0,0,9,0));
+            LinearLayout labels=new LinearLayout(this);labels.setOrientation(LinearLayout.VERTICAL);
+            labels.addView(txt(label,12,WHITE,true));
+            labels.addView(txt(compactUsage(readTodayPackageUsage(info.packageName)),8,MUTED,false),m(-1,-2,0,2,0,0));
+            tile.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
+            android.widget.CheckBox check=new android.widget.CheckBox(this);
+            check.setButtonTintList(android.content.res.ColorStateList.valueOf(0xffff647e));
+            check.setChecked(selected.contains(info.packageName));check.setTag(info.packageName);
+            tile.addView(check,m(dp(38),dp(42),2,0,0,0));
+            tile.setOnClickListener(v->check.setChecked(!check.isChecked()));
+            list.addView(tile,m(-1,dp(46),0,0,0,4));checks.add(check);
+            tile.setTag(label.toLowerCase(java.util.Locale.ROOT));
+        }
+        search.addTextChangedListener(new android.text.TextWatcher(){
+            public void beforeTextChanged(CharSequence c,int st,int n,int after){}
+            public void onTextChanged(CharSequence c,int st,int before,int count){String q=c.toString().trim().toLowerCase(java.util.Locale.ROOT);for(int i=0;i<list.getChildCount();i++){View row=list.getChildAt(i);row.setVisibility(((String)row.getTag()).contains(q)?View.VISIBLE:View.GONE);}}
+            public void afterTextChanged(android.text.Editable e){}
+        });
+        if(apps.isEmpty())content.addView(note("No apps are categorised as Distracting yet. Open App categories, choose an app, and set its category to Distracting. YouTube is not suggested or preselected."),m(-1,-2,0,0,0,8));
+        Button save=button("Save selected apps");
+        content.addView(save,m(-1,dp(50),0,12,0,8));
+        save.setOnClickListener(v->{java.util.HashSet<String> chosen=new java.util.HashSet<>();for(android.widget.CheckBox cb:checks)if(cb.isChecked())chosen.add((String)cb.getTag());CadenceEnforcement.saveSelectedPackages(this,chosen);show("blocks");});
+        content.addView(backButton("Back to Blocks","blocks"));
+    }
+
+    private long readTodayPackageUsage(String pkg) {
+        if(!hasUsageAccess())return 0L;
+        java.util.Calendar day=java.util.Calendar.getInstance();
+        day.set(java.util.Calendar.HOUR_OF_DAY,0);day.set(java.util.Calendar.MINUTE,0);
+        day.set(java.util.Calendar.SECOND,0);day.set(java.util.Calendar.MILLISECOND,0);
+        return readForegroundUsage(day.getTimeInMillis(),System.currentTimeMillis()).getOrDefault(pkg,0L);
+    }'''
+s = replace_method(s, "    private void renderApps() {", "    private void restoreCadenceFocusAudio() {", apps)
+
+# Dedicated independent short-form configuration windows.
+s = s.replace('else if(target.equals("shorts")) renderShorts();',
+              'else if(target.equals("shorts")) renderShorts();\n        else if(target.equals("reels")) renderReels();\n        else if(target.equals("other_shorts")) renderOtherShorts();',1)
+
+shorts = r'''    private void renderShorts() {
+        renderShortSurface("YouTube Shorts","com.google.android.youtube","youtube_shorts_enabled",
+            "Only the Shorts surface is targeted; regular YouTube video browsing is intended to remain available.",
+            "YouTube's interface changes frequently. The rule uses the selected Shorts navigation surface, not a blanket YouTube app block.");
+    }
+    private void renderReels() {
+        renderShortSurface("Instagram Reels","com.instagram.android","instagram_reels_enabled",
+            "Only the Reels surface is targeted; the rest of Instagram is intended to remain available.",
+            "Instagram may change its accessibility labels between releases. If the Reels tab cannot be identified, Cadence leaves the app open rather than blocking all Instagram.");
+    }
+    private void renderOtherShorts() {
+        header("Other Shorts","Manage additional short-video apps separately.");
+        content.addView(settingInfo("Other short-video apps","Choose a specific app in App categories and mark it Distracting if you want to restrict the whole app.","Separate from Reels and YouTube Shorts"));
+        content.addView(note("This window is kept separate so other short-video apps can be added without mixing them with Instagram Reels or YouTube Shorts. No third-party app is selected automatically."));
+        content.addView(navCard("Choose distracting apps","Select only apps you have categorised as Distracting",()->show("apps")),m(-1,-2,0,8,0,8));
+        content.addView(backButton("Back to Blocks","blocks"));
+    }
+    private void renderShortSurface(String title,String pkg,String key,String detail,String caveat) {
+        content.setPadding(dp(18),dp(18),dp(18),dp(24));
+        header(title,"A dedicated control for this short-form feed.");
+        boolean installed=getPackageManager().getLaunchIntentForPackage(pkg)!=null;
+        android.content.SharedPreferences prefs=getSharedPreferences("cadence_v4",MODE_PRIVATE);
+        boolean enabled=prefs.getBoolean(key,false);
+        ImageView icon=new ImageView(this);try{icon.setImageDrawable(getPackageManager().getApplicationIcon(pkg));}catch(Exception ignored){}
+        LinearLayout identity=card();identity.setGravity(Gravity.CENTER_VERTICAL);identity.setOrientation(LinearLayout.HORIZONTAL);
+        if(installed)identity.addView(icon,m(dp(42),dp(42),0,0,12,0));
+        LinearLayout name=new LinearLayout(this);name.setOrientation(LinearLayout.VERTICAL);
+        name.addView(txt(title,15,WHITE,true));name.addView(txt(installed?"APP INSTALLED":"APP NOT INSTALLED",8,MUTED,true),m(-1,-2,0,3,0,0));
+        identity.addView(name,new LinearLayout.LayoutParams(0,-2,1));
+        TextView state=txt(enabled?"ON":"OFF",10,enabled?0xffff7189:MUTED,true);identity.addView(state);
+        content.addView(identity,m(-1,-2,0,0,0,12));
+        content.addView(note(detail),m(-1,-2,0,0,0,8));
+        Button toggle=button(enabled?"Turn off this feed rule":"Turn on this feed rule");
+        toggle.setOnClickListener(v->{if(!hasAccessibilityAccess()){show("permissions");return;}prefs.edit().putBoolean(key,!prefs.getBoolean(key,false)).apply();CadenceUiSounds.play(this,"save");show(page);});
+        content.addView(toggle,m(-1,dp(50),0,8,0,8));
+        content.addView(note(caveat),m(-1,-2,0,0,0,8));
+        content.addView(backButton("Back to Blocks","blocks"),m(-1,dp(50),0,12,0,0));
+    }'''
+s = replace_method(s, "    private void renderShorts() {", "    private View settingInfo(", shorts)
+
+# Use the animated hour/minute picker for the daily allowance instead of a static list.
+limit = r'''    private void renderLimit() {
+        header("Daily usage allowance","Set the daily usage allowance for distracting-app monitoring.");
+        LinearLayout box=card();
+        box.addView(txt("DAILY ALLOWANCE",10,MUTED,true));
+        int current=Math.max(5,Math.min(720,CadenceStore.limitMinutes(this)));
+        TextView chosen=optionRow("Daily allowance",compactUsage(current*60000L));
+        chosen.setOnClickListener(v->pickMinutes("Daily allowance",current,value->{
+            CadenceStore.setLimitMinutes(this,value);
+            show("limit");
+        }));
+        box.addView(chosen,m(-1,dp(58),0,10,0,10));
+        box.addView(txt("Today's distracting-app usage: "+compactUsage(readDistractingUsageToday()),13,0xffff7189,true));
+        Button save=button("Save allowance");
+        save.setOnClickListener(v->{android.widget.Toast.makeText(this,"Daily allowance saved",android.widget.Toast.LENGTH_SHORT).show();show("blocks");});
+        box.addView(save,m(-1,dp(50),0,12,0,0));content.addView(box);
+        content.addView(note("Usage is measured from Android Usage Access. The allowance is currently a visible tracking target; automatic per-app limit enforcement is not enabled by this setting."));
+        content.addView(backButton("Back to Blocks","blocks"));
+    }
+    private long readDistractingUsageToday() {
+        if(!hasUsageAccess())return 0L;
+        java.util.Calendar day=java.util.Calendar.getInstance();
+        day.set(java.util.Calendar.HOUR_OF_DAY,0);day.set(java.util.Calendar.MINUTE,0);
+        day.set(java.util.Calendar.SECOND,0);day.set(java.util.Calendar.MILLISECOND,0);
+        long total=0L;
+        for(java.util.Map.Entry<String,Long> e:readForegroundUsage(day.getTimeInMillis(),System.currentTimeMillis()).entrySet())
+            if("Distracting".equals(appCategory(e.getKey()))&&e.getValue()!=null)total+=e.getValue();
+        return total;
+    }'''
+s = replace_method(s, "    private void renderLimit() {", "    private void renderPermissions() {", limit)
+
+# Add subtle neon glow to the exact blue/red category typography.
+old = 'private TextView txt(String s,int size,int color,boolean bold) { TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t; }'
+new = '''private TextView txt(String s,int size,int color,boolean bold) { TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);if(color==0xff55b7ff)t.setShadowLayer(dp(5),0,0,0x9955b7ff);else if(color==0xffff526f||color==0xffff7189||color==0xffff667f)t.setShadowLayer(dp(5),0,0,0x99ff526f);return t; }'''
+if old in s:s=s.replace(old,new,1)
+else:raise RuntimeError("txt helper not found")
+
+# Neon category bars: luminous gradients rather than flat fills.
+s=s.replace('int[] colors={0xff568fe8,0xffe16d76,0xfff1f3ff};','int[] colors={0xff55b7ff,0xffff526f,0xfff1f3ff};')
+s=s.replace('segment.setBackgroundColor(colors[i]);bar.addView(segment,new LinearLayout.LayoutParams(0,dp(14),(float)categories[i]));',
+'''android.graphics.drawable.GradientDrawable glow=new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,new int[]{i==0?0xffa6e0ff:(i==1?0xffffa1b0:0xffffffff),colors[i]});glow.setCornerRadius(dp(8));segment.setBackground(glow);segment.setElevation(dp(5));bar.addView(segment,new LinearLayout.LayoutParams(0,dp(14),(float)categories[i]));''')
+s=s.replace('v.setBackgroundColor(0xffe16d76);','v.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,new int[]{0xffffa1b0,0xffff526f}));')
+s=s.replace('v.setBackgroundColor(0xff568fe8);','v.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,new int[]{0xffa6e0ff,0xff55b7ff}));')
+
+p.write_text(s)
+
+# Enforce selected app rules only for apps categorised as Distracting.
+ep=Path("app/src/main/java/com/jeedaily/v3/CadenceEnforcement.java")
+e=ep.read_text()
+old='''        boolean selected=(CadenceStore.focusActive(c) || isBlockingEnabled(c)) && selectedPackages(c).contains(packageName);'''
+new='''        boolean distracting=c.getSharedPreferences("cadence_app_categories",Context.MODE_PRIVATE)
+            .getString("category_"+packageName,"Neutral").equals("Distracting");
+        boolean selected=distracting && (CadenceStore.focusActive(c) || isBlockingEnabled(c)) && selectedPackages(c).contains(packageName);'''
+if old not in e:raise RuntimeError("selected enforcement expression missing")
+e=e.replace(old,new,1)
+ep.write_text(e)
+
+print("Cadence Blocks, usage-first UI, compact app tiles, short-form windows and neon glow applied")
