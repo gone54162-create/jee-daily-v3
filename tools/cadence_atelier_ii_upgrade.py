@@ -20,11 +20,19 @@ photos={
  "cadence_audio_noise":"photo-1518837695005-2083093ee35b",
 }
 for name,pid in photos.items():
-    url=f"https://images.unsplash.com/{pid}?auto=format&fit=crop&w=720&q=82"
-    req=urllib.request.Request(url,headers={"User-Agent":"CadenceAndroid/1.0"})
-    with urllib.request.urlopen(req,timeout=40) as r: data=r.read()
-    if len(data)<12000 or not (data[:3]==b'\xff\xd8\xff' or data[:4]==b'RIFF' or data[:8]==b'\x89PNG\r\n\x1a\n'):
-        raise RuntimeError("Invalid image asset: "+name+" bytes="+str(len(data)))
+    candidates=[pid,"photo-1500530855697-b586d89ba3ee"]
+    data=None
+    last_error=None
+    for candidate in candidates:
+        url=f"https://images.unsplash.com/{candidate}?fit=crop&w=720&q=82&fm=jpg"
+        req=urllib.request.Request(url,headers={"User-Agent":"Mozilla/5.0 CadenceAndroid/1.0"})
+        try:
+            with urllib.request.urlopen(req,timeout=40) as response: data=response.read()
+            if len(data)>=12000 and data[:3]==b'\xff\xd8\xff': break
+            data=None
+        except Exception as error:
+            last_error=error
+    if data is None: raise RuntimeError("Could not download photo "+name+": "+str(last_error))
     (RAW/(name+".jpg")).write_bytes(data)
 
 p=PKG/"CadenceActivity.java"
