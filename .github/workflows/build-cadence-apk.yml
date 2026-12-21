@@ -120,6 +120,12 @@ jobs:
       - name: Upgrade Focus stats, session history, swipe and ambience
         run: python3 tools/cadence_focus_stats_upgrade.py
 
+      - name: Repair Focus alignment, target editors and allowance UI
+        run: python3 tools/cadence_ui_alignment_dialog_repair.py
+
+      - name: Tone down purple ambience and remove background animation artifact
+        run: python3 tools/cadence_subtle_ambience.py
+
       - name: Verify final Cadence source and advance install version
         run: |
           python3 - <<'PY'
@@ -158,6 +164,9 @@ jobs:
             'CadenceAmbienceView ambience=new CadenceAmbienceView(this)',
             'CadenceStore.focusSessions(this)',
             'focusTotalBetween(this,',
+            'private void styleEditorDialog(',
+            'Save allowance',
+            'canvas.drawCircle(x,y,radius,paint)',
           ]
           missing=[x for x in required if x not in s]
           if missing:
@@ -171,8 +180,8 @@ jobs:
           g=Path('app/build.gradle')
           t=g.read_text()
           import re
-          t,nc=re.subn(r'versionCode\s+\d+', 'versionCode 7', t, count=1)
-          t,nv=re.subn(r"versionName\s+'[^']+'", "versionName '1.6'", t, count=1)
+          t,nc=re.subn(r'versionCode\s+\d+', 'versionCode 8', t, count=1)
+          t,nv=re.subn(r"versionName\s+'[^']+'", "versionName '1.7'", t, count=1)
           if nc!=1 or nv!=1:
             raise SystemExit('Could not set the next Android install version')
           g.write_text(t)
