@@ -213,7 +213,7 @@ policy = r'''    static int dailyLimitMinutes(Context c,String pkg){
         return Math.max(5,Math.min(720,prefs(c).getInt("daily_limit_"+pkg,60)));
     }
     static void setDailyLimitMinutes(Context c,String pkg,int mins){
-        prefs(c).edit().putInt("daily_limit_"+pkg,Math.max(5,Math.min(720,mins))).apply();
+        prefs(c).edit().putInt("daily_limit_"+pkg,Math.max(5,Math.min(720,mins))).apply(); CadenceDevicePolicy.reconcileSuspensions(c);
     }
     static String formatLimit(int m){
         return m<60?m+"m":(m/60)+"h"+(m%60==0?"":" "+(m%60)+"m");
@@ -413,3 +413,5 @@ print("Cadence enforcement v2: per-app event usage, Focus/split-screen enforceme
 # Trigger build using the corrected version regex.
 
 # Reconcile managed app suspensions whenever the user changes a block rule.
+
+# Ensure allowance edits immediately reconcile device-owner suspension state.
