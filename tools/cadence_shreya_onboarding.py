@@ -76,7 +76,7 @@ if "renderShreyaOnboarding()" not in s:
         ShreyaMascotView(Context c){super(c);setLayerType(View.LAYER_TYPE_SOFTWARE,null);}
         private void circle(Canvas c,float x,float y,float rad,int color){p.setColor(color);p.setStyle(Paint.Style.FILL);p.clearShadowLayer();c.drawCircle(x,y,rad,p);}
         @Override protected void onDraw(Canvas c){super.onDraw(c);float k=Math.min(getWidth(),getHeight())/220f;c.save();c.translate((getWidth()-220*k)/2f,(getHeight()-220*k)/2f);c.scale(k,k);
-            p.setColor(0x33200b35);c.drawOval( r.set(35,194,185,214)?r:r,p);
+            p.setColor(0x33200b35);r.set(35,194,185,214);c.drawOval(r,p);
             // Soft seated purple body and oversized head.
             p.setColor(0xff8b50c7);p.setShadowLayer(12,0,3,0x997f35d1);c.drawRoundRect(48,105,172,199,54,54,p);p.clearShadowLayer();
             // Curly hair silhouette.
