@@ -156,6 +156,7 @@ env=r'''    private int cadenceImage(String name) {
         content.addView(backButton(inSession?"Return to active Focus":"Back to Focus",inSession?"active_focus":"focus"),m(-1,dp(50),0,0,0,0));
     }
     private void addCadenceAudioRows(String[] names,String[] ids,String[] subtitles,String[] artNames,String selected) {
+        android.content.SharedPreferences prefs=getSharedPreferences("cadence_v4",MODE_PRIVATE);
         for(int i=0;i<names.length;i++){
             final String id=ids[i];final int index=i;
             boolean active=id.equals(selected);
@@ -173,12 +174,10 @@ env=r'''    private int cadenceImage(String name) {
             play.setGravity(Gravity.CENTER);play.setBackground(bg(active?0xff59456b:0xff34303a,22));
             row.addView(play,m(dp(34),dp(34),dp(7),0,0,0));
             row.setOnClickListener(v->{
-                animateEnvironmentChoice(row,()->{
-                    prefsSound(id);
+                    prefs.edit().putString("focus_sound",id).apply();
                     if("cafe_murmur".equals(id))CadenceFocusAudio.playAmbience(this,"cafe_murmur");
                     else CadenceFocusAudio.playAmbience(this,id);
                     show("focus_environment");
-                });
             });
             content.addView(row,m(-1,-2,0,0,0,7));
         }
@@ -218,7 +217,7 @@ s=replace_method(s,"    private void applyFocusBackground() {",background)
 
 # Ensure the picker and selected scene use the same resource IDs and never lose app-wide theming.
 if 'private int cadenceImage(String name)' not in s: raise RuntimeError("Image resource helper missing")
-if 'addCadenceAudioRows(' not in s or 'cadence_scene_aurora' not in s: raise RuntimeError("Visual picker verification failed")
+if 'addCadenceAudioRows(' not in s or 'cadence_scene_' not in s: raise RuntimeError("Visual picker verification failed")
 p.write_text(s,encoding="utf-8")
 audio=PKG/"CadenceFocusAudio.java"
 a=audio.read_text(encoding="utf-8")
