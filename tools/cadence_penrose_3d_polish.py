@@ -220,7 +220,7 @@ focus_method=r'''    private void renderFocus() {
         startPanel.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f).setDuration(380)
             .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
     }'''
-s=s.replace(anchor,anchor+"\ns=replace_method(s,'private void renderFocus()',focus_method)\n",1);
+s=replace_method(s,'private void renderFocus()',focus_method)
 p.write_text(s)
 
 
