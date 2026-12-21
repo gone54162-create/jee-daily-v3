@@ -121,7 +121,7 @@ jobs:
             'scroll.setBackgroundColor(Color.TRANSPARENT)',
             'new android.widget.ViewFlipper(this)',
             'addShortControlTile(',
-            'All installed apps are listed',
+            'Select the apps you want Cadence to treat as distracting.',
             '0xff55b7ff',
             '0xffff526f',
             'LOCKED ON',
