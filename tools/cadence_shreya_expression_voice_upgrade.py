@@ -37,6 +37,17 @@ method=r"""
                     q.moveTo(68,54);q.quadTo(78,47,89,53);c.drawPath(q,p);q.reset();q.moveTo(103,53);q.quadTo(114,47,124,54);c.drawPath(q,p);
                     p.setStyle(android.graphics.Paint.Style.FILL);p.setColor(0xccfff0ff);c.drawCircle(78,63,2,p);c.drawCircle(113,63,2,p);
                 }
+                // Repaint the mouth area with a soft skin-tone radial blend, then draw the mood-specific mouth.
+                p.setStyle(android.graphics.Paint.Style.FILL);
+                p.setShader(new android.graphics.RadialGradient(98,90,11,new int[]{0xffc18be5,0xffbd84df,0x00bd84df},new float[]{0f,0.62f,1f},android.graphics.Shader.TileMode.CLAMP));
+                c.drawOval(88,82,108,99,p);p.setShader(null);
+                p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(2.2f);p.setColor(0xff66318b);q.reset();
+                if("thinking".equals(mood)){c.drawCircle(98,91,2.7f,p);}
+                else if("listen".equals(mood)){q.moveTo(93,91);q.quadTo(98,94,103,91);c.drawPath(q,p);}
+                else if("guide".equals(mood)){q.moveTo(93,91);q.lineTo(103,91);c.drawPath(q,p);}
+                else if("celebrate".equals(mood)||"welcome".equals(mood)){q.moveTo(91,88);q.quadTo(98,98,105,88);c.drawPath(q,p);}
+                else{q.moveTo(92,89);q.quadTo(98,96,104,89);c.drawPath(q,p);}
+                c.restore();
                 c.restore();
             }
         };
