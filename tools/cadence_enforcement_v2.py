@@ -112,11 +112,13 @@ render_apps = r'''    private void renderApps() {
         Button save=button("Save distracting apps");
         content.addView(save,m(-1,dp(52),0,12,0,8));
         save.setOnClickListener(v->{
+            java.util.HashSet<String> selectedNow=new java.util.HashSet<>();
             for(int i=0;i<packages.size();i++){
                 String pkg=packages.get(i);
-                if(switches.get(i).isChecked())setAppCategory(pkg,"Distracting");
+                if(switches.get(i).isChecked()){setAppCategory(pkg,"Distracting");selectedNow.add(pkg);}
                 else if("Distracting".equals(appCategory(pkg)))setAppCategory(pkg,"Neutral");
             }
+            CadenceEnforcement.saveSelectedPackages(this,selectedNow);
             CadenceUiSounds.play(this,"save");
             show("blocks");
         });
@@ -209,7 +211,7 @@ policy = r'''    static int dailyLimitMinutes(Context c,String pkg){
         java.util.HashMap<String,Long> starts=new java.util.HashMap<>();
         try{
             UsageStatsManager manager=(UsageStatsManager)c.getSystemService(Context.USAGE_STATS_SERVICE);
-            android.app.usage.UsageEvents events=manager.queryEvents(from,to);
+            android.app.usage.UsageEvents events=manager.queryEvents(Math.max(0L,from-86400000L),to);
             if(events==null)return 0L;
             android.app.usage.UsageEvents.Event event=new android.app.usage.UsageEvents.Event();
             while(events.hasNextEvent()){
@@ -218,7 +220,7 @@ policy = r'''    static int dailyLimitMinutes(Context c,String pkg){
                 int type=event.getEventType();long stamp=event.getTimeStamp();
                 if(type==android.app.usage.UsageEvents.Event.MOVE_TO_FOREGROUND||
                    type==android.app.usage.UsageEvents.Event.ACTIVITY_RESUMED){
-                    if(!starts.containsKey(pkg))starts.put(pkg,stamp);
+                    if(!starts.containsKey(pkg))starts.put(pkg,Math.max(from,stamp));
                 }else if(type==android.app.usage.UsageEvents.Event.MOVE_TO_BACKGROUND||
                          type==android.app.usage.UsageEvents.Event.ACTIVITY_PAUSED){
                     Long began=starts.remove(pkg);
@@ -330,8 +332,9 @@ final class CadenceDevicePolicy {
     static void unsuspendIfManaged(Context c,String pkg){
         if(Build.VERSION.SDK_INT<24||!isDeviceOwner(c))return;
         try{
-            boolean stillBlocked=CadenceStore.focusActive(c)&&enabled(c,"advanced_block_split");
-            boolean limitBlocked=CadenceEnforcement.isBlockingEnabled(c)&&CadenceEnforcement.allowanceExceeded(c,pkg);
+            boolean stillSelected=CadenceEnforcement.selectedPackages(c).contains(pkg);
+            boolean stillBlocked=stillSelected&&CadenceStore.focusActive(c)&&enabled(c,"advanced_block_split");
+            boolean limitBlocked=stillSelected&&CadenceEnforcement.isBlockingEnabled(c)&&CadenceEnforcement.allowanceExceeded(c,pkg);
             if(!stillBlocked&&!limitBlocked)dpm(c).setPackagesSuspended(admin(c),new String[]{pkg},false);
         }catch(Exception ignored){}
     }
