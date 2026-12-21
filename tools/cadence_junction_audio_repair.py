@@ -168,15 +168,34 @@ if "static void playLaunch(Context context)" not in ui:
     sounds.write_text(ui)
 
 # Static source assertions guard against regression to the known failed construction.
+# Earlier helper methods still contain the legacy inset implementation, but the final
+# onDraw method no longer calls them. Verify the renderer that is actually executed.
 check = activity.read_text()
-if "float inset=dp(25)" in check[class_start:]:
-    raise SystemExit("Old inset beam geometry remains")
+draw_start = check.find(method_sig, check.find("private final class PenroseProgressView extends View"))
+if draw_start < 0:
+    raise SystemExit("Final Penrose onDraw method missing")
+draw_brace = check.find("{", draw_start)
+draw_depth = 0
+draw_end = -1
+for i in range(draw_brace, len(check)):
+    if check[i] == "{":
+        draw_depth += 1
+    elif check[i] == "}":
+        draw_depth -= 1
+        if draw_depth == 0:
+            draw_end = i + 1
+            break
+if draw_end < 0:
+    raise SystemExit("Final Penrose onDraw braces are unbalanced")
+final_draw = check[draw_start:draw_end]
+if "float inset=dp(25)" in final_draw or "beam(c," in final_draw:
+    raise SystemExit("Legacy inset beam renderer is still active")
+if "front.close();" not in final_draw or "Paint.Join.MITER" not in final_draw:
+    raise SystemExit("Continuous mitered Penrose path verification failed")
 if "reveal.addListener(new android.animation.AnimatorListenerAdapter()" not in check:
     raise SystemExit("Launch chime is not tied to reveal completion")
 if "CadenceUiSounds.playLaunch(CadenceActivity.this)" not in check:
     raise SystemExit("Dedicated launch playback call missing")
-if "front.close();" not in check or "Paint.Join.MITER" not in check:
-    raise SystemExit("Continuous mitered Penrose path verification failed")
 if "static void playLaunch(Context context)" not in sounds.read_text():
     raise SystemExit("Dedicated MediaPlayer launch method missing")
 print("Cadence junction/audio repair applied and source assertions passed.")
