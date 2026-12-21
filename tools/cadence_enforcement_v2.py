@@ -176,6 +176,12 @@ activity = activity.replace(
 activity = activity.replace(
 '''paint.setColor(Color.rgb(167,139,250));paint.setShadowLayer(16f*d,0,0,0x997b4be8);canvas.drawArc(arc,-90,360f*progress,false,paint);paint.clearShadowLayer();''',
 '''if(progress>0f){paint.setStrokeWidth(stroke+8f*d);paint.setColor(0x557b4be8);canvas.drawArc(arc,-90,360f*progress,false,paint);paint.setStrokeWidth(stroke);paint.setColor(Color.rgb(167,139,250));paint.setShadowLayer(12f*d,0,0,0x997b4be8);canvas.drawArc(arc,-90,360f*progress,false,paint);paint.clearShadowLayer();}''')
+activity = activity.replace(
+'''if(color==0xff55b7ff)t.setShadowLayer(dp(5),0,0,0x9955b7ff);else if(color==0xffff526f||color==0xffff7189||color==0xffff667f)t.setShadowLayer(dp(6),0,0,0xaaff526f);else if(color==0xffa78bfa||color==0xffc99bff||color==0xffe2d1f0||color==0xffc7a6ef)t.setShadowLayer(dp(6),0,0,0x997b4be8);return t;''',
+'''if(color==0xff55b7ff||color==0xff75aaff)t.setShadowLayer(dp(6),0,0,0xaa238fff);else if(color==0xffff526f||color==0xffff7189||color==0xffff667f)t.setShadowLayer(dp(6),0,0,0xaaff345f);else if(color==0xffa78bfa||color==0xffc99bff||color==0xffe2d1f0||color==0xffc7a6ef||color==0xffd8c3ec)t.setShadowLayer(dp(6),0,0,0xaa7b4be8);return t;''')
+activity = activity.replace('''if(!"active_focus".equals(target))CadenceDevicePolicy.leaveFocusRestrictions(this);''',
+'''if(!"active_focus".equals(target)&&!(CadenceStore.sessionRunning(this)&&"focus_environment".equals(target)))CadenceDevicePolicy.leaveFocusRestrictions(this);''')
+
 activity_path.write_text(activity,encoding="utf-8")
 
 # Replace the enforcement policy with event-based daily accounting and one shared decision path.
