@@ -422,9 +422,23 @@ jobs:
           new='''        ensureToday(c);int v=Math.max(1,Math.min(1000,target));prefs(c).edit().putInt("target",v).putInt("target_"+todayKey(),v).apply();'''
           if old not in d: raise SystemExit("DailyData.setTarget anchor missing")
           d=d.replace(old,new,1)
-          # If this date was created by an older build, snapshot today's current targets once.
-          anchor='''        if (!today.equals(p.getString("date", ""))) {'''
-          # Existing date transition handles fresh snapshots; don't fabricate target history for earlier dates.
+          same_day='''            editor.apply();
+        }
+    }
+
+    static int lectures'''
+          same_day_new='''            editor.apply();
+        } else {
+            String targetKey="target_"+today,lectureKey="lecture_target_"+today;
+            if(!p.contains(targetKey)||!p.contains(lectureKey))p.edit()
+                .putInt(targetKey,p.getInt("target",30))
+                .putInt(lectureKey,p.getInt("lecture_target",5)).apply();
+        }
+    }
+
+    static int lectures'''
+          if same_day not in d: raise SystemExit("DailyData same-day snapshot anchor missing")
+          d=d.replace(same_day,same_day_new,1)
           if 'static int targetForDate(Context c,String date,boolean lectures)' not in d: raise SystemExit("Target history method not installed")
           store.write_text(d,encoding="utf-8")
 
@@ -614,8 +628,8 @@ jobs:
 
           # Increment the Android install version after all earlier build patches.
           gradle=Path("app/build.gradle");g=gradle.read_text(encoding="utf-8")
-          g,n1=re.subn(r'versionCode\\s+\\d+','versionCode 22',g,count=1)
-          g,n2=re.subn(r"versionName\\s+'[^']+'","versionName '1.21'",g,count=1)
+          g,n1=re.subn(r'versionCode\s+\d+','versionCode 22',g,count=1)
+          g,n2=re.subn(r"versionName\s+'[^']+'","versionName '1.21'",g,count=1)
           if n1!=1 or n2!=1: raise SystemExit("Could not set Cadence 1.21 version")
           gradle.write_text(g,encoding="utf-8")
 
