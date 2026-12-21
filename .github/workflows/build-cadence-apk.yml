@@ -426,6 +426,14 @@ jobs:
 
       - name: Build Shreya first-launch onboarding
         run: python3 tools/cadence_shreya_onboarding.py
+      - name: Build Shreya companion artwork, voice and page guidance
+        run: |
+          python3 - <<'PY'
+          import base64, zlib
+          from pathlib import Path
+          source=zlib.decompress(base64.b64decode(Path('tools/cadence_shreya_companion_upgrade.py.zlib.b64').read_text().strip()))
+          exec(compile(source,'tools/cadence_shreya_companion_upgrade.py','exec'))
+          PY
 
       - name: Export final compiled source for inspection
         run: zip -qr /tmp/cadence-final-source.zip app/src/main/java app/src/main/res app/src/main/AndroidManifest.xml app/build.gradle
