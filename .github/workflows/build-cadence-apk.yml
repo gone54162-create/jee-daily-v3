@@ -411,6 +411,19 @@ jobs:
       - name: Apply per-app allowance compatibility repair
         run: python3 tools/cadence_allowance_compatibility_repair.py
 
+      - name: Guard blocked YouTube playback windows and PiP
+        run: |
+          python3 tools/cadence_pip_playback_guard.py
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('app/build.gradle')
+          s=p.read_text()
+          if 'versionCode 26' not in s or "versionName '1.25'" not in s:
+              raise SystemExit('Expected Cadence 1.25 version markers were not found')
+          s=s.replace('versionCode 26','versionCode 27',1).replace("versionName '1.25'","versionName '1.26'",1)
+          p.write_text(s)
+          PY
+
       - name: Export final compiled source for inspection
         run: zip -qr /tmp/cadence-final-source.zip app/src/main/java app/src/main/res app/src/main/AndroidManifest.xml app/build.gradle
       - name: Upload final compiled source
