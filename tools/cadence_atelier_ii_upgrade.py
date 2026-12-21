@@ -218,6 +218,105 @@ s=replace_method(s,"    private void applyFocusBackground() {",background)
 # Ensure the picker and selected scene use the same resource IDs and never lose app-wide theming.
 if 'private int cadenceImage(String name)' not in s: raise RuntimeError("Image resource helper missing")
 if 'addCadenceAudioRows(' not in s or 'cadence_scene_' not in s: raise RuntimeError("Visual picker verification failed")
+
+# Cadence feedback repair: scene backgrounds are active-session-only; pickers are separate.
+s=s.replace('''        setContentView(root);ambience.setVisibility(View.VISIBLE);ambience.invalidate();
+        applyFocusBackground();
+
+        if(target.equals("focus")) { applyFocusBackground(); renderFocus(); }''','''        setContentView(root);ambience.setVisibility(View.VISIBLE);ambience.invalidate();
+        if(target.equals("active_focus")) applyFocusBackground();
+        else shell.setBackgroundColor(Color.TRANSPARENT);
+
+        if(target.equals("focus")) { renderFocus(); }''',1)
+s=s.replace('''        else if(target.equals("focus_environment")) renderFocusEnvironment();
+        else if(target.equals("active_focus")) renderActiveFocus();''','''        else if(target.equals("focus_environment") || target.equals("focus_theme") || target.equals("focus_sound")) renderFocusEnvironment();
+        else if(target.equals("active_focus")) renderActiveFocus();''',1)
+s=s.replace('''                && !target.equals("focus_environment")) {''','''                && !target.equals("focus_environment") && !target.equals("focus_theme") && !target.equals("focus_sound")) {''',1)
+s=s.replace('''if(!"active_focus".equals(target)&&!(CadenceStore.sessionRunning(this)&&"focus_environment".equals(target)))CadenceDevicePolicy.leaveFocusRestrictions(this);''','''if(!"active_focus".equals(target)&&!(CadenceStore.sessionRunning(this)&&(target.equals("focus_environment")||target.equals("focus_theme")||target.equals("focus_sound"))))CadenceDevicePolicy.leaveFocusRestrictions(this);''',1)
+s=s.replace('''if(target.equals("active_focus") || (target.equals("focus_environment") && CadenceStore.sessionRunning(this))) nav.setVisibility(View.GONE);''','''if(target.equals("active_focus") || ((target.equals("focus_environment")||target.equals("focus_theme")||target.equals("focus_sound")) && CadenceStore.sessionRunning(this))) nav.setVisibility(View.GONE);''',1)
+# Split the existing image-backed scene and sound controls into two independent pages.
+a=s.index('    private void renderFocusEnvironment() {')
+b=s.index('    private void addCadenceAudioRows(',a)
+body=s[a:b]
+body=body.replace('''        boolean inSession=CadenceStore.sessionRunning(this);''','''        boolean inSession=CadenceStore.sessionRunning(this);
+        boolean themes=page.equals("focus_theme") || (page.equals("focus_environment") && "background".equals(prefs.getString("focus_environment_section","background")));''',1)
+i=body.index('        content.addView(section("SCENES')
+j=body.index('        String selected=prefs.getString("focus_sound"')
+k=body.index('        content.addView(backButton(inSession?')
+scene=body[i:j]; sound=body[j:k]
+body=body[:i]+'        if(themes){\n'+scene+'        } else {\n'+sound+'        }\n'+body[k:]
+body=body.replace('''content.addView(backButton(inSession?"Return to active Focus":"Back to Focus",inSession?"active_focus":"focus"),''','''content.addView(backButton(inSession?"Return to active Focus":"Back to Focus",inSession?"active_focus":"focus"),''',1)
+s=s[:a]+body+s[b:]
+# Dedicated shortcut destinations and picker returns.
+s=s.replace('''theme.setOnClickListener(v->{getSharedPreferences("cadence_v4",MODE_PRIVATE).edit().putString("focus_environment_section","background").apply();show("focus_environment");});
+        sound.setOnClickListener(v->{getSharedPreferences("cadence_v4",MODE_PRIVATE).edit().putString("focus_environment_section","sound").apply();show("focus_environment");});''','''theme.setOnClickListener(v->show("focus_theme"));
+        sound.setOnClickListener(v->show("focus_sound"));''',1)
+s=s.replace('''                        show("focus_environment");
+                    });''','''                        show("focus_theme");
+                    });''',1)
+s=s.replace('''show("focus_environment");});''','''show("focus_sound");});''',1)
+s=s.replace('''                    show("focus_environment");
+            });''','''                    show("focus_sound");
+            });''',1)
+s=s.replace('''        } else if("focus_environment".equals(page) && CadenceStore.sessionRunning(this)) {''','''        } else if(("focus_environment".equals(page)||"focus_theme".equals(page)||"focus_sound".equals(page)) && CadenceStore.sessionRunning(this)) {''',1)
+s=s.replace('''            show("focus_environment");
+        } else if(requestCode==4102)''','''            show("focus_theme");
+        } else if(requestCode==4102)''',1)
+s=s.replace('''            show("focus_environment");
+        }
+    }
+    private void renderFocusSettings()''','''            show("focus_sound");
+        }
+    }
+    private void renderFocusSettings()''',1)
+# Do not restart preview audio after the session has ended; stop it when leaving the sound picker.
+s=s.replace('''        if(!target.equals(page)) CadenceUiSounds.play(this,"page");
+        page=target;''','''        if(!target.equals(page)) CadenceUiSounds.play(this,"page");
+        if("focus_sound".equals(page) && !"focus_sound".equals(target) && !CadenceStore.sessionRunning(this)) CadenceFocusAudio.stop();
+        page=target;''',1)
+s=replace_method(s,"    private void restoreSelectedFocusSound() {",r'''    private void restoreSelectedFocusSound() {
+        try {
+            if(!CadenceStore.sessionRunning(this)){CadenceFocusAudio.stop();return;}
+            android.content.SharedPreferences p=getSharedPreferences("cadence_v4",MODE_PRIVATE);
+            String uri=p.getString("focus_audio_uri",null),sound=p.getString("focus_sound","Off");
+            CadenceFocusAudio.setVolume(p.getInt("focus_sound_volume",50)/100f);
+            if(uri!=null&&!uri.isEmpty())CadenceFocusAudio.playFile(this,android.net.Uri.parse(uri));
+            else CadenceFocusAudio.playAmbience(this,sound);
+        }catch(Exception ignored){CadenceFocusAudio.stop();}
+    }''')
+s=s.replace('''        restoreSelectedFocusSound();
+    }
+
+    @Override protected void onNewIntent''','''        if(CadenceStore.sessionRunning(this)) restoreSelectedFocusSound();
+        else CadenceFocusAudio.stop();
+    }
+
+    @Override protected void onNewIntent''',1)
+s=s.replace('''CadenceStore.stopFocus(this);show("focus");});''','''CadenceStore.stopFocus(this);CadenceFocusAudio.stop();show("focus");});''',1)
+s=s.replace('''if(left<=0){CadenceStore.stopFocus(this);show("focus");return;}''','''if(left<=0){CadenceStore.stopFocus(this);CadenceFocusAudio.stop();show("focus");return;}''',1)
+s=s.replace('''@Override public void onFinish(){CadenceStore.stopFocus(CadenceActivity.this);show("focus");}''','''@Override public void onFinish(){CadenceStore.stopFocus(CadenceActivity.this);CadenceFocusAudio.stop();show("focus");}''',1)
+# Rhythm sheet visual polish without removing Pomodoro, Timer, Stopwatch, duration pickers, protections or app selection.
+s=s.replace('''panel.setPadding(dp(18),dp(16),dp(18),dp(18));panel.setBackground(bg(0xff211b2b,28));''','''panel.setPadding(dp(20),dp(14),dp(20),dp(20));panel.setBackground(bg(0xff17151d,28));panel.setElevation(dp(18));''',1)
+s=s.replace('''panel.addView(txt("Choose your rhythm",22,WHITE,true),m(-1,-2,0,0,0,4));''','''panel.addView(txt("Choose your rhythm",24,WHITE,true),m(-1,-2,0,0,0,4));''',1)
+s=s.replace('''tile.setPadding(dp(4),dp(8),dp(4),dp(8));''','''tile.setPadding(dp(5),dp(10),dp(5),dp(10));''',1)
+s=s.replace('''tile.setBackground(bg(active?0xff59436d:0xff302a38,16));''','''tile.setBackground(bg(active?0xff4a385d:0xff25232b,17));tile.setElevation(active?dp(3):0);''',1)
+s=s.replace('''TextView title=txt(names[i],10,WHITE,true);''','''TextView title=txt(names[i],11,WHITE,true);''',1)
+s=s.replace('''Button go=button("Start Focus  ↗");panel.addView(go,m(-1,dp(50),0,dp(14),0,0));''','''Button go=button("Start Focus  ↗");panel.addView(go,m(-1,dp(54),0,dp(16),0,0));''',1)
+# Active session: clearer hierarchy, more breathing room, distinct scene/sound quick actions and stronger primary controls.
+s=s.replace('''content.setPadding(dp(20),dp(18),dp(20),dp(22));content.setGravity(Gravity.CENTER_HORIZONTAL);
+        TextView brand=txt("CADENCE  ·  FOCUS ACTIVE",9,0xffd8c3ec,true);''','''content.setPadding(dp(20),dp(18),dp(20),dp(24));content.setGravity(Gravity.CENTER_HORIZONTAL);
+        TextView brand=txt("●  CADENCE  ·  FOCUS SESSION ACTIVE",9,0xffd8c3ec,true);''',1)
+s=s.replace('''dial.addView(ring,new android.widget.FrameLayout.LayoutParams(dp(236),dp(236),Gravity.CENTER));''','''dial.addView(ring,new android.widget.FrameLayout.LayoutParams(dp(258),dp(258),Gravity.CENTER));''',1)
+s=s.replace('''content.addView(dial,m(-1,dp(244),0,0,0,6));''','''content.addView(dial,m(-1,dp(270),0,0,0,12));''',1)
+s=s.replace('''TextView theme=txt("◈",21,0xffe2d1f0,true);''','''TextView theme=txt("◈",23,0xffe2d1f0,true);''',1)
+s=s.replace('''TextView sound=txt("♫",21,0xffd2c2e7,true);''','''TextView sound=txt("♫",23,0xffd2c2e7,true);''',1)
+s=s.replace('''Button pause=button(CadenceStore.sessionPaused(this)?"Resume session":"Pause session");content.addView(pause,m(-1,dp(48),0,dp(5),0,6));''','''Button pause=button(CadenceStore.sessionPaused(this)?"Resume session":"Pause session");content.addView(pause,m(-1,dp(54),0,dp(8),0,8));''',1)
+# Verification: the active-only background gate and the two independent picker routes must exist.
+if 'if(target.equals("active_focus")) applyFocusBackground();' not in s: raise RuntimeError("Active-only theme gate missing")
+if 'show("focus_theme")' not in s or 'show("focus_sound")' not in s: raise RuntimeError("Separate theme/sound routes missing")
+if 'if(!CadenceStore.sessionRunning(this)){CadenceFocusAudio.stop();return;}' not in s: raise RuntimeError("Session-scoped audio stop missing")
+if 'Choose your rhythm' not in s or 'Pomodoro' not in s or 'Stopwatch' not in s: raise RuntimeError("Rhythm modes missing")
+
 p.write_text(s,encoding="utf-8")
 audio=PKG/"CadenceFocusAudio.java"
 a=audio.read_text(encoding="utf-8")
