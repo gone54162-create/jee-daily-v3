@@ -22,7 +22,7 @@ export default {
     }
 
     const voice = env.AZURE_SPEECH_VOICE || "en-IN-NeerjaNeural";
-    const ssml = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="en-IN"><voice name="${escapeXml(voice)}"><prosody rate="-3%" pitch="-2%"><s>${escapeXml(text)}</s></prosody></voice></speak>`;
+    const ssml = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="en-IN"><voice name="${escapeXml(voice)}"><mstts:express-as style="empathetic" styledegree="0.9"><prosody rate="-3%" pitch="-2%"><s>${escapeXml(text)}</s></prosody></mstts:express-as></voice></speak>`;
     const region = env.AZURE_SPEECH_REGION;
     const upstream = await fetch(`https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`, {
       method: "POST",
