@@ -5,8 +5,8 @@ manifest = Path("app/src/main/AndroidManifest.xml")
 m = manifest.read_text()
 
 # Keep the narrow launcher-intent query used by the app picker, not broad package visibility.
-m = re.sub(r'\s*<uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"\\s*/>', '', m)
-m = re.sub(r'\s*<uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"\\s*/>', '', m)
+m = re.sub(r'\s*<uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"\s*/>', '', m)
+m = re.sub(r'\s*<uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"\s*/>', '', m)
 m = re.sub(r'\s*<service android:name="\\.CadenceNotificationListener".*?</service>', '', m, flags=re.S)
 manifest.write_text(m)
 
