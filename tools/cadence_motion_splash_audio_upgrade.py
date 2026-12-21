@@ -35,7 +35,7 @@ splash = r'''
         center.addView(line,m(-1,-2,0,dp(3),0,0));
         frame.addView(center,new android.widget.FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));
         setContentView(frame);
-        CadenceUiSounds.play(this,"launch");
+        frame.postDelayed(()->CadenceUiSounds.play(this,"launch"),220L);
         frame.animate().alpha(1f).setDuration(260).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
         frame.postDelayed(()->{
             if(!isFinishing() && content==null) show("focus");
@@ -61,10 +61,9 @@ needle = '        private android.graphics.Path quad(float[] p){'
 replace = '''        @Override protected void onAttachedToWindow(){
             super.onAttachedToWindow();
             if(spinMotion==null){
-                spinMotion=android.animation.ValueAnimator.ofFloat(-8f,8f);
-                spinMotion.setDuration(5200L);spinMotion.setRepeatCount(android.animation.ValueAnimator.INFINITE);
-                spinMotion.setRepeatMode(android.animation.ValueAnimator.REVERSE);
-                spinMotion.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
+                spinMotion=android.animation.ValueAnimator.ofFloat(0f,360f);
+                spinMotion.setDuration(7600L);spinMotion.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+                spinMotion.setInterpolator(new android.view.animation.LinearInterpolator());
                 spinMotion.addUpdateListener(a->{spin=(Float)a.getAnimatedValue();invalidate();});
             }
             if(lightMotion==null){
