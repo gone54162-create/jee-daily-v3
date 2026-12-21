@@ -405,6 +405,9 @@ jobs:
       - name: Improve Android restricted-settings permission handoff
         run: python3 tools/cadence_restricted_settings_handoff.py
 
+      - name: Apply daily allowance and Shorts enforcement
+        run: python3 tools/cadence_allowance_shorts_enforcement.py
+
       - name: Export final compiled source for inspection
         run: zip -qr /tmp/cadence-final-source.zip app/src/main/java app/src/main/res app/src/main/AndroidManifest.xml app/build.gradle
       - name: Upload final compiled source
