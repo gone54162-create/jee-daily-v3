@@ -323,6 +323,9 @@ jobs:
       - name: Repair 3D Penrose, restore Focus analytics and launcher mark
         run: python3 tools/cadence_penrose_repair.py
 
+      - name: Apply separate Focus pages and dimensional Penrose repair
+        run: python3 tools/cadence_focus_separate_pages_3d_repair.py
+
       - name: Export final compiled source for inspection
         run: zip -qr /tmp/cadence-final-source.zip app/src/main/java app/src/main/res app/src/main/AndroidManifest.xml app/build.gradle
       - name: Upload final compiled source
