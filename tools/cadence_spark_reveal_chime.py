@@ -198,3 +198,117 @@ with wave.open(str(raw/"cadence_ui_launch.wav"),"wb") as out:
 
 p.write_text(s)
 print("Applied spark-trace Penrose reveal, static dashboard geometry, and original Cadence tu-ding chime.")
+
+
+# Replace the rounded-stroke approximation with square-section extruded beam geometry.
+# This runs after the splash patch so the final source always contains the geometric loop.
+src=p.read_text()
+def replace_inner_method(src, signature, replacement):
+    start=src.find(signature)
+    if start<0: raise RuntimeError("Missing Penrose method: "+signature)
+    brace=src.find("{",start); depth=0
+    for i in range(brace,len(src)):
+        if src[i]=="{": depth+=1
+        elif src[i]=="}":
+            depth-=1
+            if depth==0: return src[:start]+replacement+src[i+1:]
+    raise RuntimeError("Unclosed Penrose method: "+signature)
+
+face=r'''
+        private void face(android.graphics.Canvas c,float x1,float y1,float x2,float y2,float half,boolean purple){
+            float dx=x2-x1,dy=y2-y1,len=(float)Math.hypot(dx,dy);if(len<1)return;
+            float nx=-dy/len,ny=dx/len,ex=dp(9),ey=dp(8);
+            float ax=x1+nx*half,ay=y1+ny*half,bx=x2+nx*half,by=y2+ny*half;
+            float cx=x2-nx*half,cy=y2-ny*half,dx0=x1-nx*half,dy0=y1-ny*half;
+            android.graphics.Path upper=quad(new float[]{ax,ay,bx,by,bx+ex,by+ey,ax+ex,ay+ey});
+            android.graphics.Path lower=quad(new float[]{dx0,dy0,cx,cy,cx+ex,cy+ey,dx0+ex,dy0+ey});
+            android.graphics.Path front=quad(new float[]{ax,ay,bx,by,cx,cy,dx0,dy0});
+            paint.setStyle(android.graphics.Paint.Style.FILL);paint.setShader(null);paint.setColor(0xff17111f);
+            paint.setShadowLayer(dp(7),dp(2),dp(4),0x995b3c78);c.drawPath(front,paint);paint.clearShadowLayer();
+            paint.setShader(new android.graphics.LinearGradient(0,Math.min(y1,y2),0,Math.max(y1,y2)+ey,
+                purple?new int[]{0xffa96bd4,0xff542477,0xff321443}:new int[]{0xff9a91a8,0xff4c4659,0xff292532},null,android.graphics.Shader.TileMode.CLAMP));
+            c.drawPath(upper,paint);
+            paint.setShader(new android.graphics.LinearGradient(0,Math.min(y1,y2),0,Math.max(y1,y2)+ey,
+                purple?new int[]{0xff6f399c,0xff321643,0xff1d1028}:new int[]{0xff625d70,0xff302b3a,0xff1b1822},null,android.graphics.Shader.TileMode.CLAMP));
+            c.drawPath(lower,paint);paint.setShader(null);
+            paint.setShader(new android.graphics.LinearGradient(ax,ay,cx,cy,
+                purple?new int[]{0xfff4eaff,0xffc98cf5,0xff7d3db2}:new int[]{0xfffffeff,0xffe1dce8,0xffaaa5b3},null,android.graphics.Shader.TileMode.CLAMP));
+            c.drawPath(front,paint);paint.setShader(null);paint.clearShadowLayer();
+            // Straight, narrow machined arrises: square caps and miter joins, never round tube edges.
+            paint.setStyle(android.graphics.Paint.Style.STROKE);paint.setStrokeCap(android.graphics.Paint.Cap.SQUARE);
+            paint.setStrokeJoin(android.graphics.Paint.Join.MITER);paint.setStrokeWidth(dp(1.35f));
+            paint.setColor(purple?0xffffeaff:0xffffffff);c.drawLine(ax,ay,bx,by,paint);
+            paint.setStrokeWidth(dp(1));paint.setColor(purple?0xff5b287f:0xff716b7c);c.drawLine(dx0,dy0,cx,cy,paint);
+            paint.setStyle(android.graphics.Paint.Style.FILL);
+        }
+'''
+cap=r'''
+        private void cap(android.graphics.Canvas c,float x,float y,float ux,float uy,float half,boolean purple){
+            float nx=-uy,ny=ux,ex=dp(9),ey=dp(8);
+            android.graphics.Path p=quad(new float[]{x+nx*half,y+ny*half,x-nx*half,y-ny*half,
+                x-nx*half+ex,y-ny*half+ey,x+nx*half+ex,y+ny*half+ey});
+            paint.setShader(new android.graphics.LinearGradient(x+nx*half,y+ny*half,x-nx*half,y-ny*half,
+                purple?new int[]{0xffffeaff,0xffa75edc,0xff4b1d6b}:new int[]{0xfffffeff,0xffb7b1c1,0xff4d4858},null,android.graphics.Shader.TileMode.CLAMP));
+            paint.setStyle(android.graphics.Paint.Style.FILL);paint.setColor(Color.WHITE);paint.setShadowLayer(dp(5),dp(1),dp(3),purple?0x997c3db8:0x66443a58);c.drawPath(p,paint);
+            paint.clearShadowLayer();paint.setShader(null);paint.setStyle(android.graphics.Paint.Style.STROKE);
+            paint.setStrokeCap(android.graphics.Paint.Cap.SQUARE);paint.setStrokeJoin(android.graphics.Paint.Join.MITER);
+            paint.setStrokeWidth(dp(1.2f));paint.setColor(purple?0xfff7eaff:0xfff5f1fb);c.drawPath(p,paint);paint.setStyle(android.graphics.Paint.Style.FILL);
+        }
+'''
+beam=r'''
+        private void beam(android.graphics.Canvas c,float sx,float sy,float ex,float ey,float half,float amount,boolean purple,boolean capEnd){
+            float dx=ex-sx,dy=ey-sy,len=(float)Math.hypot(dx,dy);if(len<1||amount<=0)return;
+            float ux=dx/len,uy=dy/len;
+            // The start is the underpass corner. Leave a clean square gap for the crossing beam.
+            float inset=dp(25),available=Math.max(0,len-inset),used=available*Math.min(1f,amount);
+            float x1=sx+ux*inset,y1=sy+uy*inset,x2=x1+ux*used,y2=y1+uy*used;
+            face(c,x1,y1,x2,y2,half,purple);
+            if(capEnd&&amount>=.999f)cap(c,x2,y2,ux,uy,half,purple);
+        }
+'''
+onDraw=r'''
+        @Override protected void onDraw(android.graphics.Canvas c){
+            super.onDraw(c);float w=getWidth(),h=getHeight();if(w<=0||h<=0)return;
+            float ax=w*.5f,ay=dp(22),bx=w-dp(36),by=h-dp(26),cx=dp(36),cy=h-dp(26),half=dp(17);
+            float abLen=(float)Math.hypot(bx-ax,by-ay),bcLen=(float)Math.hypot(cx-bx,cy-by),caLen=(float)Math.hypot(ax-cx,ay-cy);
+            float abx=(bx-ax)/abLen,aby=(by-ay)/abLen,bcx=(cx-bx)/bcLen,bcy=(cy-by)/bcLen,cax=(ax-cx)/caLen,cay=(ay-cy)/caLen;
+            float inset=dp(25),ab=Math.max(1,abLen-inset),bc=Math.max(1,bcLen-inset),ca=Math.max(1,caLen-inset);
+            float remain=progress*(ab+bc+ca);
+            float fa=Math.max(0f,Math.min(1f,remain/ab));remain-=ab;
+            float fb=Math.max(0f,Math.min(1f,remain/bc));remain-=bc;
+            float fc=Math.max(0f,Math.min(1f,remain/ca));
+            // Three square-section solid beams. Each begins after its underpass corner.
+            beam(c,ax,ay,bx,by,half,1f,false,false);
+            beam(c,bx,by,cx,cy,half,1f,false,false);
+            beam(c,cx,cy,ax,ay,half,1f,false,false);
+            // Progress is painted onto the actual front faces, following the loop in sequence.
+            beam(c,ax,ay,bx,by,half,fa,true,fa>=.999f);
+            beam(c,bx,by,cx,cy,half,fb,true,fb>=.999f);
+            beam(c,cx,cy,ax,ay,half,fc,true,fc>=.999f);
+            // Rebuild the three overpass noses last. This creates the cyclic A-under/B-over
+            // relationship at every corner without circular masks, holes, or exposed pipe ends.
+            float over=dp(29);
+            boolean abTop=fa>=Math.max(0f,1f-over/Math.max(1f,ab));
+            boolean bcTop=fb>=Math.max(0f,1f-over/Math.max(1f,bc));
+            boolean caTop=fc>=Math.max(0f,1f-over/Math.max(1f,ca));
+            face(c,bx-abx*over,by-aby*over,bx,by,half,abTop);cap(c,bx,by,abx,aby,half,abTop);
+            face(c,cx-bcx*over,cy-bcy*over,cx,cy,half,bcTop);cap(c,cx,cy,bcx,bcy,half,bcTop);
+            face(c,ax-cax*over,ay-cay*over,ax,ay,half,caTop);cap(c,ax,ay,cax,cay,half,caTop);
+            // Thin specular light travels around the fixed loop; the object itself never rotates.
+            android.graphics.Path perimeter=new android.graphics.Path();perimeter.moveTo(ax,ay);perimeter.lineTo(bx,by);perimeter.lineTo(cx,cy);perimeter.close();
+            android.graphics.PathMeasure measure=new android.graphics.PathMeasure(perimeter,true);
+            float length=measure.getLength(),head=lightPhase*length,span=length*.075f;android.graphics.Path streak=new android.graphics.Path();
+            if(head+span<=length)measure.getSegment(head,head+span,streak,true);
+            else{measure.getSegment(head,length,streak,true);measure.getSegment(0,(head+span)-length,streak,true);}
+            paint.setShader(null);paint.setStyle(android.graphics.Paint.Style.STROKE);
+            paint.setStrokeCap(android.graphics.Paint.Cap.SQUARE);paint.setStrokeJoin(android.graphics.Paint.Join.MITER);
+            paint.setStrokeWidth(dp(2.2f));paint.setColor(0xfff8f5ff);paint.setShadowLayer(dp(8),0,0,0xffd5b5ff);
+            c.drawPath(streak,paint);paint.clearShadowLayer();paint.setStyle(android.graphics.Paint.Style.FILL);
+        }
+'''
+src=replace_inner_method(src,'        private void face(',face)
+src=replace_inner_method(src,'        private void cap(',cap)
+src=replace_inner_method(src,'        private void beam(',beam)
+src=replace_inner_method(src,'        @Override protected void onDraw(android.graphics.Canvas c){',onDraw)
+p.write_text(src)
+print('Applied square-section geometric Penrose loop with explicit underpass gaps and overpass noses.')
