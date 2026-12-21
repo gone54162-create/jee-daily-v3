@@ -111,6 +111,9 @@ jobs:
       - name: Apply Cadence enforcement v2, managed restrictions and chooser polish
         run: python3 tools/cadence_enforcement_v2.py
 
+      - name: Add JEE Daily page and polish allowance/category UI
+        run: python3 tools/cadence_daily_hud_upgrade.py
+
       - name: Verify final Cadence source and advance install version
         run: |
           python3 - <<'PY'
@@ -136,6 +139,10 @@ jobs:
             'CadenceDevicePolicy.enterFocusRestrictions(this)',
             'dailyLimitMinutes',
             'new android.widget.FrameLayout(this)',
+            'renderJeeDaily()',
+            'HOURS',
+            'MINUTES',
+            'jee_daily',
           ]
           missing=[x for x in required if x not in s]
           if missing:
@@ -149,8 +156,8 @@ jobs:
           g=Path('app/build.gradle')
           t=g.read_text()
           import re
-          t,nc=re.subn(r'versionCode\s+\d+', 'versionCode 4', t, count=1)
-          t,nv=re.subn(r"versionName\s+'[^']+'", "versionName '1.3'", t, count=1)
+          t,nc=re.subn(r'versionCode\s+\d+', 'versionCode 5', t, count=1)
+          t,nv=re.subn(r"versionName\s+'[^']+'", "versionName '1.4'", t, count=1)
           if nc!=1 or nv!=1:
             raise SystemExit('Could not set the next Android install version')
           g.write_text(t)
