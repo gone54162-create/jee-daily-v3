@@ -386,3 +386,5 @@ glass_path.write_text(glass,encoding="utf-8")
 print("Cadence enforcement v2: per-app event usage, Focus/split-screen enforcement, managed restrictions, chooser UI and glow repair applied.")
 
 # Build trigger: execute this repair before final verification.
+
+# Rebuild trigger: align verification and split-screen copy.
