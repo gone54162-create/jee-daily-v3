@@ -117,6 +117,9 @@ jobs:
       - name: Upgrade Checklist history, targets and performance
         run: python3 tools/cadence_checklist_performance_upgrade.py
 
+      - name: Upgrade Focus stats, session history, swipe and ambience
+        run: python3 tools/cadence_focus_stats_upgrade.py
+
       - name: Verify final Cadence source and advance install version
         run: |
           python3 - <<'PY'
@@ -125,7 +128,7 @@ jobs:
           s=p.read_text()
           required=[
             'scroll.setBackgroundColor(Color.TRANSPARENT)',
-            'new android.widget.ViewFlipper(this)',
+            'new android.widget.HorizontalScrollView(this)',
             'addShortControlTile(',
             'Select the apps you want Cadence to treat as distracting.',
             '0xff55b7ff',
@@ -136,7 +139,7 @@ jobs:
             'renderReels()',
             'youtube_shorts_enabled',
             'instagram_reels_enabled',
-            'carousel.addView(recommendation',
+            'pages.addView(recommendation',
             'INDIVIDUAL DAILY ALLOWANCES',
             'ADVANCED PROTECTION',
             'CadenceDevicePolicy.enterFocusRestrictions(this)',
@@ -151,6 +154,10 @@ jobs:
             'addJeeWeeklyChart(false)',
             'readMonthlyUsage(',
             'DailyData.lectureTarget(this)',
+            'renderFocusStats()',
+            'CadenceAmbienceView ambience=new CadenceAmbienceView(this)',
+            'focus_sessions_json',
+            'focusTotalBetween(this,',
           ]
           missing=[x for x in required if x not in s]
           if missing:
@@ -164,8 +171,8 @@ jobs:
           g=Path('app/build.gradle')
           t=g.read_text()
           import re
-          t,nc=re.subn(r'versionCode\s+\d+', 'versionCode 6', t, count=1)
-          t,nv=re.subn(r"versionName\s+'[^']+'", "versionName '1.5'", t, count=1)
+          t,nc=re.subn(r'versionCode\s+\d+', 'versionCode 7', t, count=1)
+          t,nv=re.subn(r"versionName\s+'[^']+'", "versionName '1.6'", t, count=1)
           if nc!=1 or nv!=1:
             raise SystemExit('Could not set the next Android install version')
           g.write_text(t)
