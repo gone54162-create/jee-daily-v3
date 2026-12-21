@@ -315,3 +315,78 @@ tail=replace_inner_method(src[penrose_start:],'        @Override protected void 
 src=src[:penrose_start]+tail
 p.write_text(src)
 print('Applied square-section geometric Penrose loop with explicit underpass gaps and overpass noses.')
+
+
+# Make UI sound playback deterministic. SoundPool loads asynchronously; queue events
+# until their sample is ready instead of silently dropping the first launch/tap.
+ui=Path("app/src/main/java/com/jeedaily/v3/CadenceUiSounds.java")
+ui.write_text(r'''
+package com.jeedaily.v3;
+import android.content.Context;
+import android.media.AudioAttributes;
+import android.media.SoundPool;
+import java.util.ArrayDeque;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+
+final class CadenceUiSounds {
+    private static SoundPool pool;
+    private static final Set<Integer> loaded=new HashSet<>();
+    private static final Map<String,Integer> ids=new HashMap<>();
+    private static final ArrayDeque<String> pending=new ArrayDeque<>();
+    private CadenceUiSounds(){}
+    private static synchronized void init(Context context){
+        if(pool!=null)return;
+        AudioAttributes a=new AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_MEDIA)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
+        pool=new SoundPool.Builder().setMaxStreams(6).setAudioAttributes(a).build();
+        pool.setOnLoadCompleteListener((sp,id,status)->{
+            synchronized(CadenceUiSounds.class){
+                if(status==0)loaded.add(id);
+                flushPending();
+            }
+        });
+        Context app=context.getApplicationContext();
+        ids.put("tap",pool.load(app,R.raw.cadence_ui_tap,1));
+        ids.put("page",pool.load(app,R.raw.cadence_ui_page,1));
+        ids.put("back",pool.load(app,R.raw.cadence_ui_back,1));
+        ids.put("save",pool.load(app,R.raw.cadence_ui_save,1));
+        ids.put("select",pool.load(app,R.raw.cadence_ui_select,1));
+        ids.put("start",pool.load(app,R.raw.cadence_ui_start,1));
+        ids.put("complete",pool.load(app,R.raw.cadence_ui_complete,1));
+        ids.put("launch",pool.load(app,R.raw.cadence_ui_launch,1));
+    }
+    private static int resolve(String event){
+        Integer id=ids.get(event);
+        if(id==null)id=ids.get("tap");
+        return id==null?0:id;
+    }
+    private static void playLoaded(String event){
+        int id=resolve(event);
+        if(pool!=null&&id!=0&&loaded.contains(id))pool.play(id,.62f,.62f,1,0,1f);
+    }
+    private static void flushPending(){
+        while(!pending.isEmpty()){
+            String event=pending.peekFirst();
+            int id=resolve(event);
+            if(id==0||!loaded.contains(id))return;
+            pending.removeFirst();
+            playLoaded(event);
+        }
+    }
+    static synchronized void play(Context c,String event){
+        init(c);
+        int id=resolve(event);
+        if(id!=0&&loaded.contains(id)){
+            playLoaded(event);
+            return;
+        }
+        if(pending.size()>=12)pending.removeFirst();
+        pending.addLast(event);
+    }
+}
+''')
+print("Replaced CadenceUiSounds with queued asynchronous loading and audible media-stream playback.")
