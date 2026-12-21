@@ -175,9 +175,7 @@ env=r'''    private int cadenceImage(String name) {
             content.addView(row,m(-1,-2,0,0,0,7));
         }
     }
-    private void prefsSound(String id) {
-        getSharedPreferences("cadence_v4",MODE_PRIVATE).edit().putString("focus_sound",id).remove("focus_audio_uri").apply();
-    }'''
+'''
 s=replace_method(s,"    private void renderFocusEnvironment() {",env)
 
 # Make photographic scenes persist across all pages and use a dark legibility scrim.
