@@ -174,6 +174,7 @@ insert='''    private void addInlineShortToggle(String title,String detail,Strin
 anchor='''    private void renderShorts() {'''
 if anchor not in s: raise SystemExit("Shorts helper insertion point missing")
 s=s.replace(anchor,insert+anchor,1)
+activity.write_text(s,encoding="utf-8")
 
 # Remove the audible swoosh: page changes now use a very short, quiet, soft tonal tap.
 raw=root/"res/raw";raw.mkdir(parents=True,exist_ok=True)
