@@ -940,3 +940,21 @@ s=s.replace('pager.setGravity(Gravity.CENTER);\\n        content.addView(pager,m
             'pager.setGravity(Gravity.CENTER);pager.setText("01  /  03     ●  ○  ○     ‹  SWIPE  ›");\\n        content.addView(pager,m(-1,dp(32),0,0,0,12));')
 activity.write_text(s)
 print("YouTube false-positive, fixed animated glass background, and horizontal schedule carousel patches applied")
+
+
+# Ensure the swipe ViewFlipper callback is declared before the anonymous subclass that uses it.
+from pathlib import Path
+_activity=Path("app/src/main/java/com/jeedaily/v3/CadenceActivity.java")
+_t=_activity.read_text()
+_old='''        android.widget.ViewFlipper carousel=new android.widget.ViewFlipper(this) {'''
+_new='''        final Runnable[] updatePager={()->{}};
+        android.widget.ViewFlipper carousel=new android.widget.ViewFlipper(this) {'''
+if _old not in _t: raise RuntimeError("Horizontal carousel declaration missing")
+_t=_t.replace(_old,_new,1)
+_old='''        final Runnable[] updatePager={()->pager.setText(String.format(java.util.Locale.ROOT,
+            "%02d  /  03     %s     ‹  SWIPE  ›",carousel.getDisplayedChild()+1,dots[carousel.getDisplayedChild()]))};'''
+_new='''        updatePager[0]=()->pager.setText(String.format(java.util.Locale.ROOT,
+            "%02d  /  03     %s     ‹  SWIPE  ›",carousel.getDisplayedChild()+1,dots[carousel.getDisplayedChild()]));'''
+if _old not in _t: raise RuntimeError("Pager callback declaration missing")
+_t=_t.replace(_old,_new,1)
+_activity.write_text(_t)
