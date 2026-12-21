@@ -212,4 +212,11 @@ s=replace_method(s,"    private void applyFocusBackground() {",background)
 if 'private int cadenceImage(String name)' not in s: raise RuntimeError("Image resource helper missing")
 if 'addCadenceAudioRows(' not in s or 'cadence_scene_aurora' not in s: raise RuntimeError("Visual picker verification failed")
 p.write_text(s,encoding="utf-8")
+audio=PKG/"CadenceFocusAudio.java"
+a=audio.read_text(encoding="utf-8")
+if 'case "cafe_murmur":' not in a:
+    anchor='            case "rain_ambience": id=R.raw.cadence_rain_ambience;break;'
+    if anchor not in a: raise RuntimeError("Audio mapping anchor missing")
+    a=a.replace(anchor,'            case "cafe_murmur": id=R.raw.cadence_cafe_murmur;break;\n'+anchor,1)
+    audio.write_text(a,encoding="utf-8")
 print("Cadence Atelier II: photo-backed themes, photographic sound rows, persistent dark-scrim scenes.")
