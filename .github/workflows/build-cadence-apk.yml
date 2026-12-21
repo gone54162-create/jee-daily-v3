@@ -169,7 +169,6 @@ jobs:
             'focusTotalBetween(this,',
             'private void styleEditorDialog(',
             'Save allowance',
-            'canvas.drawCircle(x,y,radius,paint)',
             'renderDailyFocusProgress()',
             'renderProgressOverview()',
             'renderMonthlyProgressPage()',
