@@ -266,7 +266,7 @@ manifest.write_text(m)
 gradle = Path("app/build.gradle")
 g = gradle.read_text()
 g, n1 = re.subn(r'versionCode\s+\d+', 'versionCode 18', g, count=1)
-g, n2 = re.subn(r"versionName\s+'[^']+'", "versionName '1.16'", g, count=1)
+g, n2 = re.subn(r"versionName\s+'[^']+'", "versionName '1.17'", g, count=1)
 if n1 != 1 or n2 != 1:
     raise RuntimeError("Could not update Cadence version")
 gradle.write_text(g)
