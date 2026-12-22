@@ -76,17 +76,17 @@ for goal in "NEET" "School / board exams" "College / university" "General produc
     adb shell monkey -p "$PACKAGE" 1
     sleep 2
     safe_goal=$(printf '%s' "$goal" | tr ' /' '__')
-    adb shell screencap -p "/sdcard/cadence-branch-\${safe_goal}-step-\${scene}.png"
-    adb pull "/sdcard/cadence-branch-\${safe_goal}-step-\${scene}.png" "$OUT/branch-\${safe_goal}-step-\${scene}.png"
+    adb shell screencap -p "/sdcard/cadence-branch-${safe_goal}-step-${scene}.png"
+    adb pull "/sdcard/cadence-branch-${safe_goal}-step-${scene}.png" "$OUT/branch-${safe_goal}-step-${scene}.png"
     adb shell uiautomator dump /sdcard/cadence-branch.xml >/dev/null
-    adb pull /sdcard/cadence-branch.xml "$OUT/branch-\${safe_goal}-step-\${scene}.xml"
-    test -s "$OUT/branch-\${safe_goal}-step-\${scene}.png"
-    test -s "$OUT/branch-\${safe_goal}-step-\${scene}.xml"
-    grep -Fq "YOUR JOURNEY" "$OUT/branch-\${safe_goal}-step-\${scene}.xml" || { echo "Missing journey progress for $goal step $scene"; exit 1; }
+    adb pull /sdcard/cadence-branch.xml "$OUT/branch-${safe_goal}-step-${scene}.xml"
+    test -s "$OUT/branch-${safe_goal}-step-${scene}.png"
+    test -s "$OUT/branch-${safe_goal}-step-${scene}.xml"
+    grep -Fq "YOUR JOURNEY" "$OUT/branch-${safe_goal}-step-${scene}.xml" || { echo "Missing journey progress for $goal step $scene"; exit 1; }
     if [ "$scene" = "7" ]; then
       case "$goal" in
-        "NEET"|"School / board exams") grep -Fq "How are you preparing right now?" "$OUT/branch-\${safe_goal}-step-\${scene}.xml" ;;
-        *) grep -Fq "What kind of work do you want to make more consistent?" "$OUT/branch-\${safe_goal}-step-\${scene}.xml" ;;
+        "NEET"|"School / board exams") grep -Fq "How are you preparing right now?" "$OUT/branch-${safe_goal}-step-${scene}.xml" ;;
+        *) grep -Fq "What kind of work do you want to make more consistent?" "$OUT/branch-${safe_goal}-step-${scene}.xml" ;;
       esac || { echo "Wrong conditional preparation question for $goal"; exit 1; }
     fi
   done
