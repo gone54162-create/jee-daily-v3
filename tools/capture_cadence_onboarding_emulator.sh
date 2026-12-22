@@ -22,8 +22,8 @@ PREFS='<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><int name="s
 
 for scene in $(seq 0 16); do
   adb shell am force-stop "$PACKAGE"
-  adb shell run-as "$PACKAGE" mkdir -p shared_prefs
-  printf "$PREFS" "$scene" | adb shell run-as "$PACKAGE" sh -c 'cat > shared_prefs/cadence_shreya.xml'
+  adb shell run-as "$PACKAGE" sh -c 'mkdir -p /data/user/0/com.jeedaily.v3/shared_prefs'
+  printf "$PREFS" "$scene" | adb shell run-as "$PACKAGE" sh -c 'cat > /data/user/0/com.jeedaily.v3/shared_prefs/cadence_shreya.xml'
   adb shell monkey -p "$PACKAGE" 1
   sleep 2
   adb shell screencap -p "/sdcard/cadence-step-$scene.png"
@@ -71,8 +71,8 @@ for goal in "NEET" "School / board exams" "College / university" "General produc
   esac
   for scene in 1 7 8 11 12; do
     adb shell am force-stop "$PACKAGE"
-    adb shell run-as "$PACKAGE" mkdir -p shared_prefs
-    printf "$BRANCH_PREFS" "$scene" "$goal" "$subject" "$resources" | adb shell run-as "$PACKAGE" sh -c 'cat > shared_prefs/cadence_shreya.xml'
+    adb shell run-as "$PACKAGE" sh -c 'mkdir -p /data/user/0/com.jeedaily.v3/shared_prefs'
+    printf "$BRANCH_PREFS" "$scene" "$goal" "$subject" "$resources" | adb shell run-as "$PACKAGE" sh -c 'cat > /data/user/0/com.jeedaily.v3/shared_prefs/cadence_shreya.xml'
     adb shell monkey -p "$PACKAGE" 1
     sleep 2
     safe_goal=$(printf '%s' "$goal" | tr ' /' '__')
@@ -96,8 +96,8 @@ done
 for viewport in 720x1600 1080x2400; do
   adb shell wm size "$viewport"
   adb shell am force-stop "$PACKAGE"
-  adb shell run-as "$PACKAGE" mkdir -p shared_prefs
-  printf "$PREFS" "10" | adb shell run-as "$PACKAGE" sh -c 'cat > shared_prefs/cadence_shreya.xml'
+  adb shell run-as "$PACKAGE" sh -c 'mkdir -p /data/user/0/com.jeedaily.v3/shared_prefs'
+  printf "$PREFS" "10" | adb shell run-as "$PACKAGE" sh -c 'cat > /data/user/0/com.jeedaily.v3/shared_prefs/cadence_shreya.xml'
   adb shell monkey -p "$PACKAGE" 1
   sleep 3
   adb shell screencap -p "/sdcard/cadence-viewport-$viewport.png"
