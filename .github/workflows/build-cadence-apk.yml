@@ -7,6 +7,10 @@ on:
     branches:
       - "v4/**"
 
+concurrency:
+  group: cadence-v4-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -539,35 +543,8 @@ jobs:
             echo "::warning::Hosted Shreya voice service is temporarily unavailable; continuing the Android build. Voice synthesis remains unverified."
           fi
 
-      - name: Smoke-test hosted Shreya voice when available
-        run: |
-          attempt=1
-          while [ "$attempt" -le 5 ]; do
-            code=$(curl --silent --show-error --connect-timeout 20 --max-time 90 \
-              -H 'Content-Type: application/json' -H 'Accept: audio/wav' \
-              -d '{"text":"Hello, I am Shreya, your Cadence companion."}' \
-              -o /tmp/shreya-voice-response -w '%{http_code}' \
-              https://shreya-voice-service.onrender.com/v1/speak || true)
-            if [ "$code" = "200" ]; then
-              mv /tmp/shreya-voice-response /tmp/shreya-voice-test.wav
-              python3 - <<'PY'
-          from pathlib import Path
-          p=Path('/tmp/shreya-voice-test.wav')
-          data=p.read_bytes()
-          if len(data)<45 or data[:4]!=b'RIFF' or data[8:12]!=b'WAVE':
-              print('::warning::Voice service returned HTTP 200 but not a valid WAV; continuing APK build.')
-          else:
-              print(f'Shreyas WAV transport verified: {len(data)} bytes. This does not verify emotional acting.')
-          PY
-              break
-            fi
-            echo "Shreya voice synthesis attempt $attempt returned HTTP ${code:-no-response}."
-            attempt=$((attempt+1))
-            sleep $((attempt * 5))
-          done
-          if [ "$attempt" -gt 5 ]; then
-            echo "::warning::Shreya voice endpoint stayed unavailable or busy (often HTTP 503). Continuing APK build; voice audition is not verified."
-          fi
+      # Audio synthesis is audited by shreya-quality-loop.yml. The APK build must not
+      # compete with audition requests or fail because the external TTS host is busy.
 
       - name: Apply adaptive cinematic Shreya onboarding only
         run: python3 tools/cadence_regain_onboarding.py
