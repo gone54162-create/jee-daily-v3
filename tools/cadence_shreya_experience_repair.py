@@ -170,12 +170,13 @@ if 'speakShreya(lines[step]);' not in s:
     s=s.replace(marker,'''        if(prefs.getInt("spoken_step",-1)!=step){speakShreya(lines[step]);prefs.edit().putInt("spoken_step",step).apply();}
         TextView speech=txt(lines[step],14,0xffe1d9e9,false);''',1)
 
-# Make neural playback audible through the media stream and expose playback errors.
-s=s.replace('''                shreyaPlayer=new android.media.MediaPlayer();shreyaPlayer.setDataSource(ready.getAbsolutePath());
-                shreyaPlayer.setOnPreparedListener(android.media.MediaPlayer::start);''','''                shreyaPlayer=new android.media.MediaPlayer();shreyaPlayer.setAudioStreamType(android.media.AudioManager.STREAM_MUSIC);shreyaPlayer.setVolume(1f,1f);shreyaPlayer.setDataSource(ready.getAbsolutePath());
-                shreyaPlayer.setOnPreparedListener(android.media.MediaPlayer::start);''',1)
-s=s.replace('''                shreyaPlayer.setOnErrorListener((mp,w,e)->{mp.release();if(shreyaPlayer==mp)shreyaPlayer=null;ready.delete();return true;});''','''                shreyaPlayer.setOnErrorListener((mp,w,e)->{mp.release();if(shreyaPlayer==mp)shreyaPlayer=null;ready.delete();android.widget.Toast.makeText(CadenceActivity.this,"Shreya audio could not be played.",android.widget.Toast.LENGTH_LONG).show();return true;});''',1)
-s=s.replace('''conn.setRequestMethod("POST");conn.setConnectTimeout(15000);conn.setReadTimeout(90000);''','''conn.setRequestMethod("POST");conn.setConnectTimeout(45000);conn.setReadTimeout(120000);''',1)
+# Give the hosted voice service enough time to cold-start and avoid disruptive error toasts.
+s=s.replace("conn.setConnectTimeout(15000)","conn.setConnectTimeout(90000)",1)
+s=s.replace("conn.setReadTimeout(90000)","conn.setReadTimeout(180000)",1)
+s=s.replace('runOnUiThread(()->android.widget.Toast.makeText(this,"Shreya\\'s voice service is temporarily unavailable. Check your connection and try again.",android.widget.Toast.LENGTH_LONG).show());','runOnUiThread(()->{if(shreyaVoiceStatusView!=null)shreyaVoiceStatusView.setText("✦  VOICE UNAVAILABLE · TAP TO RETRY");});',1)
+s=s.replace('ready.delete();android.widget.Toast.makeText(CadenceActivity.this,"Shreya audio could not be played.",android.widget.Toast.LENGTH_LONG).show();return true;','ready.delete();if(shreyaVoiceStatusView!=null)shreyaVoiceStatusView.setText("✦  AUDIO PLAYBACK FAILED · TAP TO RETRY");return true;',1)
+s=s.replace('shreyaPlayer.setOnPreparedListener(android.media.MediaPlayer::start);','shreyaPlayer.setOnPreparedListener(mp->{if(shreyaVoiceStatusView!=null)shreyaVoiceStatusView.setText("✦  NEURAL VOICE · PLAYING");mp.start();});',1)
+s=s.replace('shreyaPlayer.setOnCompletionListener(mp->{mp.release();if(shreyaPlayer==mp)shreyaPlayer=null;ready.delete();});','shreyaPlayer.setOnCompletionListener(mp->{mp.release();if(shreyaPlayer==mp)shreyaPlayer=null;ready.delete();if(shreyaVoiceStatusView!=null)shreyaVoiceStatusView.setText("✦  NEURAL VOICE · READY");});',1)
 
 # The current companion page's voice badge must not claim availability before
 # successful synthesis/playback. It is labelled as neural voice connection.
