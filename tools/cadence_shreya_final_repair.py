@@ -89,6 +89,9 @@ mascot_class = r'''    private final class ShreyaMascotView extends View{
         ShreyaMascotView(Context c,String mood){super(c);this.mood=mood;sequence=poseSequence(mood);setLayerType(View.LAYER_TYPE_SOFTWARE,null);setContentDescription("Shreya animated mascot");}
         private int[] poseSequence(String m){
             if("celebrate".equals(m))return new int[]{5,6,1};
+            if("reassure".equals(m))return new int[]{0,7,1};
+            if("concern".equals(m))return new int[]{4,2,3};
+            if("reflective".equals(m))return new int[]{8,3,2};
             if("thinking".equals(m))return new int[]{2,3,2};
             if("listen".equals(m))return new int[]{3,8,4};
             if("curious".equals(m))return new int[]{3,7,2};
