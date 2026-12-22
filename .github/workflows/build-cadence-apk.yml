@@ -521,9 +521,9 @@ jobs:
 
       - name: Test hosted Shreya neural voice endpoint
         run: |
-          curl --fail --silent --show-error --retry 2 --retry-all-errors --retry-delay 3 --connect-timeout 90 --max-time 180 \\
-            -H 'Content-Type: application/json' -H 'Accept: audio/wav' \\
-            -d '{"text":"Hello, I am Shreya, your Cadence companion."}' \\
+          curl --fail --silent --show-error --retry 2 --retry-all-errors --retry-delay 3 --connect-timeout 90 --max-time 180 \
+            -H 'Content-Type: application/json' -H 'Accept: audio/wav' \
+            -d '{"text":"Hello, I am Shreya, your Cadence companion."}' \
             https://shreya-voice-service.onrender.com/v1/speak -o /tmp/shreya-voice-test.wav
           test -s /tmp/shreya-voice-test.wav
           python3 - <<'PY'
