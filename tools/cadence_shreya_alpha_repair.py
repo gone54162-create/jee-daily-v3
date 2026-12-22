@@ -72,4 +72,4 @@ check = Image.open(asset).convert("RGBA")
 alpha = np.asarray(check)[:, :, 3]
 if check.size != (1110, 1152) or int((alpha == 0).sum()) < 1000:
     raise SystemExit("Shreya artwork repair verification failed")
-print("Recovered original Shreya artwork, rebuilt transparency, removed checkerboard matte, and exported 2x PNG.")
+print("Recovered original Shreya artwork, rebuilt transparency, removed checkerboard matte, and exported 2x PNG. Verified alpha and dimensions.")
