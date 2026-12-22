@@ -206,8 +206,8 @@ p.write_text(s)
 gradle = Path("app/build.gradle")
 g = gradle.read_text()
 import re
-g, n1 = re.subn(r"versionCode\\s+\\d+", "versionCode 38", g, count=1)
-g, n2 = re.subn(r"versionName\\s+(['\\\"])[^'\\\"]+\\1", "versionName '1.37'", g, count=1)
+g, n1 = re.subn(r"versionCode\s+\d+", "versionCode 38", g, count=1)
+g, n2 = re.subn(r"versionName\s+(['\"])[^'\"]+\1", "versionName '1.37'", g, count=1)
 if n1 != 1 or n2 != 1:
     raise SystemExit("Could not advance the installable Cadence version")
 gradle.write_text(g)
