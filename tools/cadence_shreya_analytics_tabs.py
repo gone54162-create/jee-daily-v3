@@ -87,6 +87,6 @@ if "private void shreyaOverviewTab" not in s:
 '''
     s=s[:end]+support+helpers+"\n"+s[end:]
 # This patch is limited to Shreya's analysis and her local data helpers.
-if "Focus Intelligence" not in s or "shreyaUsageTab" not in s: raise SystemExit("Analytics tabs verification failed")
+if "FOCUS INTELLIGENCE" not in s or "shreyaUsageTab" not in s: raise SystemExit("Analytics tabs verification failed")
 p.write_text(s)
 print("Shreya Data Interpretation tabs installed")
