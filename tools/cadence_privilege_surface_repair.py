@@ -70,8 +70,8 @@ activity.write_text(s, encoding="utf-8")
 
 # Bump the package version for the next installable test build.
 g = gradle.read_text(encoding="utf-8")
-g, n1 = re.subn(r'versionCode\\s+33', 'versionCode 34', g, count=1)
-g, n2 = re.subn(r"versionName\\s+'1\\.32'", "versionName '1.33'", g, count=1)
+g, n1 = re.subn(r'versionCode\s+33', 'versionCode 34', g, count=1)
+g, n2 = re.subn(r"versionName\s+'1\.32'", "versionName '1.33'", g, count=1)
 if n1 != 1 or n2 != 1:
     raise SystemExit("Could not safely advance the expected Cadence package version")
 gradle.write_text(g, encoding="utf-8")
