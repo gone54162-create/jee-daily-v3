@@ -465,6 +465,29 @@ jobs:
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
 
+      - name: Launch Cadence in Android emulator and capture preview
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          script: |
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb shell monkey -p com.jeedaily.v3 1
+            sleep 12
+            mkdir -p /tmp/cadence-emulator-preview
+            adb shell screencap -p /sdcard/cadence-home.png
+            adb pull /sdcard/cadence-home.png /tmp/cadence-emulator-preview/cadence-home.png
+            adb logcat -d -t 5000 > /tmp/cadence-emulator-preview/logcat.txt
+      - name: Upload Android emulator preview
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cadence-android-emulator-preview
+          path: /tmp/cadence-emulator-preview/
+          if-no-files-found: warn
+
       - name: Upload Cadence APK
         uses: actions/upload-artifact@v4
         with:
