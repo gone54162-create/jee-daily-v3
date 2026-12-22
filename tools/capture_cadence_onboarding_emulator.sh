@@ -15,36 +15,53 @@ adb shell screencap -p /sdcard/cadence-home.png
 adb pull /sdcard/cadence-home.png "$OUT/cadence-home.png"
 test -s "$OUT/cadence-home.png"
 
-# Exercise personalised story scenes. Keep the loop in a host-side script:
-# android-emulator-runner executes each line of its inline script independently.
-PREFS='<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><int name="step" value="%s" /><string name="goal_path">JEE</string><string name="phone_time">4–6 hours</string><string name="distraction">Short videos</string><string name="challenge">I struggle to concentrate</string><string name="routine">Good days and bad days</string><string name="study_goal">3–4 hours</string><string name="subject_focus">Physics</string><string name="resources">Coaching / classes</string></map>'
+# Run all 17 onboarding steps independently, preserving a real app process per step.
+# This host-side script is invoked as one command because emulator-runner executes
+# each line of its inline script in a separate shell process.
+PREFS='<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><int name="step" value="%s" /><string name="goal_path">JEE</string><string name="phone_time">4–6 hours</string><string name="distraction">Short videos</string><string name="challenge">I struggle to concentrate</string><string name="routine">Good days and bad days</string><string name="study_goal">3–4 hours</string><string name="subject_focus">Physics</string><string name="resources">Coaching / classes</string><string name="commitment">I will protect my first focused session and begin on time.</string><string name="schedule_choice">Evening · 6–8 PM</string></map>'
 
-for scene in 9 10 11; do
+for scene in $(seq 0 16); do
   adb shell am force-stop "$PACKAGE"
   printf "$PREFS" "$scene" | adb shell run-as "$PACKAGE" sh -c 'cat > shared_prefs/cadence_shreya.xml'
   adb shell monkey -p "$PACKAGE" 1
-  sleep 1
-  adb shell screencap -p "/sdcard/cadence-scene-$scene-transition.png"
-  adb pull "/sdcard/cadence-scene-$scene-transition.png" "$OUT/scene-$scene-transition.png"
-  sleep 4
-  adb shell screencap -p "/sdcard/cadence-scene-$scene.png"
-  adb pull "/sdcard/cadence-scene-$scene.png" "$OUT/scene-$scene.png"
-  adb shell uiautomator dump /sdcard/cadence-window.xml >/dev/null
-  adb pull /sdcard/cadence-window.xml "$OUT/scene-$scene.xml"
-  test -s "$OUT/scene-$scene.png"
-  test -s "$OUT/scene-$scene-transition.png"
-  test -s "$OUT/scene-$scene.xml"
+  sleep 2
+  adb shell screencap -p "/sdcard/cadence-step-$scene.png"
+  adb pull "/sdcard/cadence-step-$scene.png" "$OUT/step-$scene.png"
+  adb shell uiautomator dump /sdcard/cadence-step.xml >/dev/null
+  adb pull /sdcard/cadence-step.xml "$OUT/step-$scene.xml"
+  test -s "$OUT/step-$scene.png"
+  test -s "$OUT/step-$scene.xml"
   case "$scene" in
-    9) grep -Fq "Let's put your time in perspective" "$OUT/scene-$scene.xml" ;;
-    10) grep -Fq "The distraction has a pattern" "$OUT/scene-$scene.xml" ;;
-    11) grep -Fq "Your goal deserves a plan" "$OUT/scene-$scene.xml" ;;
+    0) heading="A different kind of study companion" ;;
+    1) heading="What brings you to Cadence?" ;;
+    2) heading="Let's understand your phone habits" ;;
+    3) heading="The biggest pull" ;;
+    4) heading="What does it cost you?" ;;
+    5) heading="Your current rhythm" ;;
+    6) heading="A realistic daily target" ;;
+    7) heading="Your preparation style" ;;
+    8) heading="Where should your effort go?" ;;
+    9) heading="Let's put your time in perspective" ;;
+    10) heading="The distraction has a pattern" ;;
+    11) heading="Your goal deserves a plan" ;;
+    12) heading="A plan that starts where you are" ;;
+    13) heading="Make a commitment you can keep" ;;
+    14) heading="When should your plan happen?" ;;
+    15) heading="Let's connect Cadence to Android" ;;
+    16) heading="Your next chapter starts here" ;;
   esac
+  grep -Fq "$heading" "$OUT/step-$scene.xml" || { echo "Missing onboarding heading at step $scene: $heading"; exit 1; }
+  if [ "$scene" -ge 9 ] && [ "$scene" -le 11 ]; then
+    adb shell screenrecord --time-limit 6 "/sdcard/cadence-step-$scene.mp4"
+    adb pull "/sdcard/cadence-step-$scene.mp4" "$OUT/step-$scene.mp4"
+    test -s "$OUT/step-$scene.mp4"
+  fi
 done
 
-adb logcat -d -t 12000 > "$OUT/logcat.txt"
+adb logcat -d -t 16000 > "$OUT/logcat.txt"
 if grep -A8 -B2 'Process: com.jeedaily.v3' "$OUT/logcat.txt" | grep -q 'FATAL EXCEPTION'; then
   echo "Cadence crashed during onboarding scene capture"
   exit 1
 fi
 
-echo "Captured and asserted onboarding scenes 9, 10, and 11."
+echo "Captured all 17 onboarding steps and motion clips for scenes 9–11."
