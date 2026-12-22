@@ -59,13 +59,17 @@ jobs:
             "human profile assembled from particles",
             "perspective focus cube",
             "content.animate().alpha(1f).translationY(0f)",
-            "YOUR JOURNEY"
+            "mascotSize",
+            "poseStage.addView(mascot,poseLp)",
+            "ObjectAnimator.ofFloat(mascot,\"rotation\",-2.4f,2.4f)"
           ]
           missing=[x for x in required if x not in s]
           if missing:
               raise SystemExit("Missing cinematic onboarding visual elements: "+", ".join(missing))
           if "renderShreyaOnboarding()" not in s:
               raise SystemExit("Onboarding renderer is missing")
+          if "YOUR JOURNEY" in s:
+              raise SystemExit("User-facing onboarding page counter must remain hidden")
           motion=Path("tools/cadence_shreya_motion_upgrade.py").read_text()
           experience=Path("tools/cadence_shreya_experience_repair.py").read_text()
           if "AnimatorSet" not in motion or "ObjectAnimator" not in motion:
