@@ -165,10 +165,9 @@ if "Skip introduction" in s: raise SystemExit("Onboarding skip control still pre
 # Speak the welcome at first onboarding step, and use the same neural voice for
 # each interview prompt. The per-step marker is set only after the request starts.
 if 'speakShreya(lines[step]);' not in s:
-    marker='''        TextView speech=txt(lines[step],14,0xffe1d9e9,false);'''
+    marker="        TextView speech=txt(lines[step],14,0xffe1d9e9,false);"
     if marker not in s: raise SystemExit("Onboarding speech prompt anchor missing")
-    s=s.replace(marker,'''        if(prefs.getInt("spoken_step",-1)!=step){speakShreya(lines[step]);prefs.edit().putInt("spoken_step",step).apply();}
-        TextView speech=txt(lines[step],14,0xffe1d9e9,false);''',1)
+    s=s.replace(marker,"        if(prefs.getInt(\"spoken_step\",-1)!=step){speakShreya(lines[step]);prefs.edit().putInt(\"spoken_step\",step).apply();}\n        TextView speech=txt(lines[step],14,0xffe1d9e9,false);",1)
 
 # Give the hosted voice service enough time to cold-start and avoid disruptive error toasts.
 s=s.replace("conn.setConnectTimeout(15000)","conn.setConnectTimeout(90000)",1)
