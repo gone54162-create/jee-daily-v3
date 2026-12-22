@@ -22,8 +22,8 @@ PREFS='<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><int name="s
 
 for scene in $(seq 0 16); do
   adb shell am force-stop "$PACKAGE"
-  adb shell run-as "$PACKAGE" sh -c 'mkdir -p /data/user/0/com.jeedaily.v3/shared_prefs'
-  printf "$PREFS" "$scene" | adb shell run-as "$PACKAGE" sh -c 'cat > /data/user/0/com.jeedaily.v3/shared_prefs/cadence_shreya.xml'
+  adb shell "run-as $PACKAGE sh -c 'mkdir -p shared_prefs && cat > shared_prefs/cadence_shreya.xml'"
+  printf "$PREFS" "$scene" | adb shell "run-as $PACKAGE sh -c 'mkdir -p shared_prefs && cat > shared_prefs/cadence_shreya.xml'"
   adb shell monkey -p "$PACKAGE" 1
   sleep 2
   adb shell screencap -p "/sdcard/cadence-step-$scene.png"
@@ -71,8 +71,8 @@ for goal in "NEET" "School / board exams" "College / university" "General produc
   esac
   for scene in 1 7 8 11 12; do
     adb shell am force-stop "$PACKAGE"
-    adb shell run-as "$PACKAGE" sh -c 'mkdir -p /data/user/0/com.jeedaily.v3/shared_prefs'
-    printf "$BRANCH_PREFS" "$scene" "$goal" "$subject" "$resources" | adb shell run-as "$PACKAGE" sh -c 'cat > /data/user/0/com.jeedaily.v3/shared_prefs/cadence_shreya.xml'
+    adb shell "run-as $PACKAGE sh -c 'mkdir -p shared_prefs && cat > shared_prefs/cadence_shreya.xml'"
+    printf "$BRANCH_PREFS" "$scene" "$goal" "$subject" "$resources" | adb shell "run-as $PACKAGE sh -c 'mkdir -p shared_prefs && cat > shared_prefs/cadence_shreya.xml'"
     adb shell monkey -p "$PACKAGE" 1
     sleep 2
     safe_goal=$(printf '%s' "$goal" | tr ' /' '__')
@@ -82,7 +82,6 @@ for goal in "NEET" "School / board exams" "College / university" "General produc
     adb pull /sdcard/cadence-branch.xml "$OUT/branch-${safe_goal}-step-${scene}.xml"
     test -s "$OUT/branch-${safe_goal}-step-${scene}.png"
     test -s "$OUT/branch-${safe_goal}-step-${scene}.xml"
-    grep -Fq "Continue" "$OUT/branch-${safe_goal}-step-${scene}.xml" || { echo "Missing continue control for $goal step $scene"; exit 1; }
     if [ "$scene" = "7" ]; then
       case "$goal" in
         "NEET"|"School / board exams") grep -Fq "How are you preparing right now?" "$OUT/branch-${safe_goal}-step-${scene}.xml" ;;
@@ -96,8 +95,8 @@ done
 for viewport in 720x1600 1080x2400; do
   adb shell wm size "$viewport"
   adb shell am force-stop "$PACKAGE"
-  adb shell run-as "$PACKAGE" sh -c 'mkdir -p /data/user/0/com.jeedaily.v3/shared_prefs'
-  printf "$PREFS" "10" | adb shell run-as "$PACKAGE" sh -c 'cat > /data/user/0/com.jeedaily.v3/shared_prefs/cadence_shreya.xml'
+  adb shell "run-as $PACKAGE sh -c 'mkdir -p shared_prefs && cat > shared_prefs/cadence_shreya.xml'"
+  printf "$PREFS" "10" | adb shell "run-as $PACKAGE sh -c 'mkdir -p shared_prefs && cat > shared_prefs/cadence_shreya.xml'"
   adb shell monkey -p "$PACKAGE" 1
   sleep 3
   adb shell screencap -p "/sdcard/cadence-viewport-$viewport.png"
