@@ -80,59 +80,47 @@ helper = r'''
         android.content.SharedPreferences a=getSharedPreferences("cadence_shreya",MODE_PRIVATE);
         String phone=a.getString("phone_time","Not answered"),pull=a.getString("distraction","Not answered"),window=a.getString("distraction_time","Not answered");
         String goal=a.getString("study_goal","Not answered"),pattern=a.getString("phone_pattern","Not answered"),recovery=a.getString("return_time","Not answered");
-        LinearLayout top=new LinearLayout(this);top.setOrientation(LinearLayout.VERTICAL);top.setPadding(dp(15),dp(14),dp(15),dp(14));top.setBackground(bg(0xff211a2b,18));
-        top.addView(txt("✦  YOUR FOCUS PROFILE",10,0xffd7b7ff,true));
-        top.addView(txt("A snapshot from your answers",19,WHITE,true),m(-1,-2,0,dp(5),0,4));
-        top.addView(txt("Self-reported · not measured device telemetry",10,MUTED,false));
-        box.addView(top,m(-1,-2,0,dp(4),0,10));
-
-        LinearLayout metrics=new LinearLayout(this);metrics.setOrientation(LinearLayout.HORIZONTAL);
-        metrics.addView(shreyaMetric("PHONE USE",phone,"YOUR ESTIMATE"),new LinearLayout.LayoutParams(0,-2,1));
-        View gap=new View(this);metrics.addView(gap,new LinearLayout.LayoutParams(dp(8),1));
-        metrics.addView(shreyaMetric("FOCUS GOAL",goal,"YOUR TARGET"),new LinearLayout.LayoutParams(0,-2,1));
-        box.addView(metrics,m(-1,-2,0,0,0,9));
-
-        LinearLayout patternCard=new LinearLayout(this);patternCard.setOrientation(LinearLayout.VERTICAL);patternCard.setPadding(dp(14),dp(13),dp(14),dp(13));patternCard.setBackground(bg(0xff292232,16));
-        patternCard.addView(txt("01  ·  DISTRACTION MAP",10,0xffd7b7ff,true));
-        patternCard.addView(txt(pull,16,WHITE,true),m(-1,-2,0,dp(6),0,3));
-        patternCard.addView(txt("Most likely window  ·  "+window,11,0xffc9bfd3,false));
-        patternCard.addView(txt("Your reported pattern",10,MUTED,true),m(-1,-2,0,dp(12),0,5));
-        patternCard.addView(txt(pattern,13,WHITE,true));
-        box.addView(patternCard,m(-1,-2,0,0,0,9));
-
-        LinearLayout recoveryCard=new LinearLayout(this);recoveryCard.setOrientation(LinearLayout.VERTICAL);recoveryCard.setPadding(dp(14),dp(13),dp(14),dp(13));recoveryCard.setBackground(bg(0xff211a2b,16));
-        recoveryCard.addView(txt("02  ·  RETURN-TO-TASK TIME",10,0xffd7b7ff,true));
-        recoveryCard.addView(txt(recovery,18,WHITE,true),m(-1,-2,0,dp(6),0,3));
-        recoveryCard.addView(txt("How long you say it usually takes to resume after a distraction.",10,MUTED,false));
-        box.addView(recoveryCard,m(-1,-2,0,0,0,9));
-
-        LinearLayout insight=new LinearLayout(this);insight.setOrientation(LinearLayout.VERTICAL);insight.setPadding(dp(14),dp(13),dp(14),dp(13));insight.setBackground(bg(0xff292232,16));
-        insight.addView(txt("✧  SHREYA'S ANNOTATION",10,0xffd7b7ff,true),m(-1,-2,0,0,0,7));
-        String note=pattern.startsWith("I keep scrolling")?"The main friction appears to be stopping when intended. A clear end-point and app allowance may help.":
-            pattern.startsWith("I switch")?"Blocking one app may simply move the distraction. Consider a category-level plan, not only a single-app limit.":
-            pattern.startsWith("Notifications")?"Interruptions seem to be the trigger. Reduce notification exposure during your planned focus window.":
-            pattern.startsWith("I unlock")?"This sounds like automatic checking. Make the next task visible and add friction to the apps you choose.":
-            pattern.startsWith("I avoid")?"The phone may be an easy escape from a difficult task. Define one tiny first action before starting Focus.":
-            "Your trigger varies. Track the app and time window that repeatedly interrupts your plan.";
-        insight.addView(txt(note,13,0xffeee7f4,false));
-        insight.addView(txt("FIRST EXPERIMENT",9,0xffd7b7ff,true),m(-1,-2,0,dp(12),0,4));
-        insight.addView(txt("Try one protected Focus session during "+window.toLowerCase(java.util.Locale.ROOT)+". Pick one task before starting and review what interrupted you.",12,WHITE,false));
-        box.addView(insight,m(-1,-2,0,0,0,9));
-
-        LinearLayout limit=new LinearLayout(this);limit.setOrientation(LinearLayout.VERTICAL);limit.setPadding(dp(13),dp(11),dp(13),dp(11));limit.setBackground(bg(0xff17131f,14));
-        limit.addView(txt("DATA QUALITY",9,0xffc7a6ef,true));
-        limit.addView(txt("These cards reflect the answers you selected. They are not exact usage measurements. Device usage can only be compared when Android Usage Access is enabled and history is available.",10,MUTED,false),m(-1,-2,0,dp(4),0,0));
-        box.addView(limit,m(-1,-2,0,0,0,10));
+        String selected=a.getString("analysis_tab","overview");
+        LinearLayout heading=new LinearLayout(this);heading.setOrientation(LinearLayout.VERTICAL);heading.setPadding(dp(15),dp(14),dp(15),dp(14));heading.setBackground(bg(0xff211a2b,18));
+        heading.addView(txt("✦  FOCUS INTELLIGENCE",10,0xffd7b7ff,true));
+        heading.addView(txt("Your Data Interpretation",20,WHITE,true),m(-1,-2,0,dp(5),0,4));
+        heading.addView(txt("Explore your habits, measured usage and practical next steps.",10,MUTED,false));
+        box.addView(heading,m(-1,-2,0,dp(4),0,10));
+        android.widget.HorizontalScrollView scroller=new android.widget.HorizontalScrollView(this);scroller.setHorizontalScrollBarEnabled(false);
+        LinearLayout tabs=new LinearLayout(this);tabs.setPadding(dp(2),dp(2),dp(2),dp(2));
+        String[] keys={"overview","usage","distractions","plan","insights"};
+        String[] labels={"⌂ Overview","▥ Usage","ϟ Distractions","◈ Reduction plan","✧ Insights"};
+        for(int i=0;i<keys.length;i++){final String key=keys[i];TextView t=txt(labels[i],10,selected.equals(key)?WHITE:MUTED,true);t.setGravity(Gravity.CENTER);t.setPadding(dp(12),dp(12),dp(12),dp(12));t.setBackground(bg(selected.equals(key)?0xff654786:0xff211b2b,13));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(42));lp.rightMargin=dp(5);tabs.addView(t,lp);t.setOnClickListener(v->{a.edit().putString("analysis_tab",key).apply();CadenceUiSounds.play(this,"select");show("shreya_onboarding");});}
+        scroller.addView(tabs);box.addView(scroller,m(-1,dp(48),0,0,0,12));
+        if("overview".equals(selected)){
+            LinearLayout metrics=new LinearLayout(this);metrics.setOrientation(LinearLayout.HORIZONTAL);
+            metrics.addView(shreyaMetric("PHONE USE",phone,"SELF-REPORTED"),new LinearLayout.LayoutParams(0,-2,1));
+            metrics.addView(new View(this),new LinearLayout.LayoutParams(dp(8),1));
+            metrics.addView(shreyaMetric("FOCUS GOAL",goal,"YOUR TARGET"),new LinearLayout.LayoutParams(0,-2,1));
+            box.addView(metrics,m(-1,-2,0,0,0,10));
+            addAnalysisCard(box,"✦  YOUR PROFILE","Your answers suggest that "+pull.toLowerCase(java.util.Locale.ROOT)+" is a key distraction. Your most common window is "+window.toLowerCase(java.util.Locale.ROOT)+".");
+            addAnalysisCard(box,"↻  RETURN-TO-TASK TIME",recovery+" · This is your estimate of how long it takes to resume after an interruption.");
+            addAnalysisCard(box,"DATA QUALITY","These values are self-reported. They are not measured screen-time totals.");
+        }else if("usage".equals(selected)){
+            if(!hasUsageAccess()){addAnalysisCard(box,"USAGE ACCESS NOT CONNECTED","Connect Android Usage Access to see actual foreground app time. Cadence cannot infer real usage from your questionnaire answers.");Button grant=button("Connect Usage Access");grant.setOnClickListener(v->{try{startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS));}catch(Exception e){startActivity(new Intent(Settings.ACTION_SETTINGS));}});box.addView(grant,m(-1,dp(48),0,0,0,8));}
+            else{java.util.Calendar day=java.util.Calendar.getInstance();day.set(java.util.Calendar.HOUR_OF_DAY,0);day.set(java.util.Calendar.MINUTE,0);day.set(java.util.Calendar.SECOND,0);day.set(java.util.Calendar.MILLISECOND,0);java.util.Map<String,Long> usage=readForegroundUsage(day.getTimeInMillis(),System.currentTimeMillis());java.util.ArrayList<java.util.Map.Entry<String,Long>> rows=new java.util.ArrayList<>(usage.entrySet());rows.removeIf(e->e.getValue()==null||e.getValue()<=0);rows.sort((x,y)->Long.compare(y.getValue(),x.getValue()));long total=0;for(java.util.Map.Entry<String,Long> e:rows)total+=e.getValue();addAnalysisCard(box,"TODAY · MEASURED FOREGROUND TIME",compactUsage(total)+" recorded by Android Usage Access.");long[] cats=categoryTotals(usage);addAnalysisCard(box,"CATEGORY BREAKDOWN","Productive  "+compactUsage(cats[0])+"   ·   Distracting  "+compactUsage(cats[1])+"   ·   Neutral  "+compactUsage(cats[2]));box.addView(section("MOST-USED APPS TODAY"),m(-1,-2,0,0,0,7));if(rows.isEmpty())addAnalysisCard(box,"NO RECORDED USAGE","Android has not supplied foreground usage events for today yet.");for(int i=0;i<Math.min(6,rows.size());i++){java.util.Map.Entry<String,Long> e=rows.get(i);LinearLayout line=new LinearLayout(this);line.setGravity(Gravity.CENTER_VERTICAL);line.setPadding(dp(12),dp(10),dp(12),dp(10));line.setBackground(bg(0xff292232,13));line.addView(txt(appLabel(e.getKey()),12,WHITE,true),new LinearLayout.LayoutParams(0,-2,1));line.addView(txt(compactUsage(e.getValue()),11,0xffd7b7ff,true));box.addView(line,m(-1,-2,0,0,0,5));}}
+        }else if("distractions".equals(selected)){
+            addAnalysisCard(box,"YOUR REPORTED PATTERN",pattern);
+            addAnalysisCard(box,"WHEN IT HAPPENS",window+" · Based on your questionnaire answer.");
+            if(hasUsageAccess()){java.util.Calendar day=java.util.Calendar.getInstance();day.set(java.util.Calendar.HOUR_OF_DAY,0);day.set(java.util.Calendar.MINUTE,0);day.set(java.util.Calendar.SECOND,0);day.set(java.util.Calendar.MILLISECOND,0);java.util.Map<String,Long> usage=readForegroundUsage(day.getTimeInMillis(),System.currentTimeMillis());long[] cats=categoryTotals(usage);addAnalysisCard(box,"MEASURED DISTRACTING CATEGORY TIME",compactUsage(cats[1])+" today, based on your app categories.");}
+            else addAnalysisCard(box,"DEVICE DATA","Connect Usage Access to compare your answers with measured app usage.");
+        }else if("plan".equals(selected)){
+            addAnalysisCard(box,"01 · START WITH ONE APP","Choose the app that consumes the most unplanned time. Set a realistic daily allowance instead of blocking everything.");
+            Button limits=button("Review app allowances  ›");limits.setOnClickListener(v->show("blocks"));box.addView(limits,m(-1,dp(48),0,0,0,8));
+            addAnalysisCard(box,"02 · PROTECT A STUDY WINDOW","Start one planned Focus session during "+window.toLowerCase(java.util.Locale.ROOT)+". Decide the task before you begin.");
+            Button focus=button("Open Focus  ›");focus.setOnClickListener(v->show("focus"));box.addView(focus,m(-1,dp(48),0,0,0,8));
+            addAnalysisCard(box,"03 · REVIEW WEEKLY","Compare measured screen time across full weeks. Only report a reduction when the device data confirms it.");
+        }else{
+            android.widget.FrameLayout avatar=shreyaAvatarFrame("explain",78,86);LinearLayout note=new LinearLayout(this);note.setGravity(Gravity.CENTER_VERTICAL);note.setPadding(dp(10),dp(10),dp(10),dp(10));note.setBackground(bg(0xff292232,16));note.addView(avatar,new LinearLayout.LayoutParams(dp(78),dp(86)));LinearLayout words=new LinearLayout(this);words.setOrientation(LinearLayout.VERTICAL);words.setPadding(dp(9),0,0,0);words.addView(txt("SHREYA'S OBSERVATION",10,0xffd7b7ff,true));String insight=pattern.startsWith("I keep scrolling")?"The main friction appears to be stopping when intended. A clear end-point and app allowance may help.":pattern.startsWith("I switch")?"Blocking one app may simply move the distraction. Consider a category-level plan.":pattern.startsWith("Notifications")?"Interruptions seem to be the trigger. Reduce notification exposure during planned focus windows.":pattern.startsWith("I unlock")?"This sounds like automatic checking. Add friction to selected apps and keep your next task visible.":pattern.startsWith("I avoid")?"Define one tiny first action before starting Focus. It can make returning to work easier.":"Your trigger varies. Track which app and time window repeatedly interrupts your plan.";words.addView(txt(insight,12,WHITE,false),m(-1,-2,0,dp(5),0,0));note.addView(words,new LinearLayout.LayoutParams(0,-2,1));box.addView(note,m(-1,-2,0,0,0,10));addAnalysisCard(box,"FIRST EXPERIMENT","Try one protected Focus session. Review the measured usage again after seven complete days.");}
     }
-    private View shreyaMetric(String title,String value,String foot){
-        LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(12),dp(12),dp(10),dp(12));card.setBackground(bg(0xff292232,15));
-        card.addView(txt(title,9,0xffc7a6ef,true));
-        card.addView(txt(value,17,WHITE,true),m(-1,-2,0,dp(7),0,5));
-        card.addView(txt(foot,8,MUTED,true));
-        return card;
-    }
-'''
-anchor = "    private String shreyaReport(){"
+    private void addAnalysisCard(LinearLayout box,String title,String body){LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(14),dp(13),dp(14),dp(13));card.setBackground(bg(0xff292232,16));card.addView(txt(title,10,0xffd7b7ff,true),m(-1,-2,0,0,0,6));card.addView(txt(body,13,0xffeee7f4,false));box.addView(card,m(-1,-2,0,0,0,8));}
+
+    private String shreyaReport(){"
 if anchor not in s: raise SystemExit("Shreya report helper insertion point missing")
 s = s.replace(anchor, helper + "\n" + anchor, 1)
 
@@ -190,7 +178,7 @@ p.write_text(s)
 g=Path("app/build.gradle")
 t=g.read_text()
 t,n1=re.subn(r'versionCode\s+\d+','versionCode 36',t,count=1)
-t,n2=re.subn(r"versionName\s+'[^']+'","versionName '1.35'",t,count=1)
+t,n2=re.subn(r"versionName\s+'[^']+'","versionName '1.36'",t,count=1)
 if n1!=1 or n2!=1: raise SystemExit("Could not advance Cadence version")
 g.write_text(t)
 print("Shreya-only repair applied: approved artwork restored, animated full-character movement, mandatory interview, native visual analysis cards, and stronger neural-audio playback.")
