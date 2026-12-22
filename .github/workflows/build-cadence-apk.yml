@@ -438,9 +438,6 @@ jobs:
       - name: Add private Shreya conversation history and memory controls
         run: python3 tools/cadence_shreya_memory_upgrade.py
 
-      - name: Install image decoder for companion artwork repair
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg
-
       - name: Apply visual companion guide and remove robotic system voice
         run: python3 tools/cadence_shreya_visual_voice_fix.py
       - name: Repair Shreya artwork transparency and remove checkerboard artifacts
