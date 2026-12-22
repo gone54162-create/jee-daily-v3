@@ -500,6 +500,9 @@ jobs:
           p.write_text(s)
           PY
 
+      - name: Validate Shreya repair scripts
+        run: python3 -m py_compile tools/cadence_shreya_experience_repair.py tools/cadence_shreya_analytics_tabs.py
+
       - name: Repair Shreya identity, voice, onboarding and visual interpretation only
         run: python3 tools/cadence_shreya_experience_repair.py
 
@@ -515,6 +518,17 @@ jobs:
           if missing: raise SystemExit('Analytics acceptance checks failed: '+', '.join(missing))
           print('Five-tab Shreya analytics checks passed')
           PY
+
+      - name: Test hosted Shreya neural voice endpoint
+        continue-on-error: true
+        run: |
+          curl --fail --silent --show-error --retry 2 --retry-all-errors --retry-delay 3 --connect-timeout 90 --max-time 180 \\
+            -H 'Content-Type: application/json' -H 'Accept: audio/wav' \\
+            -d '{"text":"Hello, I am Shreya, your Cadence companion."}' \\
+            https://shreya-voice-service.onrender.com/v1/speak -o /tmp/shreya-voice-test.wav
+          test -s /tmp/shreya-voice-test.wav
+          file /tmp/shreya-voice-test.wav
+          test "$(stat -c%s /tmp/shreya-voice-test.wav)" -gt 44
 
       - name: Export final compiled source for inspection
         run: zip -qr /tmp/cadence-final-source.zip app/src/main/java app/src/main/res app/src/main/AndroidManifest.xml app/build.gradle
