@@ -5,7 +5,20 @@ s=p.read_text()
 
 # Replace the subtle, scratch-like eyebrow strokes with clear expression states.
 start=s.index("    private View shreyaExpressionOverlay(String mood){")
-end=s.index("    private void showShreyaPageGuide(String target){", start)
+# The expression/voice patch appends this method near the end of CadenceActivity.
+# Find the matching method brace instead of assuming another method follows it.
+brace=s.index("{", start)
+depth=0
+end=None
+for i in range(brace, len(s)):
+    if s[i]=="{":
+        depth+=1
+    elif s[i]=="}":
+        depth-=1
+        if depth==0:
+            end=i+1
+            break
+if end is None: raise SystemExit("expression overlay method closing brace missing")
 method=r'''
     private View shreyaExpressionOverlay(String mood){
         return new View(this){
