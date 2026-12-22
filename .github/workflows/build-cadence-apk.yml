@@ -525,7 +525,7 @@ jobs:
           for attempt in $(seq 1 30); do
             health=$(curl --silent --show-error --max-time 20 https://shreya-voice-service.onrender.com/health || true)
             echo "Voice service health attempt $attempt: $health"
-            if echo "$health" | grep -q 'piper-synthesize-wavfile-4'; then
+            if echo "$health" | grep -q 'piper-synthesize-wavfile-5'; then
               ready=1
               break
             fi
