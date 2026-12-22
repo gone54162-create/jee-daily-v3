@@ -82,7 +82,7 @@ for goal in "NEET" "School / board exams" "College / university" "General produc
     adb pull /sdcard/cadence-branch.xml "$OUT/branch-${safe_goal}-step-${scene}.xml"
     test -s "$OUT/branch-${safe_goal}-step-${scene}.png"
     test -s "$OUT/branch-${safe_goal}-step-${scene}.xml"
-    grep -Fq "YOUR JOURNEY" "$OUT/branch-${safe_goal}-step-${scene}.xml" || { echo "Missing journey progress for $goal step $scene"; exit 1; }
+    grep -Fq "Continue" "$OUT/branch-${safe_goal}-step-${scene}.xml" || { echo "Missing continue control for $goal step $scene"; exit 1; }
     if [ "$scene" = "7" ]; then
       case "$goal" in
         "NEET"|"School / board exams") grep -Fq "How are you preparing right now?" "$OUT/branch-${safe_goal}-step-${scene}.xml" ;;
