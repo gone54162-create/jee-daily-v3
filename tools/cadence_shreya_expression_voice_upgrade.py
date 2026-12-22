@@ -8,8 +8,9 @@ a='''        frame.addView(avatar,new android.widget.FrameLayout.LayoutParams(-1
         String mark='''
 b='''        android.widget.FrameLayout character=new android.widget.FrameLayout(this);
         character.addView(avatar,new android.widget.FrameLayout.LayoutParams(-1,-1));
-        // Preserve the approved artwork untouched: the old coordinate-painted face overlay caused visible scratches.
         frame.addView(character,new android.widget.FrameLayout.LayoutParams(-1,-1));
+        // Subtle mood cues sit over the face without repainting the approved artwork.
+        character.addView(shreyaExpressionOverlay(mood),new android.widget.FrameLayout.LayoutParams(-1,-1));
         String mark='''
 if a not in s: raise SystemExit('avatar overlay anchor missing')
 s=s.replace(a,b,1)
@@ -26,45 +27,40 @@ for old,new in [
 method=r"""
     private View shreyaExpressionOverlay(String mood){
         return new View(this){
-            final android.graphics.Paint p=new android.graphics.Paint(3);
+            final android.graphics.Paint p=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
             final android.graphics.Path q=new android.graphics.Path();
             @Override protected void onDraw(android.graphics.Canvas c){
-                super.onDraw(c);c.save();float sc=Math.min(getWidth()/185f,getHeight()/192f);c.translate((getWidth()-185f*sc)/2f,(getHeight()-192f*sc)/2f);c.scale(sc,sc);
-                p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeCap(android.graphics.Paint.Cap.ROUND);p.setStrokeJoin(android.graphics.Paint.Join.ROUND);p.setStrokeWidth(2.5f);p.setColor(0x99512b78);
-                q.reset();
+                super.onDraw(c);c.save();
+                float sc=Math.min(getWidth()/185f,getHeight()/192f);
+                c.translate((getWidth()-185f*sc)/2f,(getHeight()-192f*sc)/2f);c.scale(sc,sc);
+                p.setStyle(android.graphics.Paint.Style.STROKE);
+                p.setStrokeCap(android.graphics.Paint.Cap.ROUND);p.setStrokeJoin(android.graphics.Paint.Join.ROUND);
+                p.setStrokeWidth(2.0f);p.setColor(0x99512b78);
                 if("thinking".equals(mood)){
-                    q.moveTo(69,53);q.quadTo(78,44,89,51);c.drawPath(q,p);q.reset();q.moveTo(103,49);q.quadTo(114,42,123,49);c.drawPath(q,p);
-                    p.setStrokeWidth(2);p.setColor(0x88612f86);q.reset();q.moveTo(69,65);q.quadTo(78,59,87,65);c.drawPath(q,p);q.reset();q.moveTo(104,64);q.quadTo(113,60,121,64);c.drawPath(q,p);
+                    q.reset();q.moveTo(68,55);q.quadTo(78,49,89,54);c.drawPath(q,p);
+                    q.reset();q.moveTo(103,54);q.quadTo(114,47,124,53);c.drawPath(q,p);
+                    p.setStrokeWidth(1.7f);p.setColor(0x77512b78);
+                    q.reset();q.moveTo(70,68);q.quadTo(78,64,86,68);c.drawPath(q,p);
+                    q.reset();q.moveTo(105,67);q.quadTo(113,63,121,67);c.drawPath(q,p);
                 }else if("listen".equals(mood)){
-                    q.moveTo(69,57);q.quadTo(78,53,88,58);c.drawPath(q,p);q.reset();q.moveTo(103,58);q.quadTo(113,53,122,57);c.drawPath(q,p);
-                    p.setStrokeWidth(2.8f);q.reset();q.moveTo(70,67);q.quadTo(79,73,87,67);c.drawPath(q,p);q.reset();q.moveTo(104,67);q.quadTo(113,73,121,67);c.drawPath(q,p);
+                    q.reset();q.moveTo(69,59);q.quadTo(78,54,88,59);c.drawPath(q,p);
+                    q.reset();q.moveTo(103,59);q.quadTo(113,54,122,59);c.drawPath(q,p);
                 }else if("celebrate".equals(mood)||"welcome".equals(mood)){
-                    q.moveTo(68,53);q.quadTo(78,43,89,52);c.drawPath(q,p);q.reset();q.moveTo(102,52);q.quadTo(113,42,124,52);c.drawPath(q,p);
-                    p.setStyle(android.graphics.Paint.Style.FILL);p.setColor(0xccfff0ff);c.drawCircle(78,64,2,p);c.drawCircle(113,64,2,p);
-                    p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(1.8f);p.setColor(0x997a3eb1);q.reset();q.moveTo(65,85);q.quadTo(71,89,76,85);c.drawPath(q,p);q.reset();q.moveTo(120,85);q.quadTo(126,89,131,85);c.drawPath(q,p);
+                    p.setStrokeWidth(2.4f);
+                    q.reset();q.moveTo(68,54);q.quadTo(78,43,89,52);c.drawPath(q,p);
+                    q.reset();q.moveTo(102,52);q.quadTo(113,42,124,52);c.drawPath(q,p);
                 }else if("guide".equals(mood)){
-                    q.moveTo(68,55);q.quadTo(78,49,89,54);c.drawPath(q,p);q.reset();q.moveTo(103,54);q.quadTo(114,49,124,55);c.drawPath(q,p);
-                    p.setStrokeWidth(1.8f);p.setColor(0x777a45a2);q.reset();q.moveTo(68,80);q.quadTo(73,83,78,80);c.drawPath(q,p);q.reset();q.moveTo(118,80);q.quadTo(123,83,128,80);c.drawPath(q,p);
+                    q.reset();q.moveTo(68,56);q.quadTo(78,51,89,56);c.drawPath(q,p);
+                    q.reset();q.moveTo(103,56);q.quadTo(114,51,124,56);c.drawPath(q,p);
                 }else{
-                    q.moveTo(68,54);q.quadTo(78,47,89,53);c.drawPath(q,p);q.reset();q.moveTo(103,53);q.quadTo(114,47,124,54);c.drawPath(q,p);
-                    p.setStyle(android.graphics.Paint.Style.FILL);p.setColor(0xccfff0ff);c.drawCircle(78,63,2,p);c.drawCircle(113,63,2,p);
+                    q.reset();q.moveTo(68,53);q.quadTo(78,47,89,53);c.drawPath(q,p);
+                    q.reset();q.moveTo(103,53);q.quadTo(114,47,124,53);c.drawPath(q,p);
                 }
-                // Repaint the mouth area with a soft skin-tone radial blend, then draw the mood-specific mouth.
-                p.setStyle(android.graphics.Paint.Style.FILL);
-                p.setShader(new android.graphics.RadialGradient(98,90,11,new int[]{0xffc18be5,0xffbd84df,0x00bd84df},new float[]{0f,0.62f,1f},android.graphics.Shader.TileMode.CLAMP));
-                c.drawOval(88,82,108,99,p);p.setShader(null);
-                p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(2.2f);p.setColor(0xff66318b);q.reset();
-                if("thinking".equals(mood)){c.drawCircle(98,91,2.7f,p);}
-                else if("listen".equals(mood)){q.moveTo(93,91);q.quadTo(98,94,103,91);c.drawPath(q,p);}
-                else if("guide".equals(mood)){q.moveTo(93,91);q.lineTo(103,91);c.drawPath(q,p);}
-                else if("celebrate".equals(mood)||"welcome".equals(mood)){q.moveTo(91,88);q.quadTo(98,98,105,88);c.drawPath(q,p);}
-                else{q.moveTo(92,89);q.quadTo(98,96,104,89);c.drawPath(q,p);}
                 c.restore();
             }
         };
     }
-"""
-marker='    private String shreyaMoodForPage(String target){'
+    private String shreyaMoodForPage(String target){'
 if marker not in s: raise SystemExit('expression method insertion marker missing')
 s=s.replace(marker,method+'\n'+marker,1)
 
