@@ -92,7 +92,7 @@ new_block = r"""
 
         if(step!=13&&step!=14&&step!=15){
             if(!cinematic){
-                if(step==0){View heroBreathingRoom=new View(this);content.addView(heroBreathingRoom,m(-1,dp(46)));}
+                if(step==0){View heroBreathingRoom=new View(this);content.addView(heroBreathingRoom,m(-1,dp(46),0,0,0,0));}
                 android.widget.FrameLayout mascot=shreyaAvatarFrame(mood,step==0?190:132,step==0?190:132);
                 mascot.setAlpha(0f);mascot.setScaleX(.84f);mascot.setScaleY(.84f);mascot.setTranslationY(dp(18));
                 content.addView(mascot,m(step==0?dp(190):dp(132),step==0?dp(190):dp(132),0,0,0,8));
@@ -264,8 +264,8 @@ new_block = r"""
                 }
                 String[] glyphs={"▶","◎","✦","⌁","▣"};float pathProgress=(t*.22f)%1f;
                 for(int i=0;i<5;i++){
-                    float a=(float)(-Math.PI*.82+i*Math.PI*.39+t*.14f),orbit=dp(91+(i%2)*7);
-                    float x=cx+(float)Math.cos(a)*orbit,y=cy+(float)Math.sin(a)*orbit*.72f;
+                    float a=(float)(-Math.PI*.82+i*Math.PI*.39+t*.14f),glyphOrbit=dp(91+(i%2)*7);
+                    float x=cx+(float)Math.cos(a)*glyphOrbit,y=cy+(float)Math.sin(a)*glyphOrbit*.72f;
                     rect.set(x-dp(13),y-dp(13),x+dp(13),y+dp(13));fill(c,0xff33234d);c.drawRoundRect(rect,dp(7),dp(7),paint);
                     stroke(c,0x997e5bb0,dp(1));c.drawRoundRect(rect,dp(7),dp(7),paint);
                     fill(c,0xfff0dfff);paint.setTextAlign(android.graphics.Paint.Align.CENTER);paint.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);paint.setTextSize(dp(11));c.drawText(glyphs[i],x,y+dp(4),paint);
