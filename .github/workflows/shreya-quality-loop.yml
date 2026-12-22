@@ -48,7 +48,7 @@ jobs:
               raise SystemExit("Missing expression states: " + ", ".join(missing))
           if "AnimatorSet" not in motion or "ObjectAnimator" not in motion:
               raise SystemExit("Mood-specific character animation choreography is missing")
-          if "shreyaExpressionOverlay" not in voice or "character.addView(avatar" not in voice:
+          if "shreyaExpressionOverlay" not in voice or "character.addView(shreyaExpressionOverlay(mood)" not in voice:
               raise SystemExit("Expression/character animation integration is missing")
           if 'createTempFile("cadence-voice-",".wav"' not in voice:
               raise SystemExit("WAV response must be stored with a WAV extension")
