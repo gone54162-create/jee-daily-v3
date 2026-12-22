@@ -181,7 +181,7 @@ if 'speakShreya(lines[step]);' not in s:
 s=s.replace('''                shreyaPlayer=new android.media.MediaPlayer();shreyaPlayer.setDataSource(ready.getAbsolutePath());
                 shreyaPlayer.setOnPreparedListener(android.media.MediaPlayer::start);''','''                shreyaPlayer=new android.media.MediaPlayer();shreyaPlayer.setAudioStreamType(android.media.AudioManager.STREAM_MUSIC);shreyaPlayer.setVolume(1f,1f);shreyaPlayer.setDataSource(ready.getAbsolutePath());
                 shreyaPlayer.setOnPreparedListener(android.media.MediaPlayer::start);''',1)
-s=s.replace('''                shreyaPlayer.setOnErrorListener((mp,w,e)->{mp.release();if(shreyaPlayer==mp)shreyaPlayer=null;ready.delete();return true;});''','''                shreyaPlayer.setOnErrorListener((mp,w,e)->{mp.release();if(shreyaPlayer==mp)shreyaPlayer=null;ready.delete();android.widget.Toast.makeText(CadenceActivity.this,"Shreya's audio could not be played.",android.widget.Toast.LENGTH_LONG).show();return true;});''',1)
+s=s.replace('''                shreyaPlayer.setOnErrorListener((mp,w,e)->{mp.release();if(shreyaPlayer==mp)shreyaPlayer=null;ready.delete();return true;});''','''                shreyaPlayer.setOnErrorListener((mp,w,e)->{mp.release();if(shreyaPlayer==mp)shreyaPlayer=null;ready.delete();android.widget.Toast.makeText(CadenceActivity.this,"Shreya audio could not be played.",android.widget.Toast.LENGTH_LONG).show();return true;});''',1)
 s=s.replace('''conn.setRequestMethod("POST");conn.setConnectTimeout(15000);conn.setReadTimeout(90000);''','''conn.setRequestMethod("POST");conn.setConnectTimeout(45000);conn.setReadTimeout(120000);''',1)
 
 # The current companion page's voice badge must not claim availability before
