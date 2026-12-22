@@ -492,9 +492,11 @@ jobs:
           from pathlib import Path
           p=Path('app/build.gradle')
           s=p.read_text()
-          if 'versionCode 28' not in s or "versionName '1.27'" not in s:
-              raise SystemExit('Expected previous Cadence version markers were not found')
-          s=s.replace('versionCode 28','versionCode 29',1).replace("versionName '1.27'","versionName '1.28'",1)
+          import re
+          s,n1=re.subn(r'versionCode\s+\d+', 'versionCode 35', s, count=1)
+          s,n2=re.subn(r"versionName\s+(['\"])[^'\"]+\1", "versionName '1.34'", s, count=1)
+          if n1!=1 or n2!=1:
+              raise SystemExit('Could not set Shreya build version after permission patches')
           p.write_text(s)
           PY
 
