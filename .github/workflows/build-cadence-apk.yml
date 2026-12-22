@@ -454,6 +454,9 @@ jobs:
       - name: Add Shreya behavioural interview, personalised analysis and intro polish
         run: python3 tools/cadence_shreya_intelligence_upgrade.py
 
+      - name: Connect Shreya to the hosted Piper neural voice API
+        run: python3 tools/cadence_shreya_expression_voice_upgrade.py
+
       - name: Remove direct microphone permission and delegate optional voice input
         run: python3 tools/cadence_sensitive_permission_repair.py
 
