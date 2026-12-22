@@ -11,6 +11,7 @@ on:
       - "tools/cadence_regain_onboarding.py"
       - "tools/cadence_shreya_motion_upgrade.py"
       - "tools/cadence_shreya_experience_repair.py"
+      - "tools/capture_cadence_onboarding_emulator.sh"
       - ".github/workflows/shreya-quality-loop.yml"
 
 permissions:
@@ -35,6 +36,7 @@ jobs:
             tools/cadence_regain_onboarding.py \
             tools/cadence_shreya_motion_upgrade.py \
             tools/cadence_shreya_experience_repair.py
+          bash -n tools/capture_cadence_onboarding_emulator.sh
           python - <<'PY'
           from pathlib import Path
           p=Path("tools/cadence_regain_onboarding.py")
@@ -53,6 +55,9 @@ jobs:
             "sceneFrame.addView(shreya",
             "A pattern, not a flaw",
             "One clear next step",
+            "star-built India/time constellation",
+            "human profile assembled from particles",
+            "perspective focus cube",
             "content.animate().alpha(1f).translationY(0f)",
             "YOUR JOURNEY"
           ]
@@ -67,6 +72,11 @@ jobs:
               raise SystemExit("Shreya body-motion choreography is missing")
           if "shreyaExpressionOverlay" not in experience:
               raise SystemExit("Shreya expression renderer integration is missing")
-          print("Onboarding visual contract checks passed.")
-          print("Static checks do not prove cinematic quality; emulator capture and human visual review are still required.")
+          capture=Path("tools/capture_cadence_onboarding_emulator.sh").read_text()
+          capture_required=["for scene in $(seq 0 16)", "adb shell screenrecord --time-limit 6", "Your next chapter starts here"]
+          capture_missing=[x for x in capture_required if x not in capture]
+          if capture_missing:
+              raise SystemExit("Full onboarding emulator capture contract missing: "+", ".join(capture_missing))
+          print("Onboarding visual contract and full-flow capture checks passed.")
+          print("Static checks do not prove cinematic quality; emulator screenshots/video and human visual review are still required.")
           PY
