@@ -138,7 +138,7 @@ next_new = """        Button next=button(step==0?"Let's begin":step==5?"Enter Ca
             if(!required.isEmpty()&&prefs.getString(required,"").trim().isEmpty()){android.widget.Toast.makeText(this,"Choose an answer before continuing.",android.widget.Toast.LENGTH_SHORT).show();return;}
             if(step==5){prefs.edit().putBoolean("completed",true).putInt("step",6).apply();show("focus");}
             else{prefs.edit().putInt("step",step+1).apply();show("shreya_onboarding");}
-        });
+        });"""
 if next_old not in s: raise SystemExit("Shreya onboarding next-button anchor missing")
 s=s.replace(next_old,next_new,1)
 s=re.sub(r'\n\s*TextView skip=txt\(\"Skip introduction\".*?box\.addView\(skip,m\(-1,-2,0,0,0,0\)\);','',s,count=1)
