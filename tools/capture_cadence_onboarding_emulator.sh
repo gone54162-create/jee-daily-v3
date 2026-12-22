@@ -22,6 +22,7 @@ PREFS='<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><int name="s
 
 for scene in $(seq 0 16); do
   adb shell am force-stop "$PACKAGE"
+  adb shell run-as "$PACKAGE" mkdir -p shared_prefs
   printf "$PREFS" "$scene" | adb shell run-as "$PACKAGE" sh -c 'cat > shared_prefs/cadence_shreya.xml'
   adb shell monkey -p "$PACKAGE" 1
   sleep 2
