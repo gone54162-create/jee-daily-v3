@@ -53,6 +53,8 @@ jobs:
               raise SystemExit("Mood-specific character animation choreography is missing")
           if "shreyaExpressionOverlay" not in voice or "View expression=shreyaExpressionOverlay(mood)" not in experience:
               raise SystemExit("Final avatar does not attach its mood-specific expression overlay")
+          if "private View shreyaExpressionOverlay(String mood)" not in experience or "source.find(\"    private View shreyaExpressionOverlay(String mood){\")" not in experience:
+              raise SystemExit("Final repair does not restore the expression renderer after earlier patch passes")
           if "character.addView(expression" not in experience or "frame.addView(character" not in experience:
               raise SystemExit("Face overlay and base artwork must share the animated character container")
           if 'createTempFile("cadence-voice-",".wav"' not in voice:
