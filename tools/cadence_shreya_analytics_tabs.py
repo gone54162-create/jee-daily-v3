@@ -86,8 +86,12 @@ helpers=r'''
 if "private void shreyaOverviewTab" not in s:
     end=s.rfind("}")
     if end<0: raise SystemExit("CadenceActivity class boundary missing")
-    support=r'''    private boolean shreyaUsageAllowed(){try{android.app.AppOpsManager ops=(android.app.AppOpsManager)getSystemService(APP_OPS_SERVICE);int mode=ops.checkOpNoThrow(android.app.AppOpsManager.OPSTR_GET_USAGE_STATS,android.os.Process.myUid(),getPackageName());return mode==android.app.AppOpsManager.MODE_ALLOWED;}catch(Exception e){return false;}}
-    private LinearLayout shreyaMetric(String label,String value,String source){LinearLayout c=new LinearLayout(this);c.setOrientation(LinearLayout.VERTICAL);c.setPadding(dp(12),dp(12),dp(12),dp(12));c.setBackground(bg(0xff292232,16));c.addView(txt(label,9,0xffd7b7ff,true));c.addView(txt(value,19,WHITE,true),m(-1,-2,0,dp(5),0,3));c.addView(txt(source,8,MUTED,true));return c;}
+    support=""
+    if "private boolean shreyaUsageAllowed(" not in s:
+        support+=r'''    private boolean shreyaUsageAllowed(){try{android.app.AppOpsManager ops=(android.app.AppOpsManager)getSystemService(APP_OPS_SERVICE);int mode=ops.checkOpNoThrow(android.app.AppOpsManager.OPSTR_GET_USAGE_STATS,android.os.Process.myUid(),getPackageName());return mode==android.app.AppOpsManager.MODE_ALLOWED;}catch(Exception e){return false;}}
+'''
+    if "private LinearLayout shreyaMetric(" not in s:
+        support+=r'''    private LinearLayout shreyaMetric(String label,String value,String source){LinearLayout c=new LinearLayout(this);c.setOrientation(LinearLayout.VERTICAL);c.setPadding(dp(12),dp(12),dp(12),dp(12));c.setBackground(bg(0xff292232,16));c.addView(txt(label,9,0xffd7b7ff,true));c.addView(txt(value,19,WHITE,true),m(-1,-2,0,dp(5),0,3));c.addView(txt(source,8,MUTED,true));return c;}
 '''
     s=s[:end]+support+helpers+"\n"+s[end:]
 # This patch is limited to Shreya's analysis and her local data helpers.
