@@ -103,6 +103,31 @@ new='''        android.animation.AnimatorSet motion=new android.animation.Animat
 if old not in s: raise SystemExit("motion block anchor missing")
 s=s.replace(old,new,1)
 
+# Make the Cadence splash feel like a deliberate reveal, not a static logo fade.
+splash_anchor='''        logoFrame.setClipChildren(false); logoFrame.setClipToPadding(false);
+        logoFrame.addView(new PenroseProgressView(this,1f),'''
+splash_repl='''        logoFrame.setClipChildren(false); logoFrame.setClipToPadding(false);
+        View halo=new View(this);
+        android.graphics.drawable.GradientDrawable haloBg=new android.graphics.drawable.GradientDrawable();
+        haloBg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        haloBg.setColor(0x263d1c59);haloBg.setStroke(dp(1),0x665f3290);halo.setBackground(haloBg);
+        android.widget.FrameLayout.LayoutParams haloLp=new android.widget.FrameLayout.LayoutParams(dp(222),dp(222),Gravity.CENTER);
+        logoFrame.addView(halo,haloLp);
+        android.animation.ObjectAnimator haloScale=android.animation.ObjectAnimator.ofPropertyValuesHolder(halo,
+            android.animation.PropertyValuesHolder.ofFloat("scaleX",.72f,1.12f),
+            android.animation.PropertyValuesHolder.ofFloat("scaleY",.72f,1.12f),
+            android.animation.PropertyValuesHolder.ofFloat("alpha",.52f,.08f));
+        haloScale.setDuration(1700);haloScale.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+        haloScale.setRepeatMode(android.animation.ValueAnimator.REVERSE);haloScale.start();
+        logoFrame.addView(new PenroseProgressView(this,1f),'''
+if splash_anchor not in s: raise SystemExit("splash halo insertion anchor missing")
+s=s.replace(splash_anchor,splash_repl,1)
+s=s.replace('center.setScaleX(.92f); center.setScaleY(.92f);','center.setScaleX(.88f); center.setScaleY(.88f); center.setTranslationY(dp(15));',1)
+s=s.replace('reveal.setDuration(900L);','reveal.setDuration(1350L);',1)
+s=s.replace('center.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(360L)','center.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f).setDuration(520L)',1)
+s=s.replace('},850L);','},1180L);',1)
+s=s.replace('},1800L);','},2450L);',1)
+
 # Give the first-run mascot a staged entrance rather than a plain fade/scale.
 old='''        mascot.setScaleX(.88f);mascot.setScaleY(.88f);mascot.setAlpha(0f);mascot.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(550).start();'''
 new='''        mascot.setScaleX(.72f);mascot.setScaleY(.72f);mascot.setAlpha(0f);mascot.setTranslationY(dp(34));mascot.setRotation(-7f);
