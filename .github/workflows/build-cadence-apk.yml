@@ -448,6 +448,9 @@ jobs:
           python3 -m pip install --quiet opencv-python-headless scipy pillow
           python3 tools/cadence_shreya_alpha_repair.py
 
+      - name: Apply Shreya expression, motion and introduction choreography
+        run: python3 tools/cadence_shreya_motion_upgrade.py
+
       - name: Remove direct microphone permission and delegate optional voice input
         run: python3 tools/cadence_sensitive_permission_repair.py
 
