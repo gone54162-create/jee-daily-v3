@@ -83,7 +83,7 @@ new_block = r"""
             android.widget.FrameLayout sceneFrame=new android.widget.FrameLayout(this);
             OnboardingVisual visual=new OnboardingVisual(this,step-9,phoneHours);
             sceneFrame.addView(visual,new android.widget.FrameLayout.LayoutParams(-1,-1));
-            android.widget.FrameLayout shreya=shreyaOnboardingPose(step+1,step==9?124:step==10?142:116);
+            android.widget.FrameLayout shreya=shreyaAvatarFrame(mood,dp(step==9?124:step==10?142:116),dp(step==9?124:step==10?142:116));
             int mascotGravity=step==9?(Gravity.LEFT|Gravity.BOTTOM):step==10?(Gravity.RIGHT|Gravity.CENTER_VERTICAL):(Gravity.RIGHT|Gravity.BOTTOM);
             android.widget.FrameLayout.LayoutParams mascotLp=new android.widget.FrameLayout.LayoutParams(dp(step==10?142:124),dp(step==10?142:124),mascotGravity);
             mascotLp.leftMargin=dp(8);mascotLp.rightMargin=dp(8);mascotLp.bottomMargin=dp(3);
@@ -99,7 +99,7 @@ new_block = r"""
             if(!cinematic&&step>0){
                 int mascotSize=(step==1||step==16)?dp(148):(step%3==0?dp(126):dp(138));
                 android.widget.FrameLayout poseStage=new android.widget.FrameLayout(this);
-                android.widget.FrameLayout mascot=shreyaOnboardingPose(step,step==0?0:(step==16?148:(step%3==0?126:138)));
+                android.widget.FrameLayout mascot=shreyaAvatarFrame(mood,mascotSize,mascotSize);
                 int poseGravity=(step%4==1)?(Gravity.LEFT|Gravity.CENTER_VERTICAL):(step%4==2)?(Gravity.RIGHT|Gravity.CENTER_VERTICAL):(step%4==3)?(Gravity.CENTER|Gravity.TOP):(Gravity.CENTER|Gravity.BOTTOM);
                 android.widget.FrameLayout.LayoutParams poseLp=new android.widget.FrameLayout.LayoutParams(mascotSize,mascotSize,poseGravity);
                 poseLp.leftMargin=dp(14);poseLp.rightMargin=dp(14);poseLp.topMargin=dp(2);poseLp.bottomMargin=dp(2);
@@ -205,41 +205,6 @@ new_block = r"""
         card.addView(txt(description,12,MUTED,false),m(-1,-2,0,7,0,9));
         card.addView(txt(granted?"✓  ENABLED":"NOT YET ENABLED",10,granted?0xff9fe0bc:0xffffc0d0,true),m(-1,-2,0,0,0,8));
         Button open=button(granted?"Review Android settings":"Open Android settings");open.setOnClickListener(v->action.run());card.addView(open,m(-1,dp(44),0,0,0,0));content.addView(card,m(-1,-2,0,0,0,10));
-    }
-    private android.widget.FrameLayout shreyaOnboardingPose(int step,int sizeDp){
-        android.widget.FrameLayout frame=new android.widget.FrameLayout(this);
-        frame.setClipChildren(false);frame.setClipToPadding(false);
-        int pose;
-        switch(step){
-            case 1: pose=0;break;
-            case 2: pose=1;break;
-            case 3: pose=2;break;
-            case 4: pose=3;break;
-            case 5: pose=4;break;
-            case 6: pose=5;break;
-            case 7: pose=6;break;
-            case 8: pose=7;break;
-            case 9: pose=8;break;
-            case 10: pose=4;break;
-            case 11: pose=3;break;
-            case 12: pose=5;break;
-            case 13: pose=2;break;
-            case 14: pose=1;break;
-            case 15: pose=6;break;
-            default: pose=8;break;
-        }
-        android.graphics.Bitmap sheet=android.graphics.BitmapFactory.decodeResource(getResources(),R.drawable.shreya_onboarding_pose_sheet);
-        if(sheet==null) throw new IllegalStateException("Shreya onboarding pose sheet failed to decode");
-        int cellW=sheet.getWidth()/3,cellH=sheet.getHeight()/3;
-        android.graphics.Bitmap poseBitmap=android.graphics.Bitmap.createBitmap(sheet,(pose%3)*cellW,(pose/3)*cellH,cellW,cellH);
-        sheet.recycle();
-        ImageView avatar=new ImageView(this);
-        avatar.setImageBitmap(poseBitmap);
-        avatar.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        avatar.setContentDescription("Shreya onboarding pose");
-        frame.addView(avatar,new android.widget.FrameLayout.LayoutParams(-1,-1));
-        frame.setMinimumWidth(dp(sizeDp));frame.setMinimumHeight(dp(sizeDp));
-        return frame;
     }
     private final class OnboardingVisual extends View{
         private final android.graphics.Paint paint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
