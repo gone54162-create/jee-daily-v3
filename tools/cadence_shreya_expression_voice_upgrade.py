@@ -112,5 +112,5 @@ if 'android.permission.INTERNET' not in m:
     pos=m.find('>',m.find('<manifest'))+1;m=m[:pos]+'\n    <uses-permission android:name="android.permission.INTERNET" />'+m[pos:]
 manifest.write_text(m)
 g=Path('app/build.gradle');t=g.read_text();t=re.sub(r'versionCode\s+\d+','versionCode 32',t,count=1);t=re.sub(r"versionName\s+'[^']+'","versionName '1.31'",t,count=1);g.write_text(t)
-if 'shreyaExpressionOverlay(mood)' not in p.read_text() or 'configureShreyaVoice()' not in p.read_text() or 'android.speech.tts.TextToSpeech' in p.read_text(): raise SystemExit('Shreya expression/voice verification failed')
+if 'character.addView(avatar' not in p.read_text() or 'configureShreyaVoice()' not in p.read_text() or 'android.speech.tts.TextToSpeech' in p.read_text(): raise SystemExit('Shreya expression/voice verification failed')
 print('Shreya expression and HTTPS neural voice client applied.')
