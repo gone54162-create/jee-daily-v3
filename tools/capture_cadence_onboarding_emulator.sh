@@ -39,7 +39,7 @@ for goal in "NEET" "School / board exams" "College / university" "General produc
     adb shell monkey -p "$PACKAGE" 1 >/dev/null
     sleep 12
     safe_goal=$(printf '%s' "$goal" | tr ' /' '__')
-    adb exec-out screencap -p > "$OUT/branch-\${safe_goal}-step-\${scene}.png"
+    adb exec-out screencap -p > "$OUT/branch-${safe_goal}-step-${scene}.png"
     test -s "$OUT/branch-\${safe_goal}-step-\${scene}.png"
   done
 done
@@ -50,4 +50,4 @@ if grep -A8 -B2 'Process: com.jeedaily.v3' "$OUT/logcat.txt" | grep -q 'FATAL EX
   exit 1
 fi
 
-echo "Captured all 17 onboarding steps and motion clips for scenes 9–11."
+echo "Captured all 17 onboarding steps and all alternate goal branches."
