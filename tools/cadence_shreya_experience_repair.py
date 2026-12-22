@@ -183,6 +183,7 @@ s=s.replace('shreyaPlayer.setOnCompletionListener(mp->{mp.release();if(shreyaPla
 s=s.replace("intro.addView(txt(\"✦  VOICE COMPANION\",9,0xffc7a6ef,true));","intro.addView(txt(\"✦  NEURAL VOICE · AUTO-PLAY\",9,0xffc7a6ef,true));",1)
 s=s.replace('        intro.addView(txt("✦  NEURAL VOICE · AUTO-PLAY",9,0xffc7a6ef,true));','        TextView voiceStatus=txt("✦  NEURAL VOICE · READY",9,0xffc7a6ef,true);shreyaVoiceStatusView=voiceStatus;voiceStatus.setOnClickListener(v->speakShreya(lastShreyaSpeech));intro.addView(voiceStatus);',1)
 s=s.replace("I'm going to ask a few specific questions, then connect your answers into a practical focus plan. No judgement and no fake productivity maths.","Hi, I'm Shreya, your Cadence companion. I'll ask a few questions, understand your phone habits, and help build a practical focus plan. No judgement and no fake productivity maths.",1)
+s=s.replace('TextView speech=txt(lines[step],14,0xffe1d9e9,false);','TextView speech=txt(lines[step],14,0xffe1d9e9,false); TextView voiceState=txt("✦  SHREYA · NEURAL VOICE · TAP TO RETRY",9,0xffc7a6ef,true);shreyaVoiceStatusView=voiceState;voiceState.setGravity(Gravity.CENTER);voiceState.setOnClickListener(v->speakShreya(lastShreyaSpeech));box.addView(voiceState,m(-1,-2,0,dp(2),0,10));',1)
 
 # Ensure no out-of-scope Focus renderer was altered by this patch.
 for token in ["renderShreyaAnalysis(box)","Choose an answer before continuing","shreya_companion","STREAM_MUSIC"]:
