@@ -81,12 +81,26 @@ def speak(payload: SpeakRequest, request: Request):
         audio = io.BytesIO()
         with wave.open(audio, "wb") as wav_file:
             voice = get_voice()
-            # The Piper writer emits PCM frames but this wave handle needs its
-            # WAV format header initialized explicitly before the first frame.
-            wav_file.setnchannels(1)
-            wav_file.setsampwidth(2)
-            wav_file.setframerate(voice.config.sample_rate)
-            voice.synthesize_wav(text, wav_file)
+            # Build the WAV container from Piper's PCM chunks ourselves.
+            # synthesize_wav() initializes the header lazily on the first
+            # chunk; when Piper emits no chunks, wave.close() raises
+            # "# channels not specified". Explicit parameters handle both
+            # normal speech and empty/punctuation-only synthesis safely.
+            chunks = list(voice.synthesize(text))
+            if chunks:
+                first = chunks[0]
+                channels = first.sample_channels
+                sample_width = first.sample_width
+                sample_rate = first.sample_rate
+            else:
+                channels = 1
+                sample_width = 2
+                sample_rate = voice.config.sample_rate
+            wav_file.setnchannels(channels)
+            wav_file.setsampwidth(sample_width)
+            wav_file.setframerate(sample_rate)
+            for chunk in chunks:
+                wav_file.writeframesraw(chunk.audio_int16_bytes)
         wav_bytes = audio.getvalue()
         if len(wav_bytes) < 44 or wav_bytes[:4] != b"RIFF" or wav_bytes[8:12] != b"WAVE":
             raise RuntimeError("Piper returned an invalid WAV stream.")
