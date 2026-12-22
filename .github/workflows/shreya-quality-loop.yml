@@ -1,0 +1,117 @@
+name: Shreya Voice and Animation Quality Loop
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "v4/**"
+    paths:
+      - "tools/cadence_shreya_expression_voice_upgrade.py"
+      - "tools/cadence_shreya_motion_upgrade.py"
+      - "tools/cadence_regain_onboarding.py"
+      - "voice-service/**"
+      - ".github/workflows/shreya-quality-loop.yml"
+      - "docs/SHREYA_VOICE_ANIMATION_QUALITY.md"
+
+permissions:
+  contents: read
+
+jobs:
+  voice-and-animation-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Static audit of Shreya performance and animation
+        run: |
+          python -m py_compile \
+            tools/cadence_shreya_expression_voice_upgrade.py \
+            tools/cadence_shreya_motion_upgrade.py \
+            tools/cadence_regain_onboarding.py
+          python - <<'PY'
+          from pathlib import Path
+          voice = Path("tools/cadence_shreya_expression_voice_upgrade.py").read_text()
+          motion = Path("tools/cadence_shreya_motion_upgrade.py").read_text()
+          onboarding = Path("tools/cadence_regain_onboarding.py").read_text()
+          required_moods = ["thinking", "listen", "celebrate", "welcome", "guide"]
+          missing = [m for m in required_moods if m not in motion and m not in voice]
+          if missing:
+              raise SystemExit("Missing expression states: " + ", ".join(missing))
+          if "AnimatorSet" not in motion or "ObjectAnimator" not in motion:
+              raise SystemExit("Mood-specific character animation choreography is missing")
+          if "shreyaExpressionOverlay" not in voice or "shreyaAvatarFrame" not in motion:
+              raise SystemExit("Expression/character animation integration is missing")
+          if 'createTempFile("cadence-voice-",".wav"' not in voice:
+              raise SystemExit("WAV response must be stored with a WAV extension")
+          if 'setRequestProperty("Accept","audio/wav")' not in voice:
+              raise SystemExit("Voice client no longer declares the WAV response contract")
+          if "private void renderShreyaOnboarding()" not in onboarding:
+              raise SystemExit("Onboarding integration entry point is missing")
+          print("Static Shreya voice/animation contract checks passed.")
+          print("Note: static checks do not judge acting quality or visual smoothness.")
+          PY
+
+      - name: Check hosted voice service readiness
+        run: |
+          curl --fail --silent --show-error --retry 4 --retry-all-errors --retry-delay 5 \
+            https://shreya-voice-service.onrender.com/health -o /tmp/voice-health.json
+          cat /tmp/voice-health.json
+          python - <<'PY'
+          import json
+          data=json.load(open("/tmp/voice-health.json"))
+          if data.get("status") != "ready":
+              raise SystemExit("Hosted Shreya voice service is not ready")
+          if data.get("engine") != "piper-synthesize-wavfile-5":
+              raise SystemExit("Unexpected hosted voice engine: " + str(data.get("engine")))
+          PY
+
+      - name: Generate separate voice audition samples
+        run: |
+          mkdir -p shreya-audition
+          cat > /tmp/lines.tsv <<'EOF'
+          welcome|Hey. I'm Shreya. Let's figure out what matters to you, then build a plan that fits real life.
+          excited|Wait — that's a real win. You showed up when it would've been easier to put it off. That counts.
+          concerned|You sound stretched thin. Let's slow this down and make the next step smaller.
+          disappointed|We didn't follow the plan today. I'm not going to pretend that's ideal. We can still understand what got in the way.
+          reflective|A routine isn't built in one perfect day. It's built by returning to the work, one honest session at a time.
+          EOF
+          while IFS='|' read -r mood line; do
+            [ -n "$mood" ] || continue
+            curl --fail --silent --show-error --retry 3 --retry-all-errors --retry-delay 4 \
+              -H 'Content-Type: application/json' -H 'Accept: audio/wav' \
+              -d "$(python -c 'import json,sys; print(json.dumps({"text":sys.argv[1]}))' "$line")" \
+              "https://shreya-voice-service.onrender.com/v1/speak" \
+              -o "shreya-audition/$mood.wav"
+          done < /tmp/lines.tsv
+          python - <<'PY'
+          import json, wave
+          from pathlib import Path
+          report={}
+          for p in sorted(Path("shreya-audition").glob("*.wav")):
+              with wave.open(str(p),"rb") as w:
+                  frames=w.getnframes(); rate=w.getframerate(); channels=w.getnchannels()
+                  duration=frames/rate if rate else 0
+                  if frames <= 0 or duration < 0.5:
+                      raise SystemExit(f"Invalid/empty audition sample: {p}")
+                  report[p.stem]={"duration_seconds":round(duration,2),"sample_rate":rate,"channels":channels,"frames":frames}
+          if len(report)!=5:
+              raise SystemExit(f"Expected five audition samples; got {len(report)}")
+          Path("shreya-audition/metrics.json").write_text(json.dumps(report,indent=2))
+          print(json.dumps(report,indent=2))
+          print("Audio transport and file integrity passed. Emotional performance still requires listening review.")
+          PY
+
+      - name: Upload audition samples for human review
+        uses: actions/upload-artifact@v4
+        with:
+          name: shreya-voice-audition-${{ github.run_number }}
+          path: shreya-audition/
+          if-no-files-found: error
+          retention-days: 14
