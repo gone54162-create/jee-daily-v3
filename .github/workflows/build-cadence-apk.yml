@@ -490,13 +490,11 @@ jobs:
           python3 tools/cadence_shreya_page_autosave_redesign.py
           python3 - <<'PY'
           from pathlib import Path
-          import re
           p=Path('app/build.gradle')
           s=p.read_text()
-          s,n1=re.subn(r'versionCode\\s+\\d+', 'versionCode 29', s, count=1)
-          s,n2=re.subn(r"versionName\\s+(['\\"])[^'\\"]+\\1", "versionName '1.28'", s, count=1)
-          if n1!=1 or n2!=1:
-              raise SystemExit('Shreya page update version bump failed')
+          if 'versionCode 28' not in s or "versionName '1.27'" not in s:
+              raise SystemExit('Expected previous Cadence version markers were not found')
+          s=s.replace('versionCode 28','versionCode 29',1).replace("versionName '1.27'","versionName '1.28'",1)
           p.write_text(s)
           PY
 
