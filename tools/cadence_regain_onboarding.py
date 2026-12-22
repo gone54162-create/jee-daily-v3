@@ -83,20 +83,37 @@ new_block = r"""
             android.widget.FrameLayout sceneFrame=new android.widget.FrameLayout(this);
             OnboardingVisual visual=new OnboardingVisual(this,step-9,phoneHours);
             sceneFrame.addView(visual,new android.widget.FrameLayout.LayoutParams(-1,-1));
-            android.widget.FrameLayout shreya=shreyaAvatarFrame(mood,dp(112),dp(112));
-            android.widget.FrameLayout.LayoutParams mascotLp=new android.widget.FrameLayout.LayoutParams(dp(112),dp(112),Gravity.RIGHT|Gravity.BOTTOM);
-            mascotLp.rightMargin=dp(8);mascotLp.bottomMargin=dp(3);sceneFrame.addView(shreya,mascotLp);
+            android.widget.FrameLayout shreya=shreyaAvatarFrame(mood,dp(step==9?124:step==10?142:116),dp(step==9?124:step==10?142:116));
+            int mascotGravity=step==9?(Gravity.LEFT|Gravity.BOTTOM):step==10?(Gravity.RIGHT|Gravity.CENTER_VERTICAL):(Gravity.RIGHT|Gravity.BOTTOM);
+            android.widget.FrameLayout.LayoutParams mascotLp=new android.widget.FrameLayout.LayoutParams(dp(step==10?142:124),dp(step==10?142:124),mascotGravity);
+            mascotLp.leftMargin=dp(8);mascotLp.rightMargin=dp(8);mascotLp.bottomMargin=dp(3);
+            shreya.setRotation(step==9?-10f:step==10?8f:-5f);
+            shreya.setScaleX(.72f);shreya.setScaleY(.72f);shreya.setAlpha(0f);
+            sceneFrame.addView(shreya,mascotLp);
+            shreya.animate().alpha(1f).scaleX(1f).scaleY(1f).rotation(0f).translationY(-dp(8)).setDuration(760).setInterpolator(new android.view.animation.OvershootInterpolator(1.05f)).start();
             content.addView(sceneFrame,m(-1,dp(310),0,0,0,14));
             TextView metric=txt(step==9?phoneHours+" HOURS / DAY  ·  "+yearlyHours+" HOURS / YEAR":step==10?distraction.toUpperCase(java.util.Locale.ROOT):goal.toUpperCase(java.util.Locale.ROOT),11,0xffd6b9f4,true);metric.setGravity(Gravity.CENTER);content.addView(metric,m(-1,-2,0,0,0,8));
         }
 
         if(step!=13&&step!=14&&step!=15){
-            if(!cinematic){
-                if(step==0){View heroBreathingRoom=new View(this);content.addView(heroBreathingRoom,m(-1,dp(46),0,0,0,0));}
-                android.widget.FrameLayout mascot=shreyaAvatarFrame(mood,step==0?190:132,step==0?190:132);
-                mascot.setAlpha(0f);mascot.setScaleX(.84f);mascot.setScaleY(.84f);mascot.setTranslationY(dp(18));
-                content.addView(mascot,m(step==0?dp(190):dp(132),step==0?dp(190):dp(132),0,0,0,8));
-                mascot.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f).setDuration(430).setInterpolator(new android.view.animation.OvershootInterpolator(1.1f)).start();
+            if(!cinematic&&step>0){
+                int mascotSize=(step==1||step==16)?dp(148):(step%3==0?dp(126):dp(138));
+                android.widget.FrameLayout poseStage=new android.widget.FrameLayout(this);
+                android.widget.FrameLayout mascot=shreyaAvatarFrame(mood,mascotSize,mascotSize);
+                int poseGravity=(step%4==1)?(Gravity.LEFT|Gravity.CENTER_VERTICAL):(step%4==2)?(Gravity.RIGHT|Gravity.CENTER_VERTICAL):(step%4==3)?(Gravity.CENTER|Gravity.TOP):(Gravity.CENTER|Gravity.BOTTOM);
+                android.widget.FrameLayout.LayoutParams poseLp=new android.widget.FrameLayout.LayoutParams(mascotSize,mascotSize,poseGravity);
+                poseLp.leftMargin=dp(14);poseLp.rightMargin=dp(14);poseLp.topMargin=dp(2);poseLp.bottomMargin=dp(2);
+                mascot.setAlpha(0f);mascot.setScaleX(.62f);mascot.setScaleY(.78f);
+                mascot.setTranslationX((step%2==0?1:-1)*dp(42));mascot.setTranslationY(dp(step%3==0?22:-12));
+                mascot.setRotation(step%2==0?13f:-13f);
+                poseStage.addView(mascot,poseLp);
+                content.addView(poseStage,m(-1,dp(166),0,0,0,8));
+                mascot.animate().alpha(1f).scaleX(1f).scaleY(1f).translationX(0f).translationY(0f).rotation(step%3==0?2f:0f).setDuration(760).setInterpolator(new android.view.animation.OvershootInterpolator(1.12f)).withEndAction(()->{
+                    android.animation.ObjectAnimator sway=android.animation.ObjectAnimator.ofFloat(mascot,"rotation",-2.4f,2.4f);
+                    sway.setDuration(1550);sway.setRepeatCount(android.animation.ValueAnimator.INFINITE);sway.setRepeatMode(android.animation.ValueAnimator.REVERSE);sway.start();
+                    android.animation.ObjectAnimator breathe=android.animation.ObjectAnimator.ofFloat(mascot,"scaleY",1f,1.035f,.99f,1f);
+                    breathe.setDuration(2100);breathe.setRepeatCount(android.animation.ValueAnimator.INFINITE);breathe.start();
+                }).start();
             }
             TextView title=txt(heading,step==0?25:22,WHITE,true);title.setGravity(Gravity.CENTER);content.addView(title,m(-1,-2,0,0,0,8));
             if(step!=12){
@@ -120,7 +137,6 @@ new_block = r"""
         } else if(prefs.getInt("spoken_step",-1)!=step){
             prefs.edit().putInt("spoken_step",step).apply();speakShreya(speech);
         }
-        TextView progress=txt("YOUR JOURNEY  ·  "+(step+1)+" / 17",9,0xffa99ab9,true);progress.setGravity(Gravity.CENTER);content.addView(progress,m(-1,-2,0,dp(12),0,8));
         if(step>0&&step<16){
             Button back=button("Back");back.setOnClickListener(v->{prefs.edit().putInt("step",step-1).apply();show("shreya_onboarding");});content.addView(back,m(-1,dp(42),0,0,0,6));
         }
