@@ -622,10 +622,6 @@ jobs:
           disable-animations: true
           script: |
             adb wait-for-device
-            for i in $(seq 1 60); do
-              if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then break; fi
-              sleep 2
-            done
             test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
             adb install -r app/build/outputs/apk/debug/app-debug.apk
             adb shell monkey -p com.jeedaily.v3 1
@@ -636,10 +632,7 @@ jobs:
             adb pull /sdcard/cadence-home.png /tmp/cadence-emulator-preview/cadence-home.png
             test -s /tmp/cadence-emulator-preview/cadence-home.png
             adb logcat -d -t 7000 > /tmp/cadence-emulator-preview/logcat.txt
-            if grep -A8 -B2 'Process: com.jeedaily.v3' /tmp/cadence-emulator-preview/logcat.txt | grep -q 'FATAL EXCEPTION'; then
-              echo 'Cadence crashed during emulator launch'
-              exit 1
-            fi
+            if grep -A8 -B2 'Process: com.jeedaily.v3' /tmp/cadence-emulator-preview/logcat.txt | grep -q 'FATAL EXCEPTION'; then echo 'Cadence crashed during emulator launch'; exit 1; fi
       - name: Upload Android emulator preview
         if: always()
         uses: actions/upload-artifact@v4
