@@ -1,4 +1,3 @@
-import os
 import subprocess
 import tempfile
 import time
@@ -9,6 +8,7 @@ from threading import BoundedSemaphore, Lock
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
+from starlette.background import BackgroundTask
 
 BASE_DIR = Path(__file__).parent
 MODEL = BASE_DIR / "models" / "en_US-amy-medium.onnx"
@@ -79,11 +79,15 @@ def speak(payload: SpeakRequest, request: Request):
             temp_path,
             media_type="audio/wav",
             filename="shreya.wav",
-            background=None,
+            background=BackgroundTask(Path(temp_path).unlink, missing_ok=True),
         )
     except subprocess.TimeoutExpired:
+        if temp_path:
+            Path(temp_path).unlink(missing_ok=True)
         raise HTTPException(status_code=504, detail="Speech generation timed out.")
+    except HTTPException:
+        if temp_path:
+            Path(temp_path).unlink(missing_ok=True)
+        raise
     finally:
         _slots.release()
-        # FileResponse streams after this function returns, so its temp file must
-        # remain available until the response has been sent; OS temp cleanup handles it.
