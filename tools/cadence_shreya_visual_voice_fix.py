@@ -118,10 +118,6 @@ insert = r'''
 marker='    private void showShreyaPageGuide(String target){'
 if marker not in s: raise SystemExit('avatar helper insertion marker missing')
 s=s.replace(marker,insert+'\n'+marker,1)
-old='ImageView avatar=new ImageView(this);avatar.setImageResource(R.drawable.shreya_companion);avatar.setScaleType(ImageView.ScaleType.FIT_CENTER);avatar.setContentDescription("Companion avatar");\n        card.addView(avatar,new LinearLayout.LayoutParams(dp(82),dp(92)));'
-new='android.widget.FrameLayout avatar=shreyaAvatarFrame(shreyaMoodForPage(target),82,92);\n        card.addView(avatar,new LinearLayout.LayoutParams(dp(82),dp(92)));'
-if old not in s: raise SystemExit('page guide avatar anchor missing')
-s=s.replace(old,new,1)
 old='ImageView avatar=new ImageView(this);avatar.setImageResource(R.drawable.shreya_companion);avatar.setScaleType(ImageView.ScaleType.FIT_CENTER);row.addView(avatar,new LinearLayout.LayoutParams(dp(48),dp(48)));'
 new='android.widget.FrameLayout avatar=shreyaAvatarFrame("happy",48,48);row.addView(avatar,new LinearLayout.LayoutParams(dp(48),dp(48)));'
 if old not in s: raise SystemExit('companion chip avatar anchor missing')
@@ -153,5 +149,3 @@ gs=re.sub(r"versionName\s+'[^']+'", "versionName '1.30'", gs, count=1)
 g.write_text(gs)
 print('Companion visual guide, silent page transitions, no robotic TTS, and name-free UI applied.')
 
-# Layer the expression-state renderer and secure neural-voice client after the base companion repair.
-exec(compile(Path('tools/cadence_shreya_expression_voice_upgrade.py').read_text(), 'tools/cadence_shreya_expression_voice_upgrade.py', 'exec'))
