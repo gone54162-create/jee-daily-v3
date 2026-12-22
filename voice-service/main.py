@@ -86,7 +86,7 @@ def speak(payload: SpeakRequest, request: Request):
 
 
         wav_bytes = audio.getvalue()
-        if chunks_written == 0 or len(wav_bytes) <= 44:
+        if len(wav_bytes) <= 44:
             raise HTTPException(status_code=502, detail="Piper returned no speech audio.")
         if wav_bytes[:4] != b"RIFF" or wav_bytes[8:12] != b"WAVE":
             raise RuntimeError("Piper returned an invalid WAV stream.")
