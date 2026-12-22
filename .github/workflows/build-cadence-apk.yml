@@ -527,26 +527,7 @@ jobs:
           print('Five-tab Shreya analytics checks passed')
           PY
 
-      - name: Check hosted Shreya neural voice service (non-blocking)
-        run: |
-          ready=0
-          for attempt in $(seq 1 6); do
-            health=$(curl --silent --show-error --max-time 20 https://shreya-voice-service.onrender.com/health || true)
-            echo "Voice service health attempt $attempt: $health"
-            if echo "$health" | grep -q 'piper-synthesize-wavfile-5'; then
-              ready=1
-              break
-            fi
-            sleep 10
-          done
-          if [ "$ready" != "1" ]; then
-            echo "::warning::Hosted Shreya voice service is temporarily unavailable; continuing the Android build. Voice synthesis remains unverified."
-          fi
-
-      # Audio synthesis is audited by shreya-quality-loop.yml. The APK build must not
-      # compete with audition requests or fail because the external TTS host is busy.
-
-      - name: Apply adaptive cinematic Shreya onboarding only
+      # Voice/TTS checks are intentionally deferred; this pipeline validates onboarding visuals and APK integrity.\n\n      - name: Apply adaptive cinematic Shreya onboarding only
         run: python3 tools/cadence_regain_onboarding.py
 
       - name: Verify onboarding integration without changing protected app pages
