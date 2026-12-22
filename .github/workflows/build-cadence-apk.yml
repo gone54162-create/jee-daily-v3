@@ -498,6 +498,9 @@ jobs:
           p.write_text(s)
           PY
 
+      - name: Repair Shreya identity, voice, onboarding and visual interpretation only
+        run: python3 tools/cadence_shreya_experience_repair.py
+
       - name: Export final compiled source for inspection
         run: zip -qr /tmp/cadence-final-source.zip app/src/main/java app/src/main/res app/src/main/AndroidManifest.xml app/build.gradle
       - name: Upload final compiled source
