@@ -8,7 +8,7 @@ a='''        frame.addView(avatar,new android.widget.FrameLayout.LayoutParams(-1
         String mark='''
 b='''        android.widget.FrameLayout character=new android.widget.FrameLayout(this);
         character.addView(avatar,new android.widget.FrameLayout.LayoutParams(-1,-1));
-        character.addView(shreyaExpressionOverlay(mood),new android.widget.FrameLayout.LayoutParams(-1,-1));
+        // Preserve the approved artwork untouched: the old coordinate-painted face overlay caused visible scratches.
         frame.addView(character,new android.widget.FrameLayout.LayoutParams(-1,-1));
         String mark='''
 if a not in s: raise SystemExit('avatar overlay anchor missing')
