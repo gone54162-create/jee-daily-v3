@@ -80,7 +80,13 @@ def speak(payload: SpeakRequest, request: Request):
     try:
         audio = io.BytesIO()
         with wave.open(audio, "wb") as wav_file:
-            get_voice().synthesize_wav(text, wav_file)
+            voice = get_voice()
+            # The Piper writer emits PCM frames but this wave handle needs its
+            # WAV format header initialized explicitly before the first frame.
+            wav_file.setnchannels(1)
+            wav_file.setsampwidth(2)
+            wav_file.setframerate(voice.config.sample_rate)
+            voice.synthesize_wav(text, wav_file)
         wav_bytes = audio.getvalue()
         if len(wav_bytes) < 44 or wav_bytes[:4] != b"RIFF" or wav_bytes[8:12] != b"WAVE":
             raise RuntimeError("Piper returned an invalid WAV stream.")
