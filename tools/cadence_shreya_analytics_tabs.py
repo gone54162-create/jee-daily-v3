@@ -1,3 +1,4 @@
+# Rebuild with response-body diagnostics for hosted neural voice synthesis.
 # Rebuild with stricter emulator startup and app smoke verification.
 # Rebuild after aligning the required-answer gate with all nine onboarding steps.
 # Rebuild after syntax correction in mandatory interview gate.
