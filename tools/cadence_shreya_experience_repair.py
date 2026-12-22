@@ -123,7 +123,7 @@ if 'private String lastShreyaSpeech="";' not in s:
 s=replace_method(s,"    private void speakShreya(",voice)
 
 # Give the first-run interview a spoken, retryable introduction.
-s=s.replace("I'm going to ask a few specific questions, then connect your answers into a practical focus plan. No judgement and no fake productivity maths.","Hi, I'm Shreya, your Cadence companion. I'll ask a few questions, understand your phone habits, and help build a practical focus plan. No judgement and no fake productivity maths.",1)
+s=s.replace("Welcome to Cadence! I'll help you understand your phone habits and make more room for what matters.","Hi, I'm Shreya, your Cadence companion. I'll help you understand your phone habits and make more room for what matters.",1)
 speech_anchor="        TextView speech=txt(lines[step],14,0xffe1d9e9,false);"
 speech_retry="        TextView speech=txt(lines[step],14,0xffe1d9e9,false); TextView voiceState=txt(\"✦  SHREYA · NEURAL VOICE · TAP TO RETRY\",9,0xffc7a6ef,true);shreyaVoiceStatusView=voiceState;voiceState.setGravity(Gravity.CENTER);voiceState.setOnClickListener(v->speakShreya(lastShreyaSpeech));box.addView(voiceState,m(-1,-2,0,dp(2),0,10));"
 if speech_anchor in s and "SHREYA · NEURAL VOICE · TAP TO RETRY" not in s:
@@ -132,15 +132,15 @@ if "speakShreya(lines[step]);" not in s:
     s=s.replace(speech_retry,"        if(prefs.getInt(\"spoken_step\",-1)!=step){speakShreya(lines[step]);prefs.edit().putInt(\"spoken_step\",step).apply();}\n"+speech_retry,1)
 
 # Keep the required onboarding answers mandatory; Usage Access itself remains optional.
-next_old = """        Button next=button(step==0?\"Let's begin\":step==8?\"Build my focus plan\":\"Continue\");next.setOnClickListener(v->{CadenceUiSounds.play(this,step==8?\"complete\":\"select\");if(step==8){prefs.edit().putBoolean(\"completed\",true).putInt(\"step\",9).apply();show(\"focus\");}else{prefs.edit().putInt(\"step\",step+1).apply();show(\"shreya_onboarding\");}});"""
-next_new = """        Button next=button(step==0?\"Let's begin\":step==8?\"Build my focus plan\":\"Continue\");next.setOnClickListener(v->{
-            String required=step==1?\"phone_time\":step==2?\"distraction\":step==3?\"distraction_time\":step==4?\"study_goal\":step==5?\"phone_pattern\":step==6?\"return_time\":step==7?\"usage_choice\":\"\";
-            if(!required.isEmpty()&&prefs.getString(required,\"\").trim().isEmpty()){android.widget.Toast.makeText(this,\"Choose an answer before continuing.\",android.widget.Toast.LENGTH_SHORT).show();return;}
-            CadenceUiSounds.play(this,step==8?\"complete\":\"select\");
-            if(step==8){prefs.edit().putBoolean(\"completed\",true).putInt(\"step\",9).apply();show(\"focus\");}
-            else{prefs.edit().putInt(\"step\",step+1).apply();show(\"shreya_onboarding\");}
-        });"""
-if next_old in s:s=s.replace(next_old,next_new,1)
+next_old = """        Button next=button(step==0?"Let's begin":step==5?"Enter Cadence":"Continue");next.setOnClickListener(v->{if(step==5){prefs.edit().putBoolean("completed",true).putInt("step",6).apply();show("focus");}else{prefs.edit().putInt("step",step+1).apply();show("shreya_onboarding");}});"""
+next_new = """        Button next=button(step==0?"Let's begin":step==5?"Enter Cadence":"Continue");next.setOnClickListener(v->{
+            String required=step==1?"phone_time":step==2?"distraction":step==3?"distraction_time":"";
+            if(!required.isEmpty()&&prefs.getString(required,"").trim().isEmpty()){android.widget.Toast.makeText(this,"Choose an answer before continuing.",android.widget.Toast.LENGTH_SHORT).show();return;}
+            if(step==5){prefs.edit().putBoolean("completed",true).putInt("step",6).apply();show("focus");}
+            else{prefs.edit().putInt("step",step+1).apply();show("shreya_onboarding");}
+        });
+if next_old not in s: raise SystemExit("Shreya onboarding next-button anchor missing")
+s=s.replace(next_old,next_new,1)
 s=re.sub(r'\n\s*TextView skip=txt\(\"Skip introduction\".*?box\.addView\(skip,m\(-1,-2,0,0,0,0\)\);','',s,count=1)
 
 # Make the assistant voice status truthful and retryable instead of showing Android error toasts.
