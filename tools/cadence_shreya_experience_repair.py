@@ -27,6 +27,11 @@ avatar = r"""    private android.widget.FrameLayout shreyaAvatarFrame(String moo
         character.setAdjustViewBounds(true);
         character.setContentDescription("Shreya companion");
         frame.addView(character,new android.widget.FrameLayout.LayoutParams(-1,-1));
+        // The expression overlay is drawn over the approved mascot artwork; it must be attached here,
+        // because this later repair replaces the earlier avatar-frame implementation.
+        View expression=shreyaExpressionOverlay(mood);
+        expression.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        frame.addView(expression,new android.widget.FrameLayout.LayoutParams(-1,-1));
         android.widget.TextView moodMark=txt("guide".equals(mood)?"✦":"thinking".equals(mood)?"💭":"celebrate".equals(mood)?"🌟":"listen".equals(mood)?"💜":"✧",12,0xfff0d7ff,true);
         moodMark.setGravity(Gravity.CENTER);moodMark.setBackground(bg(0xff4a3264,20));
         android.widget.FrameLayout.LayoutParams badge=new android.widget.FrameLayout.LayoutParams(dp(24),dp(24),Gravity.TOP|Gravity.RIGHT);
