@@ -1,3 +1,4 @@
+# Rebuild after aligning Shreya onboarding validation with the actual six-step interview.
 # Trigger a clean rebuild after correcting the required neural voice endpoint test.
 from pathlib import Path
 import re
