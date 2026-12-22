@@ -21,17 +21,18 @@ def replace_method(src, signature, replacement):
 avatar = r"""    private android.widget.FrameLayout shreyaAvatarFrame(String mood,int widthDp,int heightDp){
         android.widget.FrameLayout frame=new android.widget.FrameLayout(this);
         frame.setClipChildren(false);frame.setClipToPadding(false);
-        ImageView character=new ImageView(this);
-        character.setImageResource(R.drawable.shreya_companion);
-        character.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        character.setAdjustViewBounds(true);
-        character.setContentDescription("Shreya companion");
-        frame.addView(character,new android.widget.FrameLayout.LayoutParams(-1,-1));
-        // The expression overlay is drawn over the approved mascot artwork; it must be attached here,
-        // because this later repair replaces the earlier avatar-frame implementation.
+        ImageView avatar=new ImageView(this);
+        avatar.setImageResource(R.drawable.shreya_companion);
+        avatar.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        avatar.setAdjustViewBounds(true);
+        avatar.setContentDescription("Shreya companion");
+        // Keep the base artwork and mood-specific face overlay in one animated container.
+        android.widget.FrameLayout character=new android.widget.FrameLayout(this);
+        character.addView(avatar,new android.widget.FrameLayout.LayoutParams(-1,-1));
         View expression=shreyaExpressionOverlay(mood);
         expression.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        frame.addView(expression,new android.widget.FrameLayout.LayoutParams(-1,-1));
+        character.addView(expression,new android.widget.FrameLayout.LayoutParams(-1,-1));
+        frame.addView(character,new android.widget.FrameLayout.LayoutParams(-1,-1));
         android.widget.TextView moodMark=txt("guide".equals(mood)?"✦":"thinking".equals(mood)?"💭":"celebrate".equals(mood)?"🌟":"listen".equals(mood)?"💜":"✧",12,0xfff0d7ff,true);
         moodMark.setGravity(Gravity.CENTER);moodMark.setBackground(bg(0xff4a3264,20));
         android.widget.FrameLayout.LayoutParams badge=new android.widget.FrameLayout.LayoutParams(dp(24),dp(24),Gravity.TOP|Gravity.RIGHT);
