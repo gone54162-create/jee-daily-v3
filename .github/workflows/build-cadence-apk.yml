@@ -519,9 +519,26 @@ jobs:
           print('Five-tab Shreya analytics checks passed')
           PY
 
+      - name: Wait for updated hosted Shreya neural voice service
+        run: |
+          ready=0
+          for attempt in $(seq 1 30); do
+            health=$(curl --silent --show-error --max-time 20 https://shreya-voice-service.onrender.com/health || true)
+            echo "Voice service health attempt $attempt: $health"
+            if echo "$health" | grep -q 'piper-python-api-wavfix-2'; then
+              ready=1
+              break
+            fi
+            sleep 10
+          done
+          if [ "$ready" != "1" ]; then
+            echo "Updated Render deployment did not become healthy within five minutes."
+            exit 1
+          fi
+
       - name: Test hosted Shreya neural voice endpoint
         run: |
-          code=$(curl --silent --show-error --retry 2 --retry-all-errors --retry-delay 3 --connect-timeout 90 --max-time 180 \
+          code=$(curl --silent --show-error --retry 5 --retry-all-errors --retry-delay 5 --connect-timeout 90 --max-time 180 \
             -H 'Content-Type: application/json' -H 'Accept: audio/wav' \
             -d '{"text":"Hello, I am Shreya, your Cadence companion."}' \
             -o /tmp/shreya-voice-response -w '%{http_code}' \
@@ -537,8 +554,8 @@ jobs:
           from pathlib import Path
           p=Path('/tmp/shreya-voice-test.wav')
           data=p.read_bytes()
-          if len(data)<44 or data[:4]!=b'RIFF' or data[8:12]!=b'WAVE':
-              raise SystemExit('Shreya endpoint did not return a valid WAV audio file')
+          if len(data)<45 or data[:4]!=b'RIFF' or data[8:12]!=b'WAVE':
+              raise SystemExit('Shreya endpoint did not return a valid non-empty WAV audio file')
           print(f'Shreyas neural voice synthesis verified: {len(data)} bytes of WAV audio')
           PY
           file /tmp/shreya-voice-test.wav
