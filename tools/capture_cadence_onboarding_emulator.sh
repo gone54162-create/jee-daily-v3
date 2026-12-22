@@ -21,7 +21,7 @@ for scene in $(seq 0 16); do
   adb shell am force-stop "$PACKAGE"
   printf "$PREFS" "$scene" | adb shell "run-as $PACKAGE sh -c 'mkdir -p shared_prefs && cat > shared_prefs/cadence_shreya.xml'"
   adb shell monkey -p "$PACKAGE" 1 >/dev/null
-  sleep 2
+  sleep 12
   adb exec-out screencap -p > "$OUT/step-$scene.png"
   test -s "$OUT/step-$scene.png" || { echo "Missing screenshot for onboarding step $scene"; exit 1; }
 done
@@ -37,7 +37,7 @@ for goal in "NEET" "School / board exams" "College / university" "General produc
     adb shell am force-stop "$PACKAGE"
     printf "$BRANCH_PREFS" "$scene" "$goal" "$subject" "$resources" | adb shell "run-as $PACKAGE sh -c 'mkdir -p shared_prefs && cat > shared_prefs/cadence_shreya.xml'"
     adb shell monkey -p "$PACKAGE" 1 >/dev/null
-    sleep 2
+    sleep 12
     safe_goal=$(printf '%s' "$goal" | tr ' /' '__')
     adb exec-out screencap -p > "$OUT/branch-\${safe_goal}-step-\${scene}.png"
     test -s "$OUT/branch-\${safe_goal}-step-\${scene}.png"
