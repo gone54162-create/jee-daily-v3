@@ -460,6 +460,21 @@ jobs:
       - name: Add Shreya behavioural interview, personalised analysis and intro polish
         run: python3 tools/cadence_shreya_intelligence_upgrade.py
 
+      - name: Replace Shreya with complete animated mascot and always-on neural voice
+        run: |
+          python3 tools/cadence_shreya_final_repair.py
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p=Path('app/build.gradle')
+          s=p.read_text()
+          s,n1=re.subn(r'versionCode\\s+27', 'versionCode 28', s, count=1)
+          s,n2=re.subn(r"versionName\\s+'1\\.26'", "versionName '1.27'", s, count=1)
+          if n1!=1 or n2!=1:
+              raise SystemExit('Cadence install version bump failed')
+          p.write_text(s)
+          PY
+
 
       - name: Remove direct microphone permission and delegate optional voice input
         run: python3 tools/cadence_sensitive_permission_repair.py
@@ -492,7 +507,6 @@ jobs:
 
       - name: Launch Cadence in Android emulator and capture preview
         timeout-minutes: 8
-        continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -502,11 +516,17 @@ jobs:
           script: |
             adb install -r app/build/outputs/apk/debug/app-debug.apk
             adb shell monkey -p com.jeedaily.v3 1
-            sleep 12
+            sleep 15
             mkdir -p /tmp/cadence-emulator-preview
+            adb shell pidof com.jeedaily.v3
             adb shell screencap -p /sdcard/cadence-home.png
             adb pull /sdcard/cadence-home.png /tmp/cadence-emulator-preview/cadence-home.png
-            adb logcat -d -t 5000 > /tmp/cadence-emulator-preview/logcat.txt
+            test -s /tmp/cadence-emulator-preview/cadence-home.png
+            adb logcat -d -t 7000 > /tmp/cadence-emulator-preview/logcat.txt
+            if grep -A8 -B2 'Process: com.jeedaily.v3' /tmp/cadence-emulator-preview/logcat.txt | grep -q 'FATAL EXCEPTION'; then
+              echo 'Cadence crashed during emulator launch'
+              exit 1
+            fi
       - name: Upload Android emulator preview
         if: always()
         uses: actions/upload-artifact@v4
