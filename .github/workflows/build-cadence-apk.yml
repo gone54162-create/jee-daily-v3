@@ -485,6 +485,21 @@ jobs:
       - name: Remove redundant overlay and Device Admin privileges
         run: python3 tools/cadence_privilege_surface_repair.py
 
+      - name: Redesign only Shreya page and enable automatic memory saving
+        run: |
+          python3 tools/cadence_shreya_page_autosave_redesign.py
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p=Path('app/build.gradle')
+          s=p.read_text()
+          s,n1=re.subn(r'versionCode\\s+\\d+', 'versionCode 29', s, count=1)
+          s,n2=re.subn(r"versionName\\s+(['\\"])[^'\\"]+\\1", "versionName '1.28'", s, count=1)
+          if n1!=1 or n2!=1:
+              raise SystemExit('Shreya page update version bump failed')
+          p.write_text(s)
+          PY
+
       - name: Export final compiled source for inspection
         run: zip -qr /tmp/cadence-final-source.zip app/src/main/java app/src/main/res app/src/main/AndroidManifest.xml app/build.gradle
       - name: Upload final compiled source
