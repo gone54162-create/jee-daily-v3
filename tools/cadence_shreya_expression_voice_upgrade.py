@@ -61,8 +61,9 @@ method=r"""
         };
     }
 """
-if marker not in s: raise SystemExit('expression method insertion marker missing')
-s=s.replace(marker,method+'\n'+marker,1)
+insert_at=s.rfind('\n}')
+if insert_at < 0: raise SystemExit('CadenceActivity class closing brace missing')
+s=s[:insert_at]+'\n'+method+'\n'+s[insert_at:]
 
 # Neural voice client: secure HTTPS backend, MP3 response, no Android TTS fallback.
 old='''    // Natural neural voice will be enabled only after a real voice provider is configured.
