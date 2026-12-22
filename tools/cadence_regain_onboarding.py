@@ -50,6 +50,12 @@ new_block = r"""
         else if(step==15){heading="Let's connect Cadence to Android";speech="Two permissions power the core protection features. I'll explain each one, take you to Android settings, and check whether it was actually enabled. Cadence cannot grant these permissions for you.";mood="explain";}
         else {heading="Your next chapter starts here";speech="Your plan is saved. Your goal is "+goal+", your first focus target is "+study+", and your preferred window is "+schedule+". Let's make the next session count.";mood="celebrate";}
 
+        // Speak each onboarding scene once; the neural service has no Android TTS fallback.
+        if(prefs.getInt("spoken_step",-1)!=step){
+            prefs.edit().putInt("spoken_step",step).apply();
+            speakShreya(speech);
+        }
+
         if(step==12){
             int daily=Math.max(30,Math.min(360,goalMinutes));
             CadenceStore.setDailyGoalMinutes(this,daily);
