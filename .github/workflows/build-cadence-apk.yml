@@ -595,7 +595,7 @@ jobs:
           fi
 
       - name: Launch Cadence in Android emulator and capture preview
-        timeout-minutes: 12
+        timeout-minutes: 25
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
