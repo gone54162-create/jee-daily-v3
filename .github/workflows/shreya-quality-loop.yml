@@ -73,7 +73,7 @@ jobs:
           if "shreyaExpressionOverlay" not in experience:
               raise SystemExit("Shreya expression renderer integration is missing")
           capture=Path("tools/capture_cadence_onboarding_emulator.sh").read_text()
-          capture_required=["for scene in $(seq 0 16)", "adb shell screenrecord --time-limit 6", "Your next chapter starts here"]
+          capture_required=["for scene in $(seq 0 16)", "adb shell screenrecord --time-limit 6", "Your next chapter starts here", "for goal in \"NEET\" \"School / board exams\" \"College / university\" \"General productivity\"", "BRANCH_PREFS", "for viewport in 720x1600 1080x2400", "adb shell wm size reset"]
           capture_missing=[x for x in capture_required if x not in capture]
           if capture_missing:
               raise SystemExit("Full onboarding emulator capture contract missing: "+", ".join(capture_missing))
