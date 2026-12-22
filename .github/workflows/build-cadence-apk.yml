@@ -527,7 +527,9 @@ jobs:
           print('Five-tab Shreya analytics checks passed')
           PY
 
-      # Voice/TTS checks are intentionally deferred; this pipeline validates onboarding visuals and APK integrity.\n\n      - name: Apply adaptive cinematic Shreya onboarding only
+      # Voice/TTS checks are intentionally deferred; this pipeline validates onboarding visuals and APK integrity.
+
+      - name: Apply adaptive cinematic Shreya onboarding only
         run: python3 tools/cadence_regain_onboarding.py
 
       - name: Verify onboarding integration without changing protected app pages
