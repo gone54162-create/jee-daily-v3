@@ -52,6 +52,21 @@ avatar = r"""    private android.widget.FrameLayout shreyaAvatarFrame(String moo
             tilt=android.animation.ObjectAnimator.ofFloat(character,"rotation",-3f,3f,-3f);
             squash=android.animation.ObjectAnimator.ofFloat(character,"scaleX",1f,1.025f,1f);
             stretch=android.animation.ObjectAnimator.ofFloat(character,"scaleY",1f,.985f,1f);
+        }else if("concern".equals(mood)){
+            lift=android.animation.ObjectAnimator.ofFloat(character,"translationY",0f,-dp(2),0f);
+            tilt=android.animation.ObjectAnimator.ofFloat(character,"rotation",-1.5f,1.5f,0f);
+            squash=android.animation.ObjectAnimator.ofFloat(character,"scaleX",1f,.995f,1f);
+            stretch=android.animation.ObjectAnimator.ofFloat(character,"scaleY",1f,1.012f,1f);
+        }else if("reflective".equals(mood)){
+            lift=android.animation.ObjectAnimator.ofFloat(character,"translationY",0f,-dp(2),-dp(1),0f);
+            tilt=android.animation.ObjectAnimator.ofFloat(character,"rotation",-2f,-.5f,-2f);
+            squash=android.animation.ObjectAnimator.ofFloat(character,"scaleX",1f,.992f,1f);
+            stretch=android.animation.ObjectAnimator.ofFloat(character,"scaleY",1f,1.018f,1f);
+        }else if("reassure".equals(mood)){
+            lift=android.animation.ObjectAnimator.ofFloat(character,"translationY",0f,-dp(4),0f,-dp(2),0f);
+            tilt=android.animation.ObjectAnimator.ofFloat(character,"rotation",-1.5f,1.5f,-1.5f);
+            squash=android.animation.ObjectAnimator.ofFloat(character,"scaleX",1f,1.018f,1f);
+            stretch=android.animation.ObjectAnimator.ofFloat(character,"scaleY",1f,.992f,1f);
         }else{
             lift=android.animation.ObjectAnimator.ofFloat(character,"translationY",0f,-dp(3),0f);
             tilt=android.animation.ObjectAnimator.ofFloat(character,"rotation",-2f,2f,-2f);
