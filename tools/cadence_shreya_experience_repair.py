@@ -21,68 +21,15 @@ def replace_method(src, signature, replacement):
 avatar = r"""    private android.widget.FrameLayout shreyaAvatarFrame(String mood,int widthDp,int heightDp){
         android.widget.FrameLayout frame=new android.widget.FrameLayout(this);
         frame.setClipChildren(false);frame.setClipToPadding(false);
-        ImageView avatar=new ImageView(this);
-        avatar.setImageResource(R.drawable.shreya_companion);
-        avatar.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        avatar.setAdjustViewBounds(true);
-        avatar.setContentDescription("Shreya companion");
-        // Keep the base artwork and mood-specific face overlay in one animated container.
-        android.widget.FrameLayout character=new android.widget.FrameLayout(this);
-        character.addView(avatar,new android.widget.FrameLayout.LayoutParams(-1,-1));
-        View expression=shreyaExpressionOverlay(mood);
-        expression.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        character.addView(expression,new android.widget.FrameLayout.LayoutParams(-1,-1));
+        ShreyaMascotView character=new ShreyaMascotView(this,mood);
         frame.addView(character,new android.widget.FrameLayout.LayoutParams(-1,-1));
-        android.widget.TextView moodMark=txt("guide".equals(mood)?"✦":"thinking".equals(mood)?"💭":"celebrate".equals(mood)?"🌟":"listen".equals(mood)?"💜":"✧",12,0xfff0d7ff,true);
+        String mark="guide".equals(mood)?"✦":"thinking".equals(mood)?"💭":"celebrate".equals(mood)?"🌟":"listen".equals(mood)?"💜":"✧";
+        android.widget.TextView moodMark=txt(mark,12,0xfff0d7ff,true);
         moodMark.setGravity(Gravity.CENTER);moodMark.setBackground(bg(0xff4a3264,20));
         android.widget.FrameLayout.LayoutParams badge=new android.widget.FrameLayout.LayoutParams(dp(24),dp(24),Gravity.TOP|Gravity.RIGHT);
         badge.topMargin=dp(2);badge.rightMargin=dp(2);frame.addView(moodMark,badge);
-        android.animation.ObjectAnimator lift,tilt,squash,stretch;
-        if("celebrate".equals(mood)||"welcome".equals(mood)||"wave".equals(mood)){
-            lift=android.animation.ObjectAnimator.ofFloat(character,"translationY",0f,-dp(12),0f,-dp(6),0f);
-            tilt=android.animation.ObjectAnimator.ofFloat(character,"rotation",0f,-7f,0f,7f,0f);
-            squash=android.animation.ObjectAnimator.ofFloat(character,"scaleX",1f,1.06f,.98f,1.04f,1f);
-            stretch=android.animation.ObjectAnimator.ofFloat(character,"scaleY",1f,.94f,1.03f,.97f,1f);
-        }else if("thinking".equals(mood)||"curious".equals(mood)){
-            lift=android.animation.ObjectAnimator.ofFloat(character,"translationY",0f,-dp(3),-dp(1),0f);
-            tilt=android.animation.ObjectAnimator.ofFloat(character,"rotation",-6f,-2f,-6f);
-            squash=android.animation.ObjectAnimator.ofFloat(character,"scaleX",1f,.985f,1f);
-            stretch=android.animation.ObjectAnimator.ofFloat(character,"scaleY",1f,1.025f,1f);
-        }else if("explain".equals(mood)||"guide".equals(mood)){
-            lift=android.animation.ObjectAnimator.ofFloat(character,"translationY",0f,-dp(7),0f,-dp(3),0f);
-            tilt=android.animation.ObjectAnimator.ofFloat(character,"rotation",-3f,3f,-3f);
-            squash=android.animation.ObjectAnimator.ofFloat(character,"scaleX",1f,1.025f,1f);
-            stretch=android.animation.ObjectAnimator.ofFloat(character,"scaleY",1f,.985f,1f);
-        }else if("concern".equals(mood)){
-            lift=android.animation.ObjectAnimator.ofFloat(character,"translationY",0f,-dp(2),0f);
-            tilt=android.animation.ObjectAnimator.ofFloat(character,"rotation",-1.5f,1.5f,0f);
-            squash=android.animation.ObjectAnimator.ofFloat(character,"scaleX",1f,.995f,1f);
-            stretch=android.animation.ObjectAnimator.ofFloat(character,"scaleY",1f,1.012f,1f);
-        }else if("reflective".equals(mood)){
-            lift=android.animation.ObjectAnimator.ofFloat(character,"translationY",0f,-dp(2),-dp(1),0f);
-            tilt=android.animation.ObjectAnimator.ofFloat(character,"rotation",-2f,-.5f,-2f);
-            squash=android.animation.ObjectAnimator.ofFloat(character,"scaleX",1f,.992f,1f);
-            stretch=android.animation.ObjectAnimator.ofFloat(character,"scaleY",1f,1.018f,1f);
-        }else if("reassure".equals(mood)){
-            lift=android.animation.ObjectAnimator.ofFloat(character,"translationY",0f,-dp(4),0f,-dp(2),0f);
-            tilt=android.animation.ObjectAnimator.ofFloat(character,"rotation",-1.5f,1.5f,-1.5f);
-            squash=android.animation.ObjectAnimator.ofFloat(character,"scaleX",1f,1.018f,1f);
-            stretch=android.animation.ObjectAnimator.ofFloat(character,"scaleY",1f,.992f,1f);
-        }else{
-            lift=android.animation.ObjectAnimator.ofFloat(character,"translationY",0f,-dp(3),0f);
-            tilt=android.animation.ObjectAnimator.ofFloat(character,"rotation",-2f,2f,-2f);
-            squash=android.animation.ObjectAnimator.ofFloat(character,"scaleX",1f,1.012f,1f);
-            stretch=android.animation.ObjectAnimator.ofFloat(character,"scaleY",1f,1.018f,1f);
-        }
-        long duration="celebrate".equals(mood)?950L:"thinking".equals(mood)?2800L:"reflective".equals(mood)?3100L:"concern".equals(mood)?2500L:"reassure".equals(mood)?2200L:1900L;
-        android.animation.AnimatorSet motion=new android.animation.AnimatorSet();
-        for(android.animation.Animator a:new android.animation.Animator[]{lift,tilt,squash,stretch}){
-            ((android.animation.ValueAnimator)a).setDuration(duration);
-            ((android.animation.ValueAnimator)a).setRepeatCount(android.animation.ValueAnimator.INFINITE);
-            ((android.animation.ValueAnimator)a).setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
-        }
-        motion.playTogether(lift,tilt,squash,stretch);motion.start();
-        frame.setContentDescription("Shreya companion with animated movement");
+        frame.setOnClickListener(v->character.nextPose());
+        frame.setContentDescription("Shreya animated companion with distinct full-body poses");
         return frame;
     }"""
 
@@ -135,6 +82,7 @@ voice = r"""    private void speakShreya(String text){
     }"""
 
 s=replace_method(s,"    private android.widget.FrameLayout shreyaAvatarFrame(",avatar)
+s=s.replace('android.widget.FrameLayout splashCompanion=shreyaAvatarFrame("welcome",104,112);','android.widget.FrameLayout splashCompanion=new android.widget.FrameLayout(this);splashCompanion.setVisibility(View.GONE);',1);
 if "private volatile boolean shreyaVoiceBusy=false;" not in s:
     s=s.replace("    private android.media.MediaPlayer shreyaPlayer;","    private android.media.MediaPlayer shreyaPlayer;\n    private volatile boolean shreyaVoiceBusy=false;",1)
 if "private TextView shreyaVoiceStatusView;" not in s:
