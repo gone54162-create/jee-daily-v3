@@ -520,13 +520,20 @@ jobs:
           PY
 
       - name: Test hosted Shreya neural voice endpoint
-        continue-on-error: true
         run: |
           curl --fail --silent --show-error --retry 2 --retry-all-errors --retry-delay 3 --connect-timeout 90 --max-time 180 \\
             -H 'Content-Type: application/json' -H 'Accept: audio/wav' \\
             -d '{"text":"Hello, I am Shreya, your Cadence companion."}' \\
             https://shreya-voice-service.onrender.com/v1/speak -o /tmp/shreya-voice-test.wav
           test -s /tmp/shreya-voice-test.wav
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('/tmp/shreya-voice-test.wav')
+          data=p.read_bytes()
+          if len(data)<44 or data[:4]!=b'RIFF' or data[8:12]!=b'WAVE':
+              raise SystemExit('Shreya endpoint did not return a valid WAV audio file')
+          print(f'Shreyas neural voice synthesis verified: {len(data)} bytes of WAV audio')
+          PY
           file /tmp/shreya-voice-test.wav
           test "$(stat -c%s /tmp/shreya-voice-test.wav)" -gt 44
 
