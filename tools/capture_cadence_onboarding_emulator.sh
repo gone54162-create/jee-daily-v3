@@ -59,6 +59,53 @@ for scene in $(seq 0 16); do
   fi
 done
 
+
+# Exercise the conditional interview copy and choices for every supported goal family.
+BRANCH_PREFS='<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><int name="step" value="%s" /><string name="goal_path">%s</string><string name="phone_time">4–6 hours</string><string name="distraction">Short videos</string><string name="challenge">I struggle to concentrate</string><string name="routine">Good days and bad days</string><string name="study_goal">3–4 hours</string><string name="subject_focus">%s</string><string name="resources">%s</string><string name="commitment">I will protect my first focused session and begin on time.</string><string name="schedule_choice">Evening · 6–8 PM</string></map>'
+for goal in "NEET" "School / board exams" "College / university" "General productivity"; do
+  case "$goal" in
+    "NEET") subject="Biology"; resources="Coaching / classes" ;;
+    "School / board exams") subject="Maths"; resources="School classes" ;;
+    "College / university") subject="Projects"; resources="Projects" ;;
+    *) subject="Skill learning"; resources="Personal projects" ;;
+  esac
+  for scene in 1 7 8 11 12; do
+    adb shell am force-stop "$PACKAGE"
+    adb shell run-as "$PACKAGE" mkdir -p shared_prefs
+    printf "$BRANCH_PREFS" "$scene" "$goal" "$subject" "$resources" | adb shell run-as "$PACKAGE" sh -c 'cat > shared_prefs/cadence_shreya.xml'
+    adb shell monkey -p "$PACKAGE" 1
+    sleep 2
+    safe_goal=$(printf '%s' "$goal" | tr ' /' '__')
+    adb shell screencap -p "/sdcard/cadence-branch-\${safe_goal}-step-\${scene}.png"
+    adb pull "/sdcard/cadence-branch-\${safe_goal}-step-\${scene}.png" "$OUT/branch-\${safe_goal}-step-\${scene}.png"
+    adb shell uiautomator dump /sdcard/cadence-branch.xml >/dev/null
+    adb pull /sdcard/cadence-branch.xml "$OUT/branch-\${safe_goal}-step-\${scene}.xml"
+    test -s "$OUT/branch-\${safe_goal}-step-\${scene}.png"
+    test -s "$OUT/branch-\${safe_goal}-step-\${scene}.xml"
+    grep -Fq "YOUR JOURNEY" "$OUT/branch-\${safe_goal}-step-\${scene}.xml" || { echo "Missing journey progress for $goal step $scene"; exit 1; }
+    if [ "$scene" = "7" ]; then
+      case "$goal" in
+        "NEET"|"School / board exams") grep -Fq "How are you preparing right now?" "$OUT/branch-\${safe_goal}-step-\${scene}.xml" ;;
+        *) grep -Fq "What kind of work do you want to make more consistent?" "$OUT/branch-\${safe_goal}-step-\${scene}.xml" ;;
+      esac || { echo "Wrong conditional preparation question for $goal"; exit 1; }
+    fi
+  done
+done
+
+# Check the most visually dense narrative scene at compact and large viewport sizes.
+for viewport in 720x1600 1080x2400; do
+  adb shell wm size "$viewport"
+  adb shell am force-stop "$PACKAGE"
+  adb shell run-as "$PACKAGE" mkdir -p shared_prefs
+  printf "$PREFS" "10" | adb shell run-as "$PACKAGE" sh -c 'cat > shared_prefs/cadence_shreya.xml'
+  adb shell monkey -p "$PACKAGE" 1
+  sleep 3
+  adb shell screencap -p "/sdcard/cadence-viewport-$viewport.png"
+  adb pull "/sdcard/cadence-viewport-$viewport.png" "$OUT/viewport-$viewport.png"
+  test -s "$OUT/viewport-$viewport.png"
+done
+adb shell wm size reset
+
 adb logcat -d -t 16000 > "$OUT/logcat.txt"
 if grep -A8 -B2 'Process: com.jeedaily.v3' "$OUT/logcat.txt" | grep -q 'FATAL EXCEPTION'; then
   echo "Cadence crashed during onboarding scene capture"
