@@ -570,8 +570,25 @@ jobs:
           path: /tmp/cadence-final-source.zip
           if-no-files-found: error
 
-      - name: Build debug APK
-        run: gradle --no-daemon assembleDebug
+      - name: Build debug APK with Maven Central rate-limit retries
+        run: |
+          # Maven Central can temporarily return HTTP 429 when Gradle resolves
+          # many Android Gradle Plugin transitive dependencies in parallel.
+          # Retry the complete resolution/build with backoff and bounded workers.
+          for attempt in 1 2 3 4; do
+            echo "Cadence Gradle build attempt $attempt/4"
+            if gradle --no-daemon --max-workers=2 assembleDebug; then
+              echo "Cadence APK compilation succeeded."
+              exit 0
+            fi
+            if [ "$attempt" -lt 4 ]; then
+              delay=$((attempt * 30))
+              echo "Gradle dependency resolution/build failed; waiting ${delay}s before retry."
+              sleep "$delay"
+            fi
+          done
+          echo "Cadence APK compilation failed after four attempts."
+          exit 1
 
       - name: Upload Cadence APK
         uses: actions/upload-artifact@v4
