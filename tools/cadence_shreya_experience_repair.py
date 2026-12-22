@@ -180,6 +180,8 @@ s=s.replace('''conn.setRequestMethod("POST");conn.setConnectTimeout(15000);conn.
 # The current companion page's voice badge must not claim availability before
 # successful synthesis/playback. It is labelled as neural voice connection.
 s=s.replace('''intro.addView(txt("✦  VOICE COMPANION",9,0xffc7a6ef,true));''','''intro.addView(txt("✦  NEURAL VOICE · AUTO-PLAY",9,0xffc7a6ef,true));''',1)
+s=s.replace('        intro.addView(txt("✦  NEURAL VOICE · AUTO-PLAY",9,0xffc7a6ef,true));','        TextView voiceStatus=txt("✦  NEURAL VOICE · READY",9,0xffc7a6ef,true);shreyaVoiceStatusView=voiceStatus;voiceStatus.setOnClickListener(v->speakShreya(lastShreyaSpeech));intro.addView(voiceStatus);',1)
+s=s.replace("I'm going to ask a few specific questions, then connect your answers into a practical focus plan. No judgement and no fake productivity maths.","Hi, I'm Shreya, your Cadence companion. I'll ask a few questions, understand your phone habits, and help build a practical focus plan. No judgement and no fake productivity maths.",1)
 
 # Ensure no out-of-scope Focus renderer was altered by this patch.
 for token in ["renderShreyaAnalysis(box)","Choose an answer before continuing","shreya_companion","STREAM_MUSIC"]:
