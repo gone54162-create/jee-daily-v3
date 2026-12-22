@@ -521,10 +521,17 @@ jobs:
 
       - name: Test hosted Shreya neural voice endpoint
         run: |
-          curl --fail --silent --show-error --retry 2 --retry-all-errors --retry-delay 3 --connect-timeout 90 --max-time 180 \
+          code=$(curl --silent --show-error --retry 2 --retry-all-errors --retry-delay 3 --connect-timeout 90 --max-time 180 \
             -H 'Content-Type: application/json' -H 'Accept: audio/wav' \
             -d '{"text":"Hello, I am Shreya, your Cadence companion."}' \
-            https://shreya-voice-service.onrender.com/v1/speak -o /tmp/shreya-voice-test.wav
+            -o /tmp/shreya-voice-response -w '%{http_code}' \
+            https://shreya-voice-service.onrender.com/v1/speak)
+          if [ "$code" != "200" ]; then
+            echo "Shreya voice endpoint returned HTTP $code:"
+            cat /tmp/shreya-voice-response
+            exit 1
+          fi
+          mv /tmp/shreya-voice-response /tmp/shreya-voice-test.wav
           test -s /tmp/shreya-voice-test.wav
           python3 - <<'PY'
           from pathlib import Path
