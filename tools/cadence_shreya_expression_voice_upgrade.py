@@ -73,7 +73,7 @@ new=r"""    private android.media.MediaPlayer shreyaPlayer;
     private android.content.SharedPreferences shreyaVoicePrefs(){return getSharedPreferences("cadence_shreya_voice",MODE_PRIVATE);}
     private void speakShreya(String text){
         if(text==null||text.trim().isEmpty()||shreyaVoicePrefs().getBoolean("muted",false))return;
-        String endpoint=shreyaVoicePrefs().getString("endpoint","").trim();if(!endpoint.startsWith("https://"))return;
+        String endpoint=shreyaVoicePrefs().getString("endpoint","https://shreya-voice-service.onrender.com/v1/speak").trim();if(!endpoint.startsWith("https://"))return;
         new Thread(()->{java.io.File file=null;java.net.HttpURLConnection conn=null;try{
             conn=(java.net.HttpURLConnection)new java.net.URL(endpoint).openConnection();conn.setRequestMethod("POST");conn.setConnectTimeout(12000);conn.setReadTimeout(45000);conn.setDoOutput(true);conn.setRequestProperty("Content-Type","application/json; charset=utf-8");conn.setRequestProperty("Accept","audio/wav");
             org.json.JSONObject body=new org.json.JSONObject();body.put("text",text);byte[] data=body.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);conn.setFixedLengthStreamingMode(data.length);try(java.io.OutputStream out=conn.getOutputStream()){out.write(data);}
@@ -82,7 +82,7 @@ new=r"""    private android.media.MediaPlayer shreyaPlayer;
         }catch(Exception e){if(file!=null)file.delete();runOnUiThread(()->android.widget.Toast.makeText(this,"Natural voice is unavailable. Text still works.",android.widget.Toast.LENGTH_SHORT).show());}finally{if(conn!=null)conn.disconnect();}},"Cadence-Neural-Voice").start();
     }
     private void configureShreyaVoice(){
-        EditText field=new EditText(this);field.setSingleLine(true);field.setHint("https://your-render-service.onrender.com/v1/speak");field.setText(shreyaVoicePrefs().getString("endpoint",""));field.setTextColor(WHITE);
+        EditText field=new EditText(this);field.setSingleLine(true);field.setHint("https://shreya-voice-service.onrender.com/v1/speak");field.setText(shreyaVoicePrefs().getString("endpoint",""));field.setTextColor(WHITE);
         LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(dp(18),dp(8),dp(18),dp(4));box.addView(txt("Use an HTTPS neural-voice backend. Keep provider API keys on the server, never in this app.",12,MUTED,false));box.addView(field,m(-1,dp(48),0,dp(8),0,0));
         new android.app.AlertDialog.Builder(this).setTitle("Natural voice setup").setView(box).setNegativeButton("Cancel",null).setPositiveButton("Save",(d,w)->{String u=field.getText().toString().trim();if(!u.startsWith("https://")){android.widget.Toast.makeText(this,"A valid HTTPS endpoint is required.",android.widget.Toast.LENGTH_LONG).show();return;}shreyaVoicePrefs().edit().putString("endpoint",u).apply();speakShreya("Hi. I'm here to help you make your time count.");}).show();
     }"""
