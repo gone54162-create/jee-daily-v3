@@ -1,3 +1,4 @@
+# Rebuild after aligning the required-answer gate with all nine onboarding steps.
 # Rebuild after syntax correction in mandatory interview gate.
 # Rebuild after aligning Shreya onboarding validation with the actual six-step interview.
 # Trigger a clean rebuild after correcting the required neural voice endpoint test.
