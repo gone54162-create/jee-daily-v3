@@ -60,7 +60,7 @@ method=r"""
             }
         };
     }
-    private String shreyaMoodForPage(String target){"""
+"""
 if marker not in s: raise SystemExit('expression method insertion marker missing')
 s=s.replace(marker,method+'\n'+marker,1)
 
