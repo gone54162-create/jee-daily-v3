@@ -38,7 +38,7 @@ def health():
     ready = MODEL.is_file() and MODEL.with_suffix(".onnx.json").is_file()
     return {
         "status": "ready" if ready else "model_missing",
-        "engine": "piper-synthesize-wavfile-4",
+        "engine": "piper-synthesize-wavfile-5",
         "voice": "en_US-amy-medium",
     }
 
