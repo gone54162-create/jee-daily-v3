@@ -150,9 +150,9 @@ s=s.replace('intro.addView(txt(\"✦  VOICE COMPANION\",9,0xffc7a6ef,true));','T
 # The analytics tabs script replaces this placeholder with the complete five-tab report.
 if "private void renderShreyaAnalysis(" not in s:
     placeholder="    private void renderShreyaAnalysis(LinearLayout box){TextView t=txt(\"Focus Intelligence\",16,WHITE,true);box.addView(t);}\n"
-    anchor="    private View shreyaMetric"
-    if anchor not in s: raise SystemExit("Shreya analysis insertion point missing")
-    s=s.replace(anchor,placeholder+anchor,1)
+    end=s.rfind("}")
+    if end<0: raise SystemExit("CadenceActivity class boundary missing")
+    s=s[:end]+placeholder+s[end:]
 s=s.replace("            TextView report=txt(shreyaReport(),13,0xffe9e0f1,true);report.setGravity(Gravity.CENTER);report.setLineSpacing(dp(4),1f);report.setPadding(dp(14),dp(13),dp(14),dp(13));report.setBackground(bg(0xff282033,18));box.addView(report,m(-1,-2,0,dp(4),0,10));","            renderShreyaAnalysis(box);",1)
 
 g=Path("app/build.gradle")
