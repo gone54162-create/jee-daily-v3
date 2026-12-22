@@ -1,14 +1,14 @@
-import subprocess
-import tempfile
+import io
+import threading
 import time
+import wave
 from collections import defaultdict, deque
 from pathlib import Path
-from threading import BoundedSemaphore, Lock
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
-from starlette.background import BackgroundTask
+from piper import PiperVoice
 
 BASE_DIR = Path(__file__).parent
 MODEL = BASE_DIR / "models" / "en_US-amy-medium.onnx"
@@ -16,10 +16,12 @@ MAX_TEXT_CHARS = 700
 RATE_WINDOW_SECONDS = 600
 RATE_LIMIT = 20
 
-app = FastAPI(title="Shreya Voice Service", version="1.0.0")
-_slots = BoundedSemaphore(1)
-_rate_lock = Lock()
+app = FastAPI(title="Shreya Voice Service", version="1.1.0")
+_slots = threading.BoundedSemaphore(1)
+_rate_lock = threading.Lock()
+_voice_lock = threading.Lock()
 _requests = defaultdict(deque)
+_voice = None
 
 
 class SpeakRequest(BaseModel):
@@ -34,7 +36,22 @@ def root():
 @app.get("/health")
 def health():
     ready = MODEL.is_file() and MODEL.with_suffix(".onnx.json").is_file()
-    return {"status": "ready" if ready else "model_missing", "engine": "piper", "voice": "en_US-amy-medium"}
+    return {
+        "status": "ready" if ready else "model_missing",
+        "engine": "piper-python-api",
+        "voice": "en_US-amy-medium",
+    }
+
+
+def get_voice():
+    global _voice
+    if _voice is None:
+        with _voice_lock:
+            if _voice is None:
+                if not MODEL.is_file():
+                    raise RuntimeError("Piper voice model is missing.")
+                _voice = PiperVoice.load(str(MODEL))
+    return _voice
 
 
 def check_rate_limit(ip: str):
@@ -53,41 +70,32 @@ def speak(payload: SpeakRequest, request: Request):
     text = payload.text.strip()
     if not text:
         raise HTTPException(status_code=422, detail="Text cannot be blank.")
-    if not MODEL.is_file():
-        raise HTTPException(status_code=503, detail="Voice model is not installed.")
+    if not MODEL.is_file() or not MODEL.with_suffix(".onnx.json").is_file():
+        raise HTTPException(status_code=503, detail="Voice model files are not installed.")
 
     check_rate_limit(request.client.host if request.client else "unknown")
     if not _slots.acquire(blocking=False):
         raise HTTPException(status_code=503, detail="Voice engine is busy. Retry shortly.")
 
-    temp_path = None
     try:
-        with tempfile.NamedTemporaryFile(prefix="shreya-", suffix=".wav", delete=False) as tmp:
-            temp_path = tmp.name
-        result = subprocess.run(
-            ["piper", "--model", str(MODEL), "--output_file", temp_path],
-            input=text,
-            text=True,
-            capture_output=True,
-            timeout=45,
-            check=False,
-        )
-        if result.returncode != 0 or not Path(temp_path).is_file() or Path(temp_path).stat().st_size < 44:
-            detail = (result.stderr or "Piper synthesis failed")[-500:]
-            raise HTTPException(status_code=502, detail=detail)
-        return FileResponse(
-            temp_path,
+        audio = io.BytesIO()
+        with wave.open(audio, "wb") as wav_file:
+            get_voice().synthesize_wav(text, wav_file)
+        wav_bytes = audio.getvalue()
+        if len(wav_bytes) < 44 or wav_bytes[:4] != b"RIFF" or wav_bytes[8:12] != b"WAVE":
+            raise RuntimeError("Piper returned an invalid WAV stream.")
+        return Response(
+            content=wav_bytes,
             media_type="audio/wav",
-            filename="shreya.wav",
-            background=BackgroundTask(Path(temp_path).unlink, missing_ok=True),
+            headers={
+                "Content-Disposition": 'inline; filename="shreya.wav"',
+                "Cache-Control": "no-store",
+            },
         )
-    except subprocess.TimeoutExpired:
-        if temp_path:
-            Path(temp_path).unlink(missing_ok=True)
-        raise HTTPException(status_code=504, detail="Speech generation timed out.")
     except HTTPException:
-        if temp_path:
-            Path(temp_path).unlink(missing_ok=True)
         raise
+    except Exception as exc:
+        detail = f"{type(exc).__name__}: {str(exc)[:300]}"
+        raise HTTPException(status_code=502, detail=f"Speech synthesis failed: {detail}") from exc
     finally:
         _slots.release()
