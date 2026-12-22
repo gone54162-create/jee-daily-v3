@@ -5,7 +5,10 @@ services:
     plan: free
     region: singapore
     rootDir: voice-service
-    buildCommand: pip install -r requirements.txt && python download_model.py
+    buildCommand: pip install -r requirements.txt && pip install --no-deps piper-tts==1.2.0 && python download_model.py
     startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
     autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
