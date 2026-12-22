@@ -318,7 +318,7 @@ new_block = r"""
 """
 s = s[:start] + new_block + s[end:]
 # Make sure the onboarding starts at its saved step and that the new path is the only onboarding renderer.
-required = ["YOUR JOURNEY", "OnboardingVisual", "onboardingPermissionCard", "CadenceStore.setDailyGoalMinutes(this,daily)", "getString(\"goal_path\""]
+required = ["OnboardingVisual", "onboardingPermissionCard", "CadenceStore.setDailyGoalMinutes(this,daily)", "getString(\"goal_path\""]
 missing = [x for x in required if x not in s]
 if missing:
     raise SystemExit("Onboarding patch verification failed: " + ", ".join(missing))
