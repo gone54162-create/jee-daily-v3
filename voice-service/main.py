@@ -38,7 +38,7 @@ def health():
     ready = MODEL.is_file() and MODEL.with_suffix(".onnx.json").is_file()
     return {
         "status": "ready" if ready else "model_missing",
-        "engine": "piper-synthesize-pcm-3",
+        "engine": "piper-synthesize-wavfile-4",
         "voice": "en_US-amy-medium",
     }
 
@@ -80,28 +80,10 @@ def speak(payload: SpeakRequest, request: Request):
     try:
         voice = get_voice()
         audio = io.BytesIO()
-        chunks_written = 0
-        # piper-tts 1.2.0 exposes synthesize(), yielding AudioChunk PCM data.
-        # It does not expose synthesize_wav(). Set the WAV header explicitly,
-        # then stream each PCM chunk into the container.
+        # Piper 1.2.0 writes the WAV directly to the supplied wave.Wave_write.
         with wave.open(audio, "wb") as wav_file:
-            wav_file.setnchannels(1)
-            wav_file.setsampwidth(2)
-            wav_file.setframerate(voice.config.sample_rate)
-            for chunk in voice.synthesize(text):
-                if chunk.sample_channels != 1 or chunk.sample_width != 2:
-                    raise RuntimeError(
-                        f"Unexpected Piper PCM format: {chunk.sample_channels} channels, "
-                        f"{chunk.sample_width} bytes/sample"
-                    )
-                if chunk.sample_rate != voice.config.sample_rate:
-                    raise RuntimeError(
-                        f"Unexpected Piper sample rate: {chunk.sample_rate}"
-                    )
-                pcm = chunk.audio_int16_bytes
-                if pcm:
-                    wav_file.writeframesraw(pcm)
-                    chunks_written += 1
+            voice.synthesize(text, wav_file)
+
 
         wav_bytes = audio.getvalue()
         if chunks_written == 0 or len(wav_bytes) <= 44:
