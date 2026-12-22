@@ -581,6 +581,18 @@ jobs:
           if-no-files-found: error
 
 
+      - name: Enable KVM or allow software emulator fallback
+        run: |
+          if [ -e /dev/kvm ]; then
+            echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+            sudo udevadm control --reload-rules
+            sudo udevadm trigger --name-match=kvm
+          fi
+          if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
+            echo "KVM is unavailable; explicitly permitting Android Emulator TCG software mode."
+            echo "ANDROID_I_WANT_MY_TCG=yes" >> "$GITHUB_ENV"
+          fi
+
       - name: Launch Cadence in Android emulator and capture preview
         timeout-minutes: 12
         uses: reactivecircus/android-emulator-runner@v2
