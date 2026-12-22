@@ -45,11 +45,28 @@ method=r"""
                 }else if("listen".equals(mood)){
                     q.reset();q.moveTo(69,59);q.quadTo(78,54,88,59);c.drawPath(q,p);
                     q.reset();q.moveTo(103,59);q.quadTo(113,54,122,59);c.drawPath(q,p);
-                }else if("celebrate".equals(mood)||"welcome".equals(mood)){
+                }else if("celebrate".equals(mood)||"welcome".equals(mood)||"wave".equals(mood)){
                     p.setStrokeWidth(2.4f);
                     q.reset();q.moveTo(68,54);q.quadTo(78,43,89,52);c.drawPath(q,p);
                     q.reset();q.moveTo(102,52);q.quadTo(113,42,124,52);c.drawPath(q,p);
-                }else if("guide".equals(mood)){
+                }else if("curious".equals(mood)){
+                    q.reset();q.moveTo(68,51);q.quadTo(78,42,89,51);c.drawPath(q,p);
+                    q.reset();q.moveTo(103,56);q.quadTo(114,52,124,55);c.drawPath(q,p);
+                }else if("concern".equals(mood)){
+                    p.setStrokeWidth(2.2f);
+                    q.reset();q.moveTo(68,49);q.quadTo(78,57,89,57);c.drawPath(q,p);
+                    q.reset();q.moveTo(103,57);q.quadTo(114,57,124,49);c.drawPath(q,p);
+                }else if("disappointed".equals(mood)){
+                    p.setStrokeWidth(2.2f);
+                    q.reset();q.moveTo(68,59);q.quadTo(78,52,89,56);c.drawPath(q,p);
+                    q.reset();q.moveTo(103,56);q.quadTo(114,52,124,59);c.drawPath(q,p);
+                }else if("reassure".equals(mood)){
+                    q.reset();q.moveTo(68,55);q.quadTo(78,48,89,54);c.drawPath(q,p);
+                    q.reset();q.moveTo(103,54);q.quadTo(114,48,124,55);c.drawPath(q,p);
+                }else if("reflective".equals(mood)){
+                    q.reset();q.moveTo(68,54);q.quadTo(78,50,89,55);c.drawPath(q,p);
+                    q.reset();q.moveTo(103,55);q.quadTo(114,49,124,54);c.drawPath(q,p);
+                }else if("explain".equals(mood)||"guide".equals(mood)){
                     q.reset();q.moveTo(68,56);q.quadTo(78,51,89,56);c.drawPath(q,p);
                     q.reset();q.moveTo(103,56);q.quadTo(114,51,124,56);c.drawPath(q,p);
                 }else{
