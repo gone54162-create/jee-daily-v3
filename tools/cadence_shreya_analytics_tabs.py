@@ -1,3 +1,4 @@
+# Trigger a clean rebuild after correcting the required neural voice endpoint test.
 from pathlib import Path
 import re
 p=Path("app/src/main/java/com/jeedaily/v3/CadenceActivity.java")
