@@ -180,7 +180,7 @@ s=s.replace('''conn.setRequestMethod("POST");conn.setConnectTimeout(15000);conn.
 
 # The current companion page's voice badge must not claim availability before
 # successful synthesis/playback. It is labelled as neural voice connection.
-s=s.replace('''intro.addView(txt("✦  VOICE COMPANION",9,0xffc7a6ef,true));''','''intro.addView(txt("✦  NEURAL VOICE CONNECTED",9,0xffc7a6ef,true));''',1)
+s=s.replace('''intro.addView(txt("✦  VOICE COMPANION",9,0xffc7a6ef,true));''','''intro.addView(txt("✦  NEURAL VOICE · AUTO-PLAY",9,0xffc7a6ef,true));''',1)
 
 # Ensure no out-of-scope Focus renderer was altered by this patch.
 for token in ["renderShreyaAnalysis(box)","Choose an answer before continuing","shreya_companion","STREAM_MUSIC"]:
