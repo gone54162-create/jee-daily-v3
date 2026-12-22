@@ -177,6 +177,20 @@ if "private void renderShreyaAnalysis(" not in s:
     s=s[:end]+placeholder+s[end:]
 s=s.replace("            TextView report=txt(shreyaReport(),13,0xffe9e0f1,true);report.setGravity(Gravity.CENTER);report.setLineSpacing(dp(4),1f);report.setPadding(dp(14),dp(13),dp(14),dp(13));report.setBackground(bg(0xff282033,18));box.addView(report,m(-1,-2,0,dp(4),0,10));","            renderShreyaAnalysis(box);",1)
 
+# The final repair runs after earlier Shreya patches, which may replace their helper methods.
+# Re-install the expression renderer here so the final avatar never calls a missing method.
+if "private View shreyaExpressionOverlay(String mood)" not in s:
+    source=Path("tools/cadence_shreya_expression_voice_upgrade.py").read_text()
+    start=source.find("    private View shreyaExpressionOverlay(String mood){")
+    end=source.find('\n"""',start)
+    if start<0 or end<0:
+        raise SystemExit("Shreya expression renderer source is missing or malformed")
+    overlay=source[start:end]
+    class_end=s.rfind("\n}")
+    if class_end<0:
+        raise SystemExit("CadenceActivity class boundary missing for expression renderer")
+    s=s[:class_end]+"\n"+overlay+"\n"+s[class_end:]
+
 g=Path("app/build.gradle")
 t=g.read_text()
 t,n1=re.subn(r"versionCode\s+\d+","versionCode 37",t,count=1)
