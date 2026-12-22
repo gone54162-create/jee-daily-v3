@@ -143,7 +143,7 @@ import subprocess
 asset=Path('app/src/main/res/drawable-nodpi/shreya_companion.webp')
 if asset.exists():
     png=asset.with_suffix('.png')
-    subprocess.run(['ffmpeg','-y','-v','error','-i',str(asset),'-frames:v','1',str(png)],check=True)
+    subprocess.run(['ffmpeg','-y','-v','error','-i',str(asset),'-frames:v','1','-vf','scale=555:576:flags=lanczos',str(png)],check=True)
     if not png.exists() or png.stat().st_size<1000: raise SystemExit('Companion avatar PNG conversion failed')
     asset.unlink()
 
