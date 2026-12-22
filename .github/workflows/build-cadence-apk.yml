@@ -1,5 +1,5 @@
 name: Build Cadence V4 APK
-# Rebuild after persisted Penrose over-under junction and refined launch chime repair.
+# Rebuild after persisted Penrose repairs; validate Shreya PCM-to-WAV synthesis before APK compilation.
 
 on:
   workflow_dispatch:
