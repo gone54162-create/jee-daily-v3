@@ -16,7 +16,7 @@ MAX_TEXT_CHARS = 700
 RATE_WINDOW_SECONDS = 600
 RATE_LIMIT = 20
 
-app = FastAPI(title="Shreya Voice Service", version="1.1.0")
+app = FastAPI(title="Shreya Voice Service", version="1.2.0")
 _slots = threading.BoundedSemaphore(1)
 _rate_lock = threading.Lock()
 _voice_lock = threading.Lock()
@@ -38,7 +38,7 @@ def health():
     ready = MODEL.is_file() and MODEL.with_suffix(".onnx.json").is_file()
     return {
         "status": "ready" if ready else "model_missing",
-        "engine": "piper-python-api",
+        "engine": "piper-python-api-wavfix-2",
         "voice": "en_US-amy-medium",
     }
 
@@ -70,6 +70,7 @@ def speak(payload: SpeakRequest, request: Request):
     text = payload.text.strip()
     if not text:
         raise HTTPException(status_code=422, detail="Text cannot be blank.")
+
     if not MODEL.is_file() or not MODEL.with_suffix(".onnx.json").is_file():
         raise HTTPException(status_code=503, detail="Voice model files are not installed.")
 
@@ -78,32 +79,24 @@ def speak(payload: SpeakRequest, request: Request):
         raise HTTPException(status_code=503, detail="Voice engine is busy. Retry shortly.")
 
     try:
+        voice = get_voice()
         audio = io.BytesIO()
+        # Piper's synthesize_wav initializes the WAV header lazily. If a text
+        # input produces no chunks, wave.close() raises "# channels not specified".
+        # Initialize the known mono/16-bit format first, then tell Piper not to
+        # overwrite it. This also works for normal multi-chunk synthesis.
         with wave.open(audio, "wb") as wav_file:
-            voice = get_voice()
-            # Build the WAV container from Piper's PCM chunks ourselves.
-            # synthesize_wav() initializes the header lazily on the first
-            # chunk; when Piper emits no chunks, wave.close() raises
-            # "# channels not specified". Explicit parameters handle both
-            # normal speech and empty/punctuation-only synthesis safely.
-            chunks = list(voice.synthesize(text))
-            if chunks:
-                first = chunks[0]
-                channels = first.sample_channels
-                sample_width = first.sample_width
-                sample_rate = first.sample_rate
-            else:
-                channels = 1
-                sample_width = 2
-                sample_rate = voice.config.sample_rate
-            wav_file.setnchannels(channels)
-            wav_file.setsampwidth(sample_width)
-            wav_file.setframerate(sample_rate)
-            for chunk in chunks:
-                wav_file.writeframesraw(chunk.audio_int16_bytes)
+            wav_file.setnchannels(1)
+            wav_file.setsampwidth(2)
+            wav_file.setframerate(voice.config.sample_rate)
+            voice.synthesize_wav(text, wav_file, set_wav_format=False)
+
         wav_bytes = audio.getvalue()
         if len(wav_bytes) < 44 or wav_bytes[:4] != b"RIFF" or wav_bytes[8:12] != b"WAVE":
             raise RuntimeError("Piper returned an invalid WAV stream.")
+        if len(wav_bytes) == 44:
+            raise RuntimeError("Piper produced no speech audio for the supplied text.")
+
         return Response(
             content=wav_bytes,
             media_type="audio/wav",
