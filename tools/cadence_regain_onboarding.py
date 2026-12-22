@@ -10,6 +10,8 @@ new_block = r"""
         nav.setVisibility(View.GONE);
         content.removeAllViews();
         content.setPadding(dp(18),dp(12),dp(18),dp(20));
+        content.setAlpha(0f);content.setTranslationY(dp(14));
+        content.animate().alpha(1f).translationY(0f).setDuration(420).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
         final android.content.SharedPreferences prefs=getSharedPreferences("cadence_shreya",MODE_PRIVATE);
         int step=Math.max(0,Math.min(16,prefs.getInt("step",0)));
         String goal=prefs.getString("goal_path","JEE");
@@ -77,8 +79,13 @@ new_block = r"""
             onboardingPermissionCard("Accessibility access","Lets Cadence detect selected distracting apps and enforce the blocking features you choose. It can observe app/window changes; it does not read message contents.",access,()->beginRestrictedPermissionSetup("accessibility"));
             TextView state=txt((usage&&access)?"Both required permissions are enabled.":"Complete both steps, then return here so Cadence can verify them.",11,(usage&&access)?0xff9fe0bc:0xffd8b8f5,true);state.setGravity(Gravity.CENTER);content.addView(state,m(-1,-2,0,dp(8),0,8));
         } else if(step>=9&&step<=11){
+            android.widget.FrameLayout sceneFrame=new android.widget.FrameLayout(this);
             OnboardingVisual visual=new OnboardingVisual(this,step-9,phoneHours);
-            content.addView(visual,m(-1,dp(245),0,0,0,14));
+            sceneFrame.addView(visual,new android.widget.FrameLayout.LayoutParams(-1,-1));
+            android.widget.FrameLayout shreya=shreyaAvatarFrame(mood,dp(112),dp(112));
+            android.widget.FrameLayout.LayoutParams mascotLp=new android.widget.FrameLayout.LayoutParams(dp(112),dp(112),Gravity.RIGHT|Gravity.BOTTOM);
+            mascotLp.rightMargin=dp(8);mascotLp.bottomMargin=dp(3);sceneFrame.addView(shreya,mascotLp);
+            content.addView(sceneFrame,m(-1,dp(255),0,0,0,14));
             TextView metric=txt(step==9?phoneHours+" HOURS / DAY  ·  "+yearlyHours+" HOURS / YEAR":step==10?distraction.toUpperCase(java.util.Locale.ROOT):goal.toUpperCase(java.util.Locale.ROOT),11,0xffd6b9f4,true);metric.setGravity(Gravity.CENTER);content.addView(metric,m(-1,-2,0,0,0,8));
         }
 
@@ -183,15 +190,48 @@ new_block = r"""
     }
     private final class OnboardingVisual extends View{
         private final android.graphics.Paint paint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-        private final int scene,hours;private long start=System.currentTimeMillis();
+        private final android.graphics.RectF rect=new android.graphics.RectF();
+        private final int scene,hours;private final long start=System.currentTimeMillis();
         OnboardingVisual(Context c,int scene,int hours){super(c);this.scene=scene;this.hours=hours;setLayerType(View.LAYER_TYPE_SOFTWARE,null);}
+        private void fill(android.graphics.Canvas c,int color){paint.setShader(null);paint.setColor(color);paint.setStyle(android.graphics.Paint.Style.FILL);}
+        private void stroke(android.graphics.Canvas c,int color,float width){paint.setShader(null);paint.setColor(color);paint.setStyle(android.graphics.Paint.Style.STROKE);paint.setStrokeWidth(width);paint.setStrokeCap(android.graphics.Paint.Cap.ROUND);}
         @Override protected void onDraw(android.graphics.Canvas c){
-            super.onDraw(c);float w=getWidth(),h=getHeight();if(w<=0||h<=0)return;float t=(System.currentTimeMillis()-start)/1000f;
-            paint.setShader(new android.graphics.RadialGradient(w*.5f,h*.48f,Math.max(w,h)*.72f,new int[]{0xff38204f,0xff17101f,0xff09080d},null,android.graphics.Shader.TileMode.CLAMP));c.drawRect(0,0,w,h,paint);paint.setShader(null);
-            for(int i=0;i<42;i++){float x=(float)((i*73.0+Math.sin(t*.55+i)*24)%w);float y=(float)((i*47.0-t*(9+i%4)*7)%h);if(y<0)y+=h;paint.setColor((i%3==0)?0x99c18aff:0x557d5aa4);paint.setStyle(android.graphics.Paint.Style.FILL);c.drawCircle(x,y,dp(1+(i%3)),paint);}
-            paint.setColor(0xffd9c3ef);paint.setTextAlign(android.graphics.Paint.Align.CENTER);paint.setTypeface(android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.BOLD));paint.setTextSize(dp(38));String big=scene==0?String.valueOf(hours):scene==1?"ONE PATTERN":"YOUR GOAL";c.drawText(big,w*.5f,h*.49f,paint);
-            paint.setTextSize(dp(11));paint.setColor(0xffbca9cf);String small=scene==0?"HOURS PER DAY · YOUR ESTIMATE":scene==1?"UNDERSTAND THE TRIGGER":"BUILD A ROUTINE AROUND IT";c.drawText(small,w*.5f,h*.60f,paint);
-            postInvalidateDelayed(40);
+            super.onDraw(c);float w=getWidth(),h=getHeight();if(w<=0||h<=0)return;
+            float t=(System.currentTimeMillis()-start)/1000f, cx=w*.5f, cy=h*.46f;
+            c.save();c.clipRect(0,0,w,h);
+            paint.setShader(new android.graphics.LinearGradient(0,0,w,h,new int[]{0xff332047,0xff171321,0xff09090f},null,android.graphics.Shader.TileMode.CLAMP));c.drawRect(0,0,w,h,paint);paint.setShader(null);
+            paint.setShader(new android.graphics.RadialGradient(cx+((float)Math.sin(t*.18f)*w*.08f),cy,w*.72f,new int[]{0x995f3b83,0x333a2858,0x00090810},null,android.graphics.Shader.TileMode.CLAMP));c.drawRect(0,0,w,h,paint);paint.setShader(null);
+            // Distant atmospheric layers and a slow parallax horizon.
+            android.graphics.Path ridge=new android.graphics.Path();ridge.moveTo(0,h*.72f);ridge.cubicTo(w*.18f,h*.54f,w*.27f,h*.83f,w*.48f,h*.67f);ridge.cubicTo(w*.67f,h*.51f,w*.82f,h*.78f,w,h*.59f);ridge.lineTo(w,h);ridge.lineTo(0,h);ridge.close();fill(c,0xff171322);c.drawPath(ridge,paint);
+            android.graphics.Path foreground=new android.graphics.Path();foreground.moveTo(0,h*.84f);foreground.cubicTo(w*.24f,h*.73f,w*.38f,h*.94f,w*.61f,h*.79f);foreground.cubicTo(w*.78f,h*.69f,w*.9f,h*.88f,w,h*.76f);foreground.lineTo(w,h);foreground.lineTo(0,h);foreground.close();fill(c,0xff0e0d16);c.drawPath(foreground,paint);
+            for(int i=0;i<34;i++){float x=(i*79f+(float)Math.sin(t*.22f+i*1.7f)*dp(12))%w;float y=(i*43f+(float)Math.cos(t*.17f+i)*dp(7))% (h*.72f);float pulse=.45f+.55f*(float)Math.sin(t*1.2f+i);fill(c,(i%4==0?0x99d8b4ff:0x557c70ad));c.drawCircle(x,y,dp(0.7f+(i%3)*.45f)*(.7f+pulse*.3f),paint);}
+            // A luminous orbit gives the scene depth instead of a flat text card.
+            float orbit=dp(65)+(float)Math.sin(t*.55f)*dp(3);stroke(c,0x557d5ca6,dp(1));rect.set(cx-orbit*1.48f,cy-orbit*.66f,cx+orbit*1.48f,cy+orbit*.66f);c.drawOval(rect,paint);
+            stroke(c,0x997e5ba8,dp(1));rect.set(cx-orbit,cy-orbit*.55f,cx+orbit,cy+orbit*.55f);c.drawArc(rect,(t*8f)%360,205,false,paint);
+            float orbX=cx+(float)Math.cos(t*.42f)*orbit*1.42f,orbY=cy+(float)Math.sin(t*.42f)*orbit*.48f;
+            paint.setShader(new android.graphics.RadialGradient(orbX,orbY,dp(19),new int[]{0xfff0dfff,0x997d55b8,0x007d55b8},null,android.graphics.Shader.TileMode.CLAMP));c.drawCircle(orbX,orbY,dp(19),paint);paint.setShader(null);
+            // The central composition changes with the story beat.
+            if(scene==0){
+                float radius=dp(49);stroke(c,0x887e63a5,dp(5));c.drawCircle(cx,cy,radius,paint);stroke(c,0xffd8b9f4,dp(5));c.drawArc(cx-radius,cy-radius,cx+radius,cy+radius,-90,Math.min(330,hours*30),false,paint);
+                fill(c,0xfff0e3ff);paint.setTextAlign(android.graphics.Paint.Align.CENTER);paint.setTypeface(android.graphics.Typeface.create("sans-serif-light",0));paint.setTextSize(dp(36));c.drawText(String.valueOf(hours),cx,cy+dp(12),paint);
+                fill(c,0xffc6afd9);paint.setTextSize(dp(9));paint.setTypeface(android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.BOLD));c.drawText("HOURS / DAY",cx,cy+dp(28),paint);
+                // Orbiting day markers.
+                for(int i=0;i<12;i++){double a=Math.PI*2*i/12.0-Math.PI/2;float x=cx+(float)Math.cos(a)*radius,y=cy+(float)Math.sin(a)*radius;fill(c,i<hours?0xffd9b8ff:0xff5c4c6d);c.drawCircle(x,y,dp(2.1f),paint);}
+            }else if(scene==1){
+                float nodeY=cy+dp(4), left=w*.22f, right=w*.78f;
+                stroke(c,0x887e63a5,dp(2));c.drawLine(left,nodeY,right,nodeY,paint);
+                String[] labels={"TRIGGER","SCROLL","LOST TIME"};String[] symbols={"!","↻","·"};
+                for(int i=0;i<3;i++){float x=left+(right-left)*i/2f;float bob=(float)Math.sin(t*1.4f-i*.8f)*dp(3);fill(c,i==1?0xffcaa4f1:0xff8b76a4);c.drawCircle(x,nodeY+bob,dp(i==1?18:14),paint);fill(c,0xff171321);paint.setTextAlign(android.graphics.Paint.Align.CENTER);paint.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);paint.setTextSize(dp(15));c.drawText(symbols[i],x,nodeY+bob+dp(5),paint);fill(c,0xffd6c5e8);paint.setTextSize(dp(8));c.drawText(labels[i],x,nodeY+dp(37),paint);}
+                fill(c,0xffe6d6f5);paint.setTextSize(dp(22));paint.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));c.drawText("A pattern, not a flaw",cx,cy-dp(48),paint);
+            }else{
+                float baseY=cy+dp(36);stroke(c,0x997e63a5,dp(2));c.drawLine(w*.2f,baseY,w*.8f,baseY,paint);
+                for(int i=0;i<5;i++){float x=w*(.22f+i*.14f),height=dp(18+i*11);rect.set(x-dp(5),baseY-height,x+dp(5),baseY);paint.setShader(new android.graphics.LinearGradient(0,baseY-height,0,baseY,new int[]{0xffd9b8f5,0x557c55a8},null,android.graphics.Shader.TileMode.CLAMP));c.drawRoundRect(rect,dp(5),dp(5),paint);paint.setShader(null);}
+                fill(c,0xffe6d6f5);paint.setTextAlign(android.graphics.Paint.Align.CENTER);paint.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));paint.setTextSize(dp(22));c.drawText("One clear next step",cx,cy-dp(48),paint);
+                fill(c,0xffc7afd9);paint.setTextSize(dp(9));paint.setTypeface(android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.BOLD));c.drawText("A ROUTINE BUILT AROUND YOUR GOAL",cx,baseY+dp(25),paint);
+            }
+            // Soft moving light sweep across the bottom edge.
+            float sweep=(t*dp(34))%(w+dp(100))-dp(50);paint.setShader(new android.graphics.LinearGradient(sweep,0,sweep+dp(70),0,new int[]{0x00b991f4,0x337f5ab2,0x00b991f4},null,android.graphics.Shader.TileMode.CLAMP));c.drawRect(0,h-dp(3),w,h,paint);paint.setShader(null);
+            c.restore();postInvalidateDelayed(33);
         }
     }
 """
