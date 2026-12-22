@@ -448,6 +448,9 @@ jobs:
           python3 -m pip install --quiet opencv-python-headless scipy pillow
           python3 tools/cadence_shreya_alpha_repair.py
 
+      - name: Validate Shreya expression and voice patch syntax
+        run: python3 -m py_compile tools/cadence_shreya_expression_voice_upgrade.py
+
       - name: Connect Shreya to the hosted Piper neural voice API
         run: python3 tools/cadence_shreya_expression_voice_upgrade.py
 
