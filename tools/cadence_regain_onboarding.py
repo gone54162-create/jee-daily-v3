@@ -200,6 +200,12 @@ new_block = r"""
             super.onDraw(c);float w=getWidth(),h=getHeight();if(w<=0||h<=0)return;
             float t=(System.currentTimeMillis()-start)/1000f, cx=w*.5f, cy=h*.46f;
             c.save();c.clipRect(0,0,w,h);
+            // Slow camera drift and a restrained push-in make the story feel like a scene,
+            // while the fixed clip keeps every animated layer inside the rounded viewport.
+            float cameraZoom=1f+0.018f*(.5f+.5f*(float)Math.sin(t*.24f));
+            float cameraPanX=(float)Math.sin(t*.19f)*dp(3.5f);
+            float cameraPanY=(float)Math.cos(t*.16f)*dp(2.5f);
+            c.translate(cx+cameraPanX,cy+cameraPanY);c.scale(cameraZoom,cameraZoom);c.translate(-cx,-cy);
             paint.setShader(new android.graphics.LinearGradient(0,0,w,h,new int[]{0xff332047,0xff171321,0xff09090f},null,android.graphics.Shader.TileMode.CLAMP));c.drawRect(0,0,w,h,paint);paint.setShader(null);
             paint.setShader(new android.graphics.RadialGradient(cx+((float)Math.sin(t*.18f)*w*.08f),cy,w*.72f,new int[]{0x995f3b83,0x333a2858,0x00090810},null,android.graphics.Shader.TileMode.CLAMP));c.drawRect(0,0,w,h,paint);paint.setShader(null);
             // Distant atmospheric layers and a slow parallax horizon.
@@ -213,7 +219,7 @@ new_block = r"""
             paint.setShader(new android.graphics.RadialGradient(orbX,orbY,dp(19),new int[]{0xfff0dfff,0x997d55b8,0x007d55b8},null,android.graphics.Shader.TileMode.CLAMP));c.drawCircle(orbX,orbY,dp(19),paint);paint.setShader(null);
             // The central composition changes with the story beat.
             if(scene==0){
-                float radius=dp(49);stroke(c,0x887e63a5,dp(5));c.drawCircle(cx,cy,radius,paint);stroke(c,0xffd8b9f4,dp(5));c.drawArc(cx-radius,cy-radius,cx+radius,cy+radius,-90,Math.min(330,hours*30),false,paint);
+                float radius=dp(49);stroke(c,0x887e63a5,dp(5));c.drawCircle(cx,cy,radius,paint);stroke(c,0xffd8b9f4,dp(5));float arcReveal=Math.max(0f,Math.min(1f,t/1.45f));c.drawArc(cx-radius,cy-radius,cx+radius,cy+radius,-90,Math.min(330,hours*30)*arcReveal,false,paint);
                 fill(c,0xfff0e3ff);paint.setTextAlign(android.graphics.Paint.Align.CENTER);paint.setTypeface(android.graphics.Typeface.create("sans-serif-light",0));paint.setTextSize(dp(36));c.drawText(String.valueOf(hours),cx,cy+dp(12),paint);
                 fill(c,0xffc6afd9);paint.setTextSize(dp(9));paint.setTypeface(android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.BOLD));c.drawText("HOURS / DAY",cx,cy+dp(28),paint);
                 // Orbiting day markers.
@@ -223,10 +229,14 @@ new_block = r"""
                 stroke(c,0x887e63a5,dp(2));c.drawLine(left,nodeY,right,nodeY,paint);
                 String[] labels={"TRIGGER","SCROLL","LOST TIME"};String[] symbols={"!","↻","·"};
                 for(int i=0;i<3;i++){float x=left+(right-left)*i/2f;float bob=(float)Math.sin(t*1.4f-i*.8f)*dp(3);fill(c,i==1?0xffcaa4f1:0xff8b76a4);c.drawCircle(x,nodeY+bob,dp(i==1?18:14),paint);fill(c,0xff171321);paint.setTextAlign(android.graphics.Paint.Align.CENTER);paint.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);paint.setTextSize(dp(15));c.drawText(symbols[i],x,nodeY+bob+dp(5),paint);fill(c,0xffd6c5e8);paint.setTextSize(dp(8));c.drawText(labels[i],x,nodeY+dp(37),paint);}
+                // A travelling pulse follows the trigger → scroll → lost-time path.
+                float pathProgress=(t*.22f)%1f;float pathX=left+(right-left)*pathProgress;
+                paint.setShader(new android.graphics.RadialGradient(pathX,nodeY,dp(17),new int[]{0x99e8caff,0x557e59b4,0x007e59b4},null,android.graphics.Shader.TileMode.CLAMP));c.drawCircle(pathX,nodeY,dp(17),paint);paint.setShader(null);
+                fill(c,0xfff0dfff);c.drawCircle(pathX,nodeY,dp(4),paint);
                 fill(c,0xffe6d6f5);paint.setTextSize(dp(22));paint.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));c.drawText("A pattern, not a flaw",cx,cy-dp(48),paint);
             }else{
                 float baseY=cy+dp(36);stroke(c,0x997e63a5,dp(2));c.drawLine(w*.2f,baseY,w*.8f,baseY,paint);
-                for(int i=0;i<5;i++){float x=w*(.22f+i*.14f),height=dp(18+i*11);rect.set(x-dp(5),baseY-height,x+dp(5),baseY);paint.setShader(new android.graphics.LinearGradient(0,baseY-height,0,baseY,new int[]{0xffd9b8f5,0x557c55a8},null,android.graphics.Shader.TileMode.CLAMP));c.drawRoundRect(rect,dp(5),dp(5),paint);paint.setShader(null);}
+                for(int i=0;i<5;i++){float x=w*(.22f+i*.14f),height=dp(18+i*11);float reveal=Math.max(0f,Math.min(1f,(t-i*.22f)/1.25f));float shownHeight=height*reveal;rect.set(x-dp(5),baseY-shownHeight,x+dp(5),baseY);paint.setShader(new android.graphics.LinearGradient(0,baseY-height,0,baseY,new int[]{0xffd9b8f5,0x557c55a8},null,android.graphics.Shader.TileMode.CLAMP));c.drawRoundRect(rect,dp(5),dp(5),paint);paint.setShader(null);}
                 fill(c,0xffe6d6f5);paint.setTextAlign(android.graphics.Paint.Align.CENTER);paint.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));paint.setTextSize(dp(22));c.drawText("One clear next step",cx,cy-dp(48),paint);
                 fill(c,0xffc7afd9);paint.setTextSize(dp(9));paint.setTypeface(android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.BOLD));c.drawText("A ROUTINE BUILT AROUND YOUR GOAL",cx,baseY+dp(25),paint);
             }
