@@ -1,4 +1,4 @@
-from pathlib import Path
+# Visual-first Shreya story scenes; voice/TTS is intentionally deferred.\nfrom pathlib import Path
 
 p = Path("app/src/main/java/com/jeedaily/v3/CadenceActivity.java")
 s = p.read_text()
