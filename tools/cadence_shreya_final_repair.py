@@ -162,13 +162,13 @@ if old not in s:
     raise SystemExit('Onboarding pose anchor missing')
 s = s.replace(old, new, 1)
 
-old = 'LinearLayout words=new LinearLayout(this);words.setOrientation(LinearLayout.VERTICAL);words.addView(txt("What\\'s up? Ask me about Cadence, your focus or how to use a feature.",14,WHITE,true),m(-1,-2,0,6,0,0));Button setupVoice=button("Set up natural voice");setupVoice.setOnClickListener(v->configureShreyaVoice());words.addView(setupVoice,m(-1,dp(36),0,dp(7),0,0));Button muteVoice=button(shreyaVoicePrefs().getBoolean("muted",false)?"Voice off":"Voice on");muteVoice.setOnClickListener(v->{boolean off=!shreyaVoicePrefs().getBoolean("muted",false);shreyaVoicePrefs().edit().putBoolean("muted",off).apply();muteVoice.setText(off?"Voice off":"Voice on");});words.addView(muteVoice,m(-1,dp(32),0,dp(4),0,0));head.addView(words,new LinearLayout.LayoutParams(0,-2,1));content.addView(head,m(-1,-2,0,0,0,13));'
-new = 'LinearLayout words=new LinearLayout(this);words.setOrientation(LinearLayout.VERTICAL);words.addView(txt("What\\'s up? Ask me about Cadence, your focus or how to use a feature.",14,WHITE,true),m(-1,-2,0,6,0,0));words.addView(txt("✦  NATURAL VOICE · ACTIVE",9,0xffc7a6ef,true),m(-1,-2,0,dp(8),0,0));head.addView(words,new LinearLayout.LayoutParams(0,-2,1));content.addView(head,m(-1,-2,0,0,0,13));'
+old = 'LinearLayout words=new LinearLayout(this);words.setOrientation(LinearLayout.VERTICAL);words.addView(txt("What\'s up? Ask me about Cadence, your focus or how to use a feature.",14,WHITE,true),m(-1,-2,0,6,0,0));Button setupVoice=button("Set up natural voice");setupVoice.setOnClickListener(v->configureShreyaVoice());words.addView(setupVoice,m(-1,dp(36),0,dp(7),0,0));Button muteVoice=button(shreyaVoicePrefs().getBoolean("muted",false)?"Voice off":"Voice on");muteVoice.setOnClickListener(v->{boolean off=!shreyaVoicePrefs().getBoolean("muted",false);shreyaVoicePrefs().edit().putBoolean("muted",off).apply();muteVoice.setText(off?"Voice off":"Voice on");});words.addView(muteVoice,m(-1,dp(32),0,dp(4),0,0));head.addView(words,new LinearLayout.LayoutParams(0,-2,1));content.addView(head,m(-1,-2,0,0,0,13));'
+new = 'LinearLayout words=new LinearLayout(this);words.setOrientation(LinearLayout.VERTICAL);words.addView(txt("What\'s up? Ask me about Cadence, your focus or how to use a feature.",14,WHITE,true),m(-1,-2,0,6,0,0));words.addView(txt("✦  NATURAL VOICE · ACTIVE",9,0xffc7a6ef,true),m(-1,-2,0,dp(8),0,0));head.addView(words,new LinearLayout.LayoutParams(0,-2,1));content.addView(head,m(-1,-2,0,0,0,13));'
 if old not in s:
     raise SystemExit('Voice setup/mute controls anchor missing')
 s = s.replace(old, new, 1)
 old = 'mic.setOnClickListener(v->startShreyaListening(input,answer,mic));'
-new = 'mic.setOnClickListener(v->startShreyaListening(input,answer,mic));speakShreya("Hi, I\\'m Shreya. What\\'s on your mind?");'
+new = 'mic.setOnClickListener(v->startShreyaListening(input,answer,mic));speakShreya("Hi, I\'m Shreya. What\'s on your mind?");'
 if old not in s:
     raise SystemExit('Assistant greeting anchor missing')
 s = s.replace(old, new, 1)
