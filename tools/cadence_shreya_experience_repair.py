@@ -73,7 +73,7 @@ avatar = r"""    private android.widget.FrameLayout shreyaAvatarFrame(String moo
             squash=android.animation.ObjectAnimator.ofFloat(character,"scaleX",1f,1.012f,1f);
             stretch=android.animation.ObjectAnimator.ofFloat(character,"scaleY",1f,1.018f,1f);
         }
-        long duration="celebrate".equals(mood)?950L:"thinking".equals(mood)?2800L:1900L;
+        long duration="celebrate".equals(mood)?950L:"thinking".equals(mood)?2800L:"reflective".equals(mood)?3100L:"concern".equals(mood)?2500L:"reassure".equals(mood)?2200L:1900L;
         android.animation.AnimatorSet motion=new android.animation.AnimatorSet();
         for(android.animation.Animator a:new android.animation.Animator[]{lift,tilt,squash,stretch}){
             ((android.animation.ValueAnimator)a).setDuration(duration);
