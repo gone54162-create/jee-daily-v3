@@ -1,3 +1,4 @@
+# Rebuild with stricter emulator startup and app smoke verification.
 # Rebuild after aligning the required-answer gate with all nine onboarding steps.
 # Rebuild after syntax correction in mandatory interview gate.
 # Rebuild after aligning Shreya onboarding validation with the actual six-step interview.
