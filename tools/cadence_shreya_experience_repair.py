@@ -68,13 +68,6 @@ avatar = r'''    private android.widget.FrameLayout shreyaAvatarFrame(String moo
         return frame;
     }'''
 
-s=s.replace("    private android.media.MediaPlayer shreyaPlayer;","    private android.media.MediaPlayer shreyaPlayer;\\n    private TextView shreyaVoiceStatusView;\\n    private String lastShreyaSpeech=\\\"\\\";",1)
-s=s.replace("        final String spoken=text.trim();","        final String spoken=text.trim();\\n        lastShreyaSpeech=spoken;\\n        if(shreyaVoiceStatusView!=null)runOnUiThread(()->shreyaVoiceStatusView.setText(\\\"✦  NEURAL VOICE · CONNECTING\\\"));",1)
-s=s.replace("        intro.addView(txt(\\\"✦  NEURAL VOICE · AUTO-PLAY\\\",9,0xffc7a6ef,true));","        TextView voiceStatus=txt(\\\"✦  NEURAL VOICE · READY\\\",9,0xffc7a6ef,true);shreyaVoiceStatusView=voiceStatus;voiceStatus.setOnClickListener(v->speakShreya(lastShreyaSpeech));intro.addView(voiceStatus);",1)
-s=s.replace("                shreyaPlayer.setOnPreparedListener(android.media.MediaPlayer::start);","                shreyaPlayer.setOnPreparedListener(mp->{if(shreyaVoiceStatusView!=null)shreyaVoiceStatusView.setText(\\\"✦  NEURAL VOICE · PLAYING\\\");mp.start();});",1)
-s=s.replace("                shreyaPlayer.setOnCompletionListener(mp->{mp.release();if(shreyaPlayer==mp)shreyaPlayer=null;ready.delete();});","                shreyaPlayer.setOnCompletionListener(mp->{mp.release();if(shreyaPlayer==mp)shreyaPlayer=null;ready.delete();if(shreyaVoiceStatusView!=null)shreyaVoiceStatusView.setText(\\\"✦  NEURAL VOICE · READY\\\");});",1)
-s=s.replace("}catch(Exception e){if(file!=null)file.delete();runOnUiThread(()->android.widget.Toast.makeText(this,\\\"Shreya's voice service is temporarily unavailable. Check your connection and try again.\\\",android.widget.Toast.LENGTH_LONG).show());}","}catch(Exception e){if(file!=null)file.delete();runOnUiThread(()->{if(shreyaVoiceStatusView!=null)shreyaVoiceStatusView.setText(\\\"✦  VOICE UNAVAILABLE · TAP TO RETRY\\\");});}",1)
-s=s.replace("I'm going to ask a few specific questions, then connect your answers into a practical focus plan. No judgement and no fake productivity maths.","Hi, I'm Shreya, your Cadence companion. I'll ask a few questions, understand your phone habits, and help build a practical focus plan. No judgement and no fake productivity maths.",1)
 
 
 s=s.replace('    private android.media.MediaPlayer shreyaPlayer;','    private android.media.MediaPlayer shreyaPlayer;\\n    private TextView shreyaVoiceStatusView;\\n    private String lastShreyaSpeech="";',1)
