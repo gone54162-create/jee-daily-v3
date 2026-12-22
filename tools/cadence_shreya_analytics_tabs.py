@@ -1,3 +1,4 @@
+# Rebuild after fixing Piper WAV header initialization.
 # Rebuild with response-body diagnostics for hosted neural voice synthesis.
 # Rebuild with stricter emulator startup and app smoke verification.
 # Rebuild after aligning the required-answer gate with all nine onboarding steps.
