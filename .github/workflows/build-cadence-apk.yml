@@ -443,6 +443,10 @@ jobs:
 
       - name: Apply visual companion guide and remove robotic system voice
         run: python3 tools/cadence_shreya_visual_voice_fix.py
+      - name: Repair Shreya artwork transparency and remove checkerboard artifacts
+        run: |
+          python3 -m pip install --quiet opencv-python-headless scipy
+          python3 tools/cadence_shreya_alpha_repair.py
 
       - name: Remove direct microphone permission and delegate optional voice input
         run: python3 tools/cadence_sensitive_permission_repair.py
