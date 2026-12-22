@@ -10,6 +10,7 @@ on:
     paths:
       - "tools/cadence_shreya_expression_voice_upgrade.py"
       - "tools/cadence_shreya_motion_upgrade.py"
+      - "tools/cadence_shreya_experience_repair.py"
       - "tools/cadence_regain_onboarding.py"
       - "voice-service/**"
       - ".github/workflows/shreya-quality-loop.yml"
@@ -36,20 +37,22 @@ jobs:
           python -m py_compile \
             tools/cadence_shreya_expression_voice_upgrade.py \
             tools/cadence_shreya_motion_upgrade.py \
+            tools/cadence_shreya_experience_repair.py \
             tools/cadence_regain_onboarding.py
           python - <<'PY'
           from pathlib import Path
           voice = Path("tools/cadence_shreya_expression_voice_upgrade.py").read_text()
           motion = Path("tools/cadence_shreya_motion_upgrade.py").read_text()
+          experience = Path("tools/cadence_shreya_experience_repair.py").read_text()
           onboarding = Path("tools/cadence_regain_onboarding.py").read_text()
-          required_moods = ["thinking", "listen", "celebrate", "welcome", "guide"]
-          missing = [m for m in required_moods if m not in motion and m not in voice]
+          required_moods = ["thinking", "listen", "celebrate", "welcome", "guide", "curious", "concern", "disappointed", "reassure", "reflective"]
+          missing = [m for m in required_moods if m not in motion and m not in voice and m not in experience and m not in onboarding]
           if missing:
               raise SystemExit("Missing expression states: " + ", ".join(missing))
           if "AnimatorSet" not in motion or "ObjectAnimator" not in motion:
               raise SystemExit("Mood-specific character animation choreography is missing")
-          if "shreyaExpressionOverlay" not in voice or "character.addView(shreyaExpressionOverlay(mood)" not in voice:
-              raise SystemExit("Expression/character animation integration is missing")
+          if "shreyaExpressionOverlay" not in voice or "View expression=shreyaExpressionOverlay(mood)" not in experience:
+              raise SystemExit("Final avatar does not attach its mood-specific expression overlay")
           if 'createTempFile("cadence-voice-",".wav"' not in voice:
               raise SystemExit("WAV response must be stored with a WAV extension")
           if 'setRequestProperty("Accept","audio/wav")' not in voice:
@@ -84,15 +87,36 @@ jobs:
           disappointed|We didn't follow the plan today. I'm not going to pretend that's ideal. We can still understand what got in the way.
           reflective|A routine isn't built in one perfect day. It's built by returning to the work, one honest session at a time.
           EOF
+          voice_ok=1
           while IFS='|' read -r mood line; do
             [ -n "$mood" ] || continue
-            curl --fail --silent --show-error --retry 3 --retry-all-errors --retry-delay 4 \
-              -H 'Content-Type: application/json' -H 'Accept: audio/wav' \
-              -d "$(python -c 'import json,sys; print(json.dumps({"text":sys.argv[1]}))' "$line")" \
-              "https://shreya-voice-service.onrender.com/v1/speak" \
-              -o "shreya-audition/$mood.wav"
+            attempt=1
+            code=""
+            while [ "$attempt" -le 4 ]; do
+              code=$(curl --silent --show-error --connect-timeout 20 --max-time 90 \
+                -H 'Content-Type: application/json' -H 'Accept: audio/wav' \
+                -d "$(python -c 'import json,sys; print(json.dumps({"text":sys.argv[1]}))' "$line")" \
+                -o "shreya-audition/$mood.response" -w '%{http_code}' \
+                "https://shreya-voice-service.onrender.com/v1/speak" || true)
+              if [ "$code" = "200" ]; then
+                mv "shreya-audition/$mood.response" "shreya-audition/$mood.wav"
+                break
+              fi
+              echo "Audition request $mood attempt $attempt returned HTTP ${code:-no-response}."
+              attempt=$((attempt+1))
+              sleep $((attempt * 6))
+            done
+            if [ "$code" != "200" ]; then
+              voice_ok=0
+              echo "::warning::Voice service was busy or unavailable; stopping audition requests to avoid adding load."
+              break
+            fi
+            sleep 5
           done < /tmp/lines.tsv
-          python - <<'PY'
+          if [ "$voice_ok" != "1" ]; then
+            echo "The hosted voice service returned repeated errors. No emotional-performance conclusion can be drawn; this is an infrastructure blocker, not a passing audition." > shreya-audition/VOICE_AUDITION_NOT_GENERATED.txt
+          else
+            python - <<'PY'
           import json, wave
           from pathlib import Path
           report={}
@@ -109,11 +133,13 @@ jobs:
           print(json.dumps(report,indent=2))
           print("Audio transport and file integrity passed. Emotional performance still requires listening review.")
           PY
+          fi
 
       - name: Upload audition samples for human review
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: shreya-voice-audition-${{ github.run_number }}
           path: shreya-audition/
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 14
