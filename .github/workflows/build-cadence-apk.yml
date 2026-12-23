@@ -569,17 +569,6 @@ jobs:
               settings.pluginManagement.repositories.gradlePluginPortal()
               settings.pluginManagement.repositories.mavenCentral()
           }
-          gradle.projectsEvaluated {
-              rootProject.allprojects { project ->
-                  project.repositories.clear()
-                  project.repositories.google()
-                  project.repositories.maven {
-                      name = "GoogleMavenCentralMirror"
-                      url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
-                  }
-                  project.repositories.mavenCentral()
-              }
-          }
           GRADLE
           gradle --no-daemon --max-workers=2 -I /tmp/cadence-maven-mirror.init.gradle assembleDebug
 
