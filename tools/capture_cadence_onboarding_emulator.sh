@@ -8,8 +8,16 @@ mkdir -p "$OUT"
 adb wait-for-device
 test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
 adb install -r app/build/outputs/apk/debug/app-debug.apk
+# Capture a clean, package-specific runtime trace immediately after first launch.
+adb logcat -c
 adb shell monkey -p "$PACKAGE" 1
 sleep 12
+adb logcat -d -v threadtime > "$OUT/logcat-initial-launch.txt"
+if grep -q "FATAL EXCEPTION" "$OUT/logcat-initial-launch.txt" && grep -q "Process: $PACKAGE" "$OUT/logcat-initial-launch.txt"; then
+  echo "Cadence crashed on its first launch; AndroidRuntime trace follows:"
+  grep -A45 -B8 -E "FATAL EXCEPTION|Process: $PACKAGE" "$OUT/logcat-initial-launch.txt" | tail -100
+  exit 1
+fi
 adb shell pidof "$PACKAGE"
 adb shell screencap -p /sdcard/cadence-home.png
 adb pull /sdcard/cadence-home.png "$OUT/cadence-home.png"
@@ -20,8 +28,15 @@ PREFS='<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><int name="s
 for scene in $(seq 0 16); do
   adb shell am force-stop "$PACKAGE"
   printf "$PREFS" "$scene" | adb shell "run-as $PACKAGE sh -c 'mkdir -p shared_prefs && cat > shared_prefs/cadence_shreya.xml'"
+  adb logcat -c
   adb shell monkey -p "$PACKAGE" 1 >/dev/null
   sleep 12
+  adb logcat -d -v threadtime > "$OUT/logcat-step-$scene.txt"
+  if grep -q "FATAL EXCEPTION" "$OUT/logcat-step-$scene.txt" && grep -q "Process: $PACKAGE" "$OUT/logcat-step-$scene.txt"; then
+    echo "Cadence crashed at onboarding step $scene; AndroidRuntime trace follows:"
+    grep -A45 -B8 -E "FATAL EXCEPTION|Process: $PACKAGE" "$OUT/logcat-step-$scene.txt" | tail -100
+    exit 1
+  fi
   adb exec-out screencap -p > "$OUT/step-$scene.png"
   test -s "$OUT/step-$scene.png" || { echo "Missing screenshot for onboarding step $scene"; exit 1; }
 done
