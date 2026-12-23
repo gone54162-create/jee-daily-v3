@@ -58,7 +58,8 @@ jobs:
             "star-built India/time constellation",
             "human profile assembled from particles",
             "perspective focus cube",
-            "content.animate().alpha(1f).translationY(0f)",
+            "content.setAlpha(1f);content.setTranslationY(dp(10));",
+            "content.animate().translationY(0f)",
             "mascotSize",
             "poseStage.addView(mascot,poseLp)",
             "ObjectAnimator.ofFloat(mascot,\"rotation\",-2.4f,2.4f)"
