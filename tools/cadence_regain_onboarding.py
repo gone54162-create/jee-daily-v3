@@ -11,8 +11,10 @@ new_block = r"""
         nav.setVisibility(View.GONE);
         content.removeAllViews();
         content.setPadding(dp(18),dp(12),dp(18),dp(20));
-        content.setAlpha(0f);content.setTranslationY(dp(14));
-        content.animate().alpha(1f).translationY(0f).setDuration(420).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        // Keep the persistent dark page surface visible while the new scene is laid out.
+        // Fading the entire content container from alpha 0 exposed a black frame on every step.
+        content.setAlpha(1f);content.setTranslationY(dp(10));
+        content.animate().translationY(0f).setDuration(300).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
         final android.content.SharedPreferences prefs=getSharedPreferences("cadence_shreya",MODE_PRIVATE);
         int step=Math.max(0,Math.min(16,prefs.getInt("step",0)));
         String goal=prefs.getString("goal_path","JEE");
