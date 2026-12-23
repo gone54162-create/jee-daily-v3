@@ -532,6 +532,9 @@ jobs:
       - name: Apply adaptive cinematic Shreya onboarding only
         run: python3 tools/cadence_regain_onboarding.py
 
+      - name: Install approved Shreya poses, immersive story layout and QA multi-select
+        run: python3 tools/cadence_onboarding_visual_multiselect_upgrade.py
+
       - name: Verify onboarding integration without changing protected app pages
         run: |
           python3 - <<'PY'
