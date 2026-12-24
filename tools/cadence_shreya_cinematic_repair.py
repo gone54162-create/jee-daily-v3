@@ -27,7 +27,7 @@ s=s.replace(old,new,1)
 
 # Give each chapter its own environment rather than recycling the same night-city plates.
 old='''final int[] backgrounds={0,1,3,4,5};'''
-new='''final String[] backgrounds={"desk","night","forest","mountain","aurora"};'''
+new='''final int[] backgrounds={0,1,3,4,5};'''
 if old not in s: raise SystemExit("Five-scene environment array anchor missing")
 s=s.replace(old,new,1)
 old='''int rid=getResources().getIdentifier("cadence_scene_"+backgrounds[scene[0]],"drawable",getPackageName());'''
