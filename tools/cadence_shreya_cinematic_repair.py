@@ -4,13 +4,8 @@ import re
 p=Path("app/src/main/java/com/jeedaily/v3/CadenceActivity.java")
 s=p.read_text()
 
-# The cinematic onboarding patch replaces the premium screen after the premium redesign.
-old='''CadenceUiSounds.play(this,step==16?"complete":"select");if(step==16){p.edit().putBoolean("completed",true).putInt("step",17).apply();stopCinematicScore();show("focus");}else{p.edit().putInt("step",step+1).apply();show("shreya_onboarding");}'''
-new='''CadenceUiSounds.play(this,step==16?"complete":"select");if(step==16){p.edit().putInt("step",17).putInt("story_step",0).apply();show("shreya_story");}else{p.edit().putInt("step",step+1).apply();show("shreya_onboarding");}'''
-if old not in s: raise SystemExit("Cinematic onboarding completion route anchor missing")
-s=s.replace(old,new,1)
-
-# Restore five visible chapter labels in the 17-question journey.
+# The cinematic onboarding script already routes step 16 into shreya_story.
+# Restore the fifth visible chapter label and name the final action clearly.
 old='''words.addView(txt(step==0?"CHAPTER 01  ·  THE BEGINNING":step<9?"CHAPTER 02  ·  YOUR RHYTHM":step<15?"CHAPTER 03  ·  YOUR DIRECTION":"CHAPTER 04  ·  THE FIRST STEP",9,0xffd4bce9,true),m(-1,-2,0,0,0,9));'''
 new='''words.addView(txt(step<=3?"CHAPTER 01  ·  THE BEGINNING":step<=7?"CHAPTER 02  ·  YOUR RHYTHM":step<=10?"CHAPTER 03  ·  THE PATTERN":step<=13?"CHAPTER 04  ·  THE PLAN":"CHAPTER 05  ·  THE FIRST STEP",9,0xffd4bce9,true),m(-1,-2,0,0,0,9));'''
 if old not in s: raise SystemExit("Four-chapter label anchor missing")
@@ -18,26 +13,6 @@ s=s.replace(old,new,1)
 old='''Button next=button(step==0?"Enter the story":step==16?"Begin with Cadence":"Continue");'''
 new='''Button next=button(step==0?"Enter the story":step==16?"Begin your story":"Continue");'''
 if old not in s: raise SystemExit("Final onboarding CTA anchor missing")
-s=s.replace(old,new,1)
-
-# Make the final action accurately describe the cinematic chapter sequence.
-old='''Button next=button(step==0?"Begin":step==16?"Start Cadence":"Continue");'''
-new='''Button next=button(step==0?"Begin":step==16?"Begin your story":"Continue");'''
-if old not in s: raise SystemExit("Final onboarding CTA anchor missing")
-s=s.replace(old,new,1)
-
-# Restore a visible five-chapter structure across all 17 onboarding questions.
-old='''android.widget.ProgressBar bar=new android.widget.ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);bar.setMax(total);bar.setProgress(step+1);bar.setProgressTintList(android.content.res.ColorStateList.valueOf(0xffb69acb));box.addView(bar,m(-1,dp(3),0,0,0,14));'''
-new='''android.widget.ProgressBar bar=new android.widget.ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);bar.setMax(total);bar.setProgress(step+1);bar.setProgressTintList(android.content.res.ColorStateList.valueOf(0xffb69acb));box.addView(bar,m(-1,dp(3),0,0,0,9));
-        String[] chapterNames={"THE BEGINNING","YOUR RHYTHM","THE PATTERN","THE PLAN","THE FIRST STEP"};
-        int chapterIndex=step<=3?0:step<=7?1:step<=10?2:step<=13?3:4;
-        LinearLayout chapterRail=new LinearLayout(this);chapterRail.setOrientation(LinearLayout.VERTICAL);chapterRail.setPadding(dp(12),dp(9),dp(12),dp(9));chapterRail.setBackground(bg(0xff17141e,13));
-        LinearLayout chapterBars=new LinearLayout(this);chapterBars.setGravity(Gravity.CENTER_VERTICAL);
-        for(int i=0;i<5;i++){View segment=new View(this);segment.setBackground(bg(i<=chapterIndex?0xffb58cdb:0xff393340,8));LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(0,dp(3),1f);sp.setMargins(dp(2),0,dp(2),0);chapterBars.addView(segment,sp);}
-        chapterRail.addView(chapterBars,m(-1,dp(4),0,0,0,6));
-        chapterRail.addView(txt("CHAPTER 0"+(chapterIndex+1)+"  /  "+chapterNames[chapterIndex],9,0xffd4c0eb,true));
-        box.addView(chapterRail,m(-1,-2,0,0,0,14));'''
-if old not in s: raise SystemExit("Onboarding progress rail anchor missing")
 s=s.replace(old,new,1)
 
 # Put a continuously animated, scene-specific foreground layer above the photographic plate.
