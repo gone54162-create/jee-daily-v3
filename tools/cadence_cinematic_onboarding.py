@@ -92,7 +92,66 @@ else:
  if anchor not in s: raise SystemExit('Could not find Activity lifecycle insertion point')
  s=s.replace(anchor,'    @Override protected void onDestroy(){stopCinematicScore();super.onDestroy();}\n\n'+anchor,1)
 p.write_text(s)
-g=root/'app/build.gradle';t=g.read_text();t=re.sub(r'versionCode\s+\d+','versionCode 39',t,count=1);t=re.sub(r"versionName\s+(['\"])[^'\"]+\1","versionName '1.38'",t,count=1);g.write_text(t)
+
+# Add the answer-driven cinematic interpretation as a distinct final act.
+s=p.read_text()
+route='        if(target.equals("shreya_onboarding")) { renderShreyaOnboarding(); }'
+if 'renderShreyaStory();' not in s:
+    if route not in s: raise SystemExit('Shreya story route anchor missing')
+    s=s.replace(route,route+'\n        else if(target.equals("shreya_story")) { renderShreyaStory(); }',1)
+old='if(step==16){p.edit().putBoolean("completed",true).putInt("step",17).apply();stopCinematicScore();show("focus");}else{p.edit().putInt("step",step+1).apply();show("shreya_onboarding");}'
+new='if(step==16){p.edit().putInt("step",17).putInt("story_step",0).apply();show("shreya_story");}else{p.edit().putInt("step",step+1).apply();show("shreya_onboarding");}'
+if old not in s: raise SystemExit('Shreya final-step transition anchor missing')
+s=s.replace(old,new,1)
+anchor='    private void toastOnboarding(String s){'
+if 'private void renderShreyaStory()' not in s:
+    story=r'''    private String shreyaStoryMulti(android.content.SharedPreferences p,String key,String fallback){
+        try{org.json.JSONArray a=new org.json.JSONArray(p.getString(key,"[]"));java.util.ArrayList<String> v=new java.util.ArrayList<>();for(int i=0;i<a.length();i++)v.add(a.optString(i));return v.isEmpty()?fallback:android.text.TextUtils.join(", ",v);}catch(Exception e){return fallback;}
+    }
+    private String shreyaStoryAdvice(android.content.SharedPreferences p){
+        String change=p.getString("first_change","Track my routine for a week first").toLowerCase(java.util.Locale.ROOT);
+        if(change.contains("short-form"))return "Set a modest boundary for short-form apps, then protect one study window. Keep the limit realistic and review it after seven days.";
+        if(change.contains("interrupt"))return "Reduce interruptions during one planned work window. Start with the notifications and apps you identified, not every app on your phone.";
+        if(change.contains("starting"))return "Make the first action tiny: open one topic, solve one question, or review one page. Then use a protected Focus session.";
+        if(change.contains("study window"))return "Protect one repeatable study window in your preferred time of day. Give it a clear task and a defined finish.";
+        return "Track your routine for seven days before tightening limits. Use the measured pattern to decide what deserves a boundary.";
+    }
+    private void renderShreyaStory(){
+        nav.setVisibility(View.GONE);content.removeAllViews();content.setPadding(0,0,0,dp(16));
+        android.content.SharedPreferences p=getSharedPreferences("cadence_shreya",MODE_PRIVATE);
+        final int[] scene={Math.max(0,Math.min(4,p.getInt("story_step",0)))};
+        final String goal=p.getString("goal","your goal"),phone=p.getString("phone_time","Not sure"),rhythm=p.getString("rhythm","Still finding a routine"),window=p.getString("schedule_pref","Different every day"),target=p.getString("focus_target","1 hour"),pull=shreyaStoryMulti(p,"distractions","the usual digital interruptions"),interrupted=shreyaStoryMulti(p,"interrupted","the things you want to make time for"),subjects=shreyaStoryMulti(p,"subjects","your priorities");
+        final String[] titles={"The pattern comes into focus.","Where attention gets pulled.","What your answers tell me.","A plan that fits your real day.","Your next chapter starts here."};
+        final String[] chapters={"CHAPTER 01  ·  THE PATTERN","CHAPTER 02  ·  THE FRICTION","CHAPTER 03  ·  THE INTERPRETATION","CHAPTER 04  ·  THE INTERVENTION","CHAPTER 05  ·  THE BEGINNING"};
+        final String[] dialogue={
+            "You told me you're working towards "+goal+". Your phone use estimate is "+phone.toLowerCase(java.util.Locale.ROOT)+" a day, and your usual rhythm is: "+rhythm.toLowerCase(java.util.Locale.ROOT)+". That is our starting picture—not a judgement.",
+            "You selected "+pull+" as distractions. You also said "+interrupted+" can get pushed aside. I won't assume every minute on your phone is wasted. The useful question is: which interruptions repeatedly get in the way of what matters to you?",
+            "Here's the pattern I can reasonably infer from your answers: your priorities include "+subjects+", your preferred focus window is "+window.toLowerCase(java.util.Locale.ROOT)+", and your chosen repeatable target is "+target+". These are your reports, not hidden measurements. We can test this picture against real usage data later.",
+            "You chose: "+p.getString("first_change","Track my routine for a week first")+". "+shreyaStoryAdvice(p)+" Your first experiment should happen during "+window.toLowerCase(java.util.Locale.ROOT)+". Keep it small enough to repeat.",
+            "Cadence can help you protect that window with Focus, create boundaries for selected apps in Blocks, and compare actual Android usage over time if you enable Usage Access. Your first goal is "+target+". Start with one ordinary day. Then we learn and adjust together."
+        };
+        final int[] backgrounds={0,1,3,4,5};final String[] moods={"thinking","explain","guide","point","celebrate"};
+        android.widget.FrameLayout stage=new android.widget.FrameLayout(this);stage.setClipChildren(true);stage.setBackgroundColor(0xff08070d);
+        ImageView backdrop=new ImageView(this);backdrop.setScaleType(ImageView.ScaleType.CENTER_CROP);int rid=getResources().getIdentifier("cadence_scene_"+backgrounds[scene[0]],"drawable",getPackageName());if(rid!=0)backdrop.setImageResource(rid);backdrop.setScaleX(1.12f);backdrop.setScaleY(1.12f);stage.addView(backdrop,new FrameLayout.LayoutParams(-1,-1));
+        View shade=new View(this);shade.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0x18000000,0x48080610,0xe908070d,0xff08070d}));stage.addView(shade,new FrameLayout.LayoutParams(-1,-1));
+        LinearLayout top=new LinearLayout(this);top.setOrientation(LinearLayout.VERTICAL);top.setPadding(dp(22),dp(20),dp(22),0);top.addView(txt("CADENCE  /  SHREYA'S INTERPRETATION",9,0xffe2d5ef,true));TextView chapter=txt(chapters[scene[0]],9,0xffc8a8ee,true);chapter.setPadding(0,dp(12),0,0);top.addView(chapter);stage.addView(top,new FrameLayout.LayoutParams(-1,-2,Gravity.TOP));
+        LinearLayout center=new LinearLayout(this);center.setOrientation(LinearLayout.VERTICAL);center.setGravity(Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);center.setPadding(dp(24),0,dp(24),dp(20));
+        FrameLayout avatar=shreyaAvatarFrame(moods[scene[0]],150,166);center.addView(avatar,new LinearLayout.LayoutParams(dp(150),dp(166)));TextView title=txt(titles[scene[0]],25,0xfffaf7ff,true);title.setGravity(Gravity.CENTER);title.setLineSpacing(dp(2),1f);center.addView(title,m(-1,-2,0,dp(8),0,12));TextView words=txt(dialogue[scene[0]],14,0xffe7e0ee,false);words.setGravity(Gravity.CENTER);words.setLineSpacing(dp(4),1.08f);center.addView(words,m(-1,-2,0,0,0,0));stage.addView(center,new FrameLayout.LayoutParams(-1,-1));
+        content.addView(stage,m(-1,dp(560),0,0,0,0));
+        ObjectAnimator zoom=ObjectAnimator.ofFloat(backdrop,"scaleX",1.10f,1.19f);zoom.setDuration(11500);zoom.setRepeatCount(-1);zoom.setRepeatMode(ObjectAnimator.REVERSE);zoom.setInterpolator(new AccelerateDecelerateInterpolator());zoom.start();ObjectAnimator pan=ObjectAnimator.ofFloat(backdrop,"translationX",0f,-dp(15));pan.setDuration(15000);pan.setRepeatCount(-1);pan.setRepeatMode(ObjectAnimator.REVERSE);pan.start();
+        LinearLayout controls=new LinearLayout(this);controls.setOrientation(LinearLayout.VERTICAL);controls.setPadding(dp(20),dp(14),dp(20),0);LinearLayout dots=new LinearLayout(this);dots.setGravity(Gravity.CENTER);
+        for(int i=0;i<5;i++){View dot=new View(this);dot.setBackground(bg(i==scene[0]?0xffc8a0f0:0xff49424f,20));LinearLayout.LayoutParams dl=new LinearLayout.LayoutParams(dp(i==scene[0]?22:6),dp(5));dl.setMargins(dp(3),0,dp(3),0);dots.addView(dot,dl);}controls.addView(dots,m(-1,dp(12),0,0,0,12));
+        Button next=button(scene[0]==4?"Enter Cadence":"Continue the story  ›");next.setOnClickListener(v->{if(scene[0]<4){p.edit().putInt("story_step",scene[0]+1).apply();CadenceUiSounds.play(this,"page");show("shreya_story");}else{p.edit().putBoolean("completed",true).putInt("step",17).remove("story_step").apply();stopCinematicScore();CadenceUiSounds.play(this,"complete");show("focus");}});controls.addView(next,m(-1,dp(50),0,0,0,7));
+        LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.CENTER);TextView back=txt(scene[0]>0?"‹  Previous":"‹  Review answers",10,0xffbdb2ca,true);back.setPadding(dp(14),dp(8),dp(14),dp(8));back.setOnClickListener(v->{if(scene[0]>0){p.edit().putInt("story_step",scene[0]-1).apply();show("shreya_story");}else{p.edit().putInt("step",16).apply();show("shreya_onboarding");}});actions.addView(back);TextView skip=txt("SKIP STORY",9,0xff8e849a,true);skip.setPadding(dp(14),dp(8),dp(14),dp(8));skip.setOnClickListener(v->{p.edit().putBoolean("completed",true).putInt("step",17).remove("story_step").apply();stopCinematicScore();show("focus");});actions.addView(skip);controls.addView(actions,m(-1,-2,0,0,0,0));content.addView(controls,m(-1,-2,0,0,0,0));
+        speakShreya(dialogue[scene[0]]);
+    }
+
+'''
+    if anchor not in s: raise SystemExit('Shreya story insertion anchor missing')
+    s=s.replace(anchor,story+anchor,1)
+p.write_text(s)
+
+g=root/'app/build.gradle';t=g.read_text();t=re.sub(r'versionCode\s+\d+','versionCode 40',t,count=1);t=re.sub(r"versionName\s+(['\"])[^'\"]+\1","versionName '1.39'",t,count=1);g.write_text(t)
 for i in range(6):
  if not (out/f'cadence_scene_{i}.jpg').exists():raise SystemExit('Missing cinematic plate')
 print('Cinematic onboarding patch complete')
