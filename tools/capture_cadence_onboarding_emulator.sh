@@ -18,9 +18,9 @@ if grep -q "FATAL EXCEPTION" "$OUT/logcat-initial-launch.txt" && grep -q "Proces
   grep -A45 -B8 -E "FATAL EXCEPTION|Process: $PACKAGE" "$OUT/logcat-initial-launch.txt" | tail -100
   exit 1
 fi
-adb shell pidof "$PACKAGE"
-adb shell screencap -p /sdcard/cadence-home.png
-adb pull /sdcard/cadence-home.png "$OUT/cadence-home.png"
+# pidof can return non-zero on a fresh emulator while the Activity is visible.
+adb shell pidof "$PACKAGE" || true
+adb exec-out screencap -p > "$OUT/cadence-home.png"
 test -s "$OUT/cadence-home.png"
 
 # Capture each onboarding state without UIAutomator dumps or long screen recordings.
@@ -37,7 +37,11 @@ for scene in $(seq 0 16); do
     grep -A45 -B8 -E "FATAL EXCEPTION|Process: $PACKAGE" "$OUT/logcat-step-$scene.txt" | tail -100
     exit 1
   fi
-  adb exec-out screencap -p > "$OUT/step-$scene.png"
+  adb exec-out screencap -p > "$OUT/step-$scene.png" || {
+    echo "ADB screenshot failed at onboarding step $scene"
+    adb devices -l || true
+    exit 1
+  }
   test -s "$OUT/step-$scene.png" || { echo "Missing screenshot for onboarding step $scene"; exit 1; }
 done
 BRANCH_PREFS='<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><int name="step" value="%s" /><string name="goal_path">%s</string><string name="phone_time">4–6 hours</string><string name="distraction">Short videos</string><string name="challenge">I struggle to concentrate</string><string name="routine">Good days and bad days</string><string name="study_goal">3–4 hours</string><string name="subject_focus">%s</string><string name="resources">%s</string></map>'
