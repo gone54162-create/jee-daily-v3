@@ -262,7 +262,7 @@ s = s.replace(anchor,welcome+anchor,1)
 # A compact Shreya dialogue panel appears below the answer controls, like the approved storyboard.
 anchor = '                if(choices!=null) onboardingChoices(prefs,key,choices);'
 panel = '''                if(choices!=null) onboardingChoices(prefs,key,choices);
-                if(step>=1&&step<=8){
+                if(step>=0&&step<=8){
                     LinearLayout dialogue=new LinearLayout(this);
                     dialogue.setOrientation(LinearLayout.HORIZONTAL);
                     dialogue.setGravity(Gravity.CENTER_VERTICAL);
