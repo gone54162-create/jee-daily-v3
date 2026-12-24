@@ -532,6 +532,26 @@ jobs:
       - name: Apply adaptive cinematic Shreya onboarding only
         run: python3 tools/cadence_regain_onboarding.py
 
+      - name: Download exact approved Shreya artwork from issue attachment
+        run: |
+          mkdir -p tools
+          curl --fail --location --retry 3 --retry-delay 2 \
+            "https://github.com/user-attachments/assets/3cf51544-531b-4c86-9ea1-622e96466804" \
+            --output tools/shreya_approved_poses_atlas.png
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('tools/shreya_approved_poses_atlas.png')
+          data=p.read_bytes()
+          if not data.startswith(b'\\x89PNG\\r\\n\\x1a\\n'):
+              raise SystemExit('Downloaded Shreya attachment is not a PNG')
+          from PIL import Image
+          with Image.open(p) as im:
+              im.load()
+              if im.width % 3 or im.height % 3 or im.width != im.height:
+                  raise SystemExit(f'Expected square 3x3 Shreya atlas, got {im.size}')
+          print(f'Validated approved Shreya atlas: {len(data)} bytes')
+          PY
+
       - name: Install approved Shreya poses, immersive story layout and QA multi-select
         run: python3 tools/cadence_onboarding_visual_multiselect_upgrade.py
 
