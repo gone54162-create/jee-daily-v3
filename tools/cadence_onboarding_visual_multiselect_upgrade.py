@@ -27,7 +27,7 @@ try:
             raise SystemExit("Decoded approved Shreya atlas does not have a PNG signature")
         raw = decoded
     # Rebuild PNG chunk CRCs: the supplied atlas has a damaged PLTE CRC.
-    if raw.startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
+    if True:
         repaired = bytearray(raw[:8])
         offset = 8
         while offset + 12 <= len(raw):
