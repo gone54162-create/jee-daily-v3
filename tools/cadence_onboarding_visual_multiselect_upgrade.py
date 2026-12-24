@@ -18,12 +18,12 @@ try:
     raw = ASSET.read_bytes()
     # The repository stores this binary PNG as base64 text (the decoded bytes
     # begin with the PNG signature), not as a directly-openable .png file.
-    if not raw.startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
+    if not raw.startswith(b"\x89PNG\r\n\x1a\n"):
         try:
             decoded = base64.b64decode(b"".join(raw.split()), validate=True)
         except (binascii.Error, ValueError) as exc:
             raise SystemExit(f"Approved Shreya pose atlas is neither PNG nor valid base64: {exc}")
-        if not decoded.startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
+        if not decoded.startswith(b"\x89PNG\r\n\x1a\n"):
             raise SystemExit("Decoded approved Shreya atlas does not have a PNG signature")
         raw = decoded
     with Image.open(io.BytesIO(raw)) as source:
