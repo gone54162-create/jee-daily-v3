@@ -10,6 +10,12 @@ new='''CadenceUiSounds.play(this,step==16?"complete":"select");if(step==16){p.ed
 if old not in s: raise SystemExit("Onboarding completion route anchor missing")
 s=s.replace(old,new,1)
 
+# Make the final action accurately describe the cinematic chapter sequence.
+old='''Button next=button(step==0?"Begin":step==16?"Start Cadence":"Continue");'''
+new='''Button next=button(step==0?"Begin":step==16?"Begin your story":"Continue");'''
+if old not in s: raise SystemExit("Final onboarding CTA anchor missing")
+s=s.replace(old,new,1)
+
 # Restore a visible five-chapter structure across all 17 onboarding questions.
 old='''android.widget.ProgressBar bar=new android.widget.ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);bar.setMax(total);bar.setProgress(step+1);bar.setProgressTintList(android.content.res.ColorStateList.valueOf(0xffb69acb));box.addView(bar,m(-1,dp(3),0,0,0,14));'''
 new='''android.widget.ProgressBar bar=new android.widget.ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);bar.setMax(total);bar.setProgress(step+1);bar.setProgressTintList(android.content.res.ColorStateList.valueOf(0xffb69acb));box.addView(bar,m(-1,dp(3),0,0,0,9));
