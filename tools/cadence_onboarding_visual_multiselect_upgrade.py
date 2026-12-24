@@ -30,20 +30,35 @@ try:
     if True:
         repaired = bytearray(raw[:8])
         offset = 8
-        while offset + 12 <= len(raw):
+        saw_iend = False
+        while offset + 8 <= len(raw):
             chunk_len = int.from_bytes(raw[offset:offset+4], "big")
-            chunk_end = offset + 12 + chunk_len
-            if chunk_end > len(raw):
-                raise SystemExit("Approved Shreya atlas has a truncated PNG chunk")
             chunk_type = raw[offset+4:offset+8]
-            chunk_data = raw[offset+8:offset+8+chunk_len]
+            payload_start = offset + 8
+            expected_end = payload_start + chunk_len + 4
+            if expected_end > len(raw):
+                if chunk_type != b"IDAT":
+                    raise SystemExit(f"Approved Shreya atlas has a truncated {chunk_type!r} PNG chunk")
+                # Salvage the remaining compressed image stream; Pillow is
+                # configured above to tolerate an incomplete final scanline.
+                chunk_data = raw[payload_start:]
+                repaired.extend(len(chunk_data).to_bytes(4, "big"))
+                repaired.extend(chunk_type)
+                repaired.extend(chunk_data)
+                repaired.extend((binascii.crc32(chunk_type + chunk_data) & 0xffffffff).to_bytes(4, "big"))
+                offset = len(raw)
+                break
+            chunk_data = raw[payload_start:payload_start+chunk_len]
             crc = binascii.crc32(chunk_type + chunk_data) & 0xffffffff
             repaired.extend(raw[offset:offset+8])
             repaired.extend(chunk_data)
             repaired.extend(crc.to_bytes(4, "big"))
-            offset = chunk_end
+            offset = expected_end
             if chunk_type == b"IEND":
+                saw_iend = True
                 break
+        if not saw_iend:
+            repaired.extend((0).to_bytes(4, "big") + b"IEND" + (binascii.crc32(b"IEND") & 0xffffffff).to_bytes(4, "big"))
         raw = bytes(repaired)
     with Image.open(io.BytesIO(raw)) as source:
         source.load()
