@@ -92,6 +92,17 @@ with Image.open(clean_asset) as check:
     check.load()
     if check.size != atlas.size or check.mode != "RGBA":
         raise SystemExit("Re-encoded Shreya atlas failed PNG verification")
+# Preserve the original approved atlas alpha; do not use companion transparency repair here.
+with Image.open(ASSET) as approved:
+    approved.load()
+    approved_rgba = approved.convert("RGBA")
+    if approved_rgba.getchannel("A").getbbox() is None:
+        raise SystemExit("Approved Shreya atlas is fully transparent; refusing to package blank art")
+    approved_rgba.save(clean_asset, format="PNG", optimize=False)
+with Image.open(clean_asset) as final_art:
+    final_art.load()
+    if final_art.getchannel("A").getbbox() is None:
+        raise SystemExit("Packaged Shreya artwork has no visible pixels")
 
 # Decode/cache the 3x3 atlas once. Each cell is a distinct approved pose.
 field_anchor = "    private boolean suppressShreyaGuideOnce=false;"
@@ -231,5 +242,8 @@ s=s.replace('speech="Choose the area you most want to improve first. Your plan c
 # QA remains single-select for identity/time/routine questions; multi-select is only used where answers can coexist.
 if "shreyaOnboardingArt" not in s or "Choose all that apply" not in s or "SYSTEM_UI_FLAG_IMMERSIVE_STICKY" not in s:
     raise SystemExit("Shreya onboarding upgrade verification failed")
+# The welcome page must also render the approved Shreya pose; step 0 was previously omitted.
+s=s.replace("if(!cinematic&&step>0){", "if(!cinematic){", 1)
+s=s.replace("int mascotSize=(step==1||step==16)?dp(148):(step%3==0?dp(126):dp(138));", "int mascotSize=step==0?dp(224):(step==1||step==16)?dp(148):(step%3==0?dp(126):dp(138));", 1)
 JAVA.write_text(s)
 print("Installed approved Shreya pose atlas, full-screen cinematic staging and QA multi-select.")
