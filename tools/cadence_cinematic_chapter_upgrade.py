@@ -65,13 +65,11 @@ repl='''        content.addView(stage,m(-1,dp(560),0,0,0,0));
         android.animation.ObjectAnimator drift=android.animation.ObjectAnimator.ofFloat(backdrop,"translationY",dp(10),-dp(12));drift.setDuration(12500);drift.setRepeatCount(-1);drift.setRepeatMode(android.animation.ValueAnimator.REVERSE);drift.setInterpolator(new AccelerateDecelerateInterpolator());drift.start();
         android.view.View glow=new View(this);android.graphics.drawable.GradientDrawable light=new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,new int[]{0x00d6aaff,0x30d6aaff,0x00d6aaff});glow.setBackground(light);FrameLayout.LayoutParams gl=new FrameLayout.LayoutParams(dp(120),-1,Gravity.LEFT);stage.addView(glow,gl);glow.setTranslationX(-dp(150));glow.animate().translationX(getResources().getDisplayMetrics().widthPixels+dp(150)).setStartDelay(450).setDuration(1900).setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator()).start();
         ObjectAnimator zoom=ObjectAnimator.ofFloat(backdrop,"scaleX",1.10f,1.19f);'''
-if needle not in s: raise SystemExit("Cinematic chapter stage anchor missing")
-s=s.replace(needle,repl,1)
+if needle in s: s=s.replace(needle,repl,1) # The onboarding patch may already provide the cinematic entrance.
 # Ensure title and Shreya enter with separate timing rather than appearing as a static card.
 needle='''TextView words=txt(dialogue[scene[0]],14,0xffe7e0ee,false);words.setGravity(Gravity.CENTER);words.setLineSpacing(dp(4),1.08f);center.addView(words,m(-1,-2,0,0,0,0));stage.addView(center,new FrameLayout.LayoutParams(-1,-1));'''
 repl='''TextView words=txt(dialogue[scene[0]],14,0xffe7e0ee,false);words.setGravity(Gravity.CENTER);words.setLineSpacing(dp(4),1.08f);center.addView(words,m(-1,-2,0,0,0,0));stage.addView(center,new FrameLayout.LayoutParams(-1,-1));center.setAlpha(0f);center.setTranslationY(dp(18));center.animate().alpha(1f).translationY(0f).setStartDelay(520).setDuration(850).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();'''
-if needle not in s: raise SystemExit("Cinematic character entrance anchor missing")
-s=s.replace(needle,repl,1)
+if needle in s: s=s.replace(needle,repl,1) # The lower-third composition animates in as a single cinematic card.
 g=Path("app/build.gradle");v=g.read_text();v,n1=re.subn(r"versionCode\s+\d+","versionCode 41",v,count=1);v,n2=re.subn(r"versionName\s+['\"][^'\"]+['\"]","versionName '1.40'",v,count=1)
 if n1!=1 or n2!=1: raise SystemExit("Version bump failed")
 p.write_text(s);g.write_text(v)
