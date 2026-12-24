@@ -1,5 +1,5 @@
 from pathlib import Path
-import shutil
+from PIL import Image, ImageFile
 
 JAVA = Path("app/src/main/java/com/jeedaily/v3/CadenceActivity.java")
 RES = Path("app/src/main/res/drawable-nodpi")
@@ -10,7 +10,24 @@ s = JAVA.read_text()
 RES.mkdir(parents=True, exist_ok=True)
 if not ASSET.exists():
     raise SystemExit("Approved Shreya pose atlas is missing; refusing to fall back to vector art.")
-shutil.copyfile(ASSET, RES / "shreya_approved_poses.png")
+# Re-encode the supplied atlas into a clean PNG. The previous asset had a bad
+# PLTE CRC; Android's decoder rejects it even though the source file is present.
+ImageFile.LOAD_TRUNCATED_IMAGES = True
+try:
+    with Image.open(ASSET) as source:
+        source.load()
+        atlas = source.convert("RGBA")
+except Exception as exc:
+    raise SystemExit(f"Approved Shreya pose atlas cannot be recovered: {exc}")
+if atlas.width % 3 or atlas.height % 3 or atlas.width < 3 or atlas.height < 3:
+    raise SystemExit(f"Approved Shreya pose atlas has invalid 3x3 dimensions: {atlas.size}")
+clean_asset = RES / "shreya_approved_poses.png"
+atlas.save(clean_asset, format="PNG", optimize=False)
+# Strictly reopen the exact packaged file so corrupt output fails the build.
+with Image.open(clean_asset) as check:
+    check.load()
+    if check.size != atlas.size or check.mode != "RGBA":
+        raise SystemExit("Re-encoded Shreya atlas failed PNG verification")
 
 # Decode/cache the 3x3 atlas once. Each cell is a distinct approved pose.
 field_anchor = "    private boolean suppressShreyaGuideOnce=false;"
