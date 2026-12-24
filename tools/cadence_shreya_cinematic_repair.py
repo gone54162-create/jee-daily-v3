@@ -34,6 +34,16 @@ new='''stage.addView(backdrop,new FrameLayout.LayoutParams(-1,-1));
 if old not in s: raise SystemExit("Story cinematic scene insertion anchor missing")
 s=s.replace(old,new,1)
 
+# Give each chapter its own environment rather than recycling the same night-city plates.
+old='''final int[] backgrounds={0,1,3,4,5};'''
+new='''final String[] backgrounds={"desk","night","forest","mountain","aurora"};'''
+if old not in s: raise SystemExit("Five-scene environment array anchor missing")
+s=s.replace(old,new,1)
+old='''int rid=getResources().getIdentifier("cadence_scene_"+backgrounds[scene[0]],"drawable",getPackageName());'''
+new='''int rid=getResources().getIdentifier("cadence_scene_"+backgrounds[scene[0]],"drawable",getPackageName());'''
+if old not in s: raise SystemExit("Five-scene environment lookup anchor missing")
+s=s.replace(old,new,1)
+
 # Add a lightweight native animation renderer: separate choreography for each chapter,
 # with moving particles, layered parallax, light paths, and distinct scene motifs.
 marker='''    private final class ShreyaMascotView extends View{'''
