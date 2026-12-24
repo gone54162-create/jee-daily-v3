@@ -575,6 +575,8 @@ jobs:
         run: python3 tools/cadence_premium_shreya_redesign.py
       - name: Apply cinematic Shreya onboarding and original score
         run: python3 tools/cadence_cinematic_onboarding.py
+      - name: Apply cinematic chapter choreography, Shreya poses and QA interaction polish
+        run: python3 tools/cadence_cinematic_chapter_upgrade.py
 
       - name: Export final compiled source for inspection
         run: zip -qr /tmp/cadence-final-source.zip app/src/main/java app/src/main/res app/src/main/AndroidManifest.xml app/build.gradle
