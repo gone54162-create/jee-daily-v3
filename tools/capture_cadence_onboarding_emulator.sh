@@ -12,6 +12,9 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb logcat -c
 adb shell monkey -p "$PACKAGE" 1
 sleep 12
+# Dismiss Android 14+ one-time immersive-mode confirmation before any screenshots.
+adb shell input tap 925 480 || true
+sleep 1
 adb logcat -d -v threadtime > "$OUT/logcat-initial-launch.txt"
 if grep -q "FATAL EXCEPTION" "$OUT/logcat-initial-launch.txt" && grep -q "Process: $PACKAGE" "$OUT/logcat-initial-launch.txt"; then
   echo "Cadence crashed on its first launch; AndroidRuntime trace follows:"
@@ -59,7 +62,7 @@ for goal in "NEET" "School / board exams" "College / university" "General produc
     sleep 12
     safe_goal=$(printf '%s' "$goal" | tr ' /' '__')
     adb exec-out screencap -p > "$OUT/branch-${safe_goal}-step-${scene}.png"
-    test -s "$OUT/branch-\${safe_goal}-step-\${scene}.png"
+    test -s "$OUT/branch-${safe_goal}-step-${scene}.png"
   done
 done
 
