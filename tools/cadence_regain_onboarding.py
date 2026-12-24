@@ -35,7 +35,7 @@ new_block = r"""
         String mood="curious";
         String heading="Let's get to know your routine";
         if(step==0){heading="A different kind of study companion";speech="Hi. I'm Shreya. I’ll get to know how you work, what pulls you away, and what you actually want to achieve. No judgement, no magical productivity promises. Ready?";mood="welcome";}
-        else if(step==1){heading="What brings you to Cadence?";question="What are you working towards?";speech="First, tell me what matters to you right now. I’ll shape the questions and the story around your answer.";key="goal_path";choices=new String[]{"JEE","NEET","UPSC","School / board exams","College / university","General productivity"};mood="reassure";}
+        else if(step==1){heading="What brings you to Cadence?";question="What are you working towards?";speech="First, tell me what matters to you right now. I’ll shape the questions and the story around your answer.";key="goal_path";choices=new String[]{"JEE","NEET","School / board exams","College / university","General productivity"};mood="reassure";}
         else if(step==2){heading="Let's understand your phone habits";question="Roughly how much time do you spend on your phone each day?";speech="Be honest. This isn't a score, and I'm not here to judge you.";key="phone_time";choices=new String[]{"Under 2 hours","2–4 hours","4–6 hours","6–8 hours","8–10 hours","10+ hours","Not sure"};mood="thinking";}
         else if(step==3){heading="The biggest pull";question="What most often takes you away from what you planned to do?";speech="Pick the one that gets you most often. We can look at the others later.";key="distraction";choices=new String[]{"Short videos / reels","YouTube videos","Social media","Games","Messages and notifications","Streaming","A mix of things"};mood="curious";}
         else if(step==4){heading="What does it cost you?";question="What has been affected the most?";speech="I want to understand the actual impact, not assume that every minute on your phone is wasted.";key="challenge";choices=goal.equals("General productivity")?new String[]{"Personal projects move slowly","I struggle to stay consistent","I lose time I meant to use well","My sleep routine gets disrupted","I get pulled away from people and activities"}:new String[]{"Study or work takes longer","I struggle to concentrate","I postpone important tasks","My sleep or energy suffers","I feel behind on my goals"};mood="concern";}
@@ -172,11 +172,10 @@ new_block = r"""
     private LinearLayout onboardingCard(){
         LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(16),dp(16),dp(16),dp(16));card.setBackground(bg(0xff211b29,18));return card;
     }
-    private boolean onboardingExamGoal(String goal){return goal.equals("JEE")||goal.equals("NEET")||goal.equals("UPSC")||goal.startsWith("School");}
+    private boolean onboardingExamGoal(String goal){return goal.equals("JEE")||goal.equals("NEET")||goal.startsWith("School");}
     private String onboardingSubjectQuestion(String goal){
         if(goal.equals("JEE"))return "Which subject needs the most attention right now?";
         if(goal.equals("NEET"))return "Which area needs the most attention right now?";
-        if(goal.equals("UPSC"))return "Which part of preparation needs attention?";
         if(goal.startsWith("School"))return "Which subject or area matters most right now?";
         if(goal.startsWith("College"))return "What do you want to make progress on?";
         return "What would you most like to make progress on?";
@@ -184,7 +183,6 @@ new_block = r"""
     private String[] onboardingSubjectChoices(String goal){
         if(goal.equals("JEE"))return new String[]{"Physics","Chemistry","Mathematics","All three"};
         if(goal.equals("NEET"))return new String[]{"Biology","Physics","Chemistry","All three"};
-        if(goal.equals("UPSC"))return new String[]{"General Studies","Optional subject","Current affairs","Answer writing"};
         if(goal.startsWith("School"))return new String[]{"Mathematics","Science","Languages","Humanities","Multiple subjects"};
         if(goal.startsWith("College"))return new String[]{"Coursework","Projects","Exams","Skill development"};
         return new String[]{"Learning a skill","Personal projects","Creative work","Work / freelancing","Daily routine"};
