@@ -36,6 +36,24 @@ try:
             chunk_type = raw[offset+4:offset+8]
             payload_start = offset + 8
             expected_end = payload_start + chunk_len + 4
+            # Some copies of the approved atlas have lost the IDAT chunk
+            # header while retaining the zlib-compressed image stream. Recover
+            # only when a valid zlib signature is present, then let Pillow's
+            # full decode below decide whether the pixels are usable.
+            if not all(65 <= byte <= 90 for byte in chunk_type):
+                zlib_headers = (b"\\x78\\x01", b"\\x78\\x5e", b"\\x78\\x9c", b"\\x78\\xda")
+                starts = [raw.find(header, payload_start) for header in zlib_headers]
+                starts = [start for start in starts if start >= 0]
+                if not starts:
+                    raise SystemExit(f"Approved Shreya atlas has an unrecoverable PNG chunk header: {chunk_type!r}")
+                zstart = min(starts)
+                chunk_data = raw[zstart:]
+                repaired.extend(len(chunk_data).to_bytes(4, "big"))
+                repaired.extend(b"IDAT")
+                repaired.extend(chunk_data)
+                repaired.extend((binascii.crc32(b"IDAT" + chunk_data) & 0xffffffff).to_bytes(4, "big"))
+                offset = len(raw)
+                break
             if expected_end > len(raw):
                 if chunk_type != b"IDAT":
                     raise SystemExit(f"Approved Shreya atlas has a truncated {chunk_type!r} PNG chunk")
