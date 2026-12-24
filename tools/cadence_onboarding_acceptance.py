@@ -24,14 +24,16 @@ def capture(name):
  adb("shell","screencap","-p","/sdcard/"+name+".png");adb("pull","/sdcard/"+name+".png",OUT+"/"+name+".png")
 adb("shell","pm","clear","com.jeedaily.v3");time.sleep(2);adb("shell","monkey","-p","com.jeedaily.v3","1");time.sleep(5)
 steps=[(None,"Enter the story"),("JEE","Continue"),("4–6 hours","Continue"),("Short-form videos","Continue"),("Study or coursework","Continue"),("Good days and difficult days","Continue"),("1 hour","Continue"),("Lectures + practice questions","Continue"),("Physics","Continue"),("A protected focus session","Continue"),(None,"Continue"),("Protect one study window","Continue"),("This feels realistic","Continue"),("I'll focus on showing up","Continue"),("Evening","Continue"),(None,"Continue"),(None,"Begin your story")]
+chapter_ends={3:1,7:2,10:3,13:4,16:5}
 for i,(choice,button) in enumerate(steps):
  if choice:tap(choice)
- tap(button);time.sleep(.7);print("QUESTION",i+1,"OK")
-chapters=["CHAPTER 01","CHAPTER 02","CHAPTER 03","CHAPTER 04","CHAPTER 05"]
-for i,ch in enumerate(chapters):
- if not hit(ch):raise RuntimeError("Story chapter missing: "+ch)
- capture("story-chapter-"+str(i+1));print("VISIBLE",ch)
- tap("Continue the story" if i<4 else "Enter Cadence");time.sleep(1.5)
+ tap(button);time.sleep(.8);print("QUESTION",i+1,"OK")
+ if i in chapter_ends:
+  chapter=chapter_ends[i];label="CHAPTER 0"+str(chapter)
+  if not hit(label):raise RuntimeError("Story chapter missing after Q&A chapter "+str(chapter)+": "+label)
+  capture("story-chapter-"+str(chapter));print("VISIBLE",label)
+  tap("Enter Cadence" if chapter==5 else "Continue to chapter "+str(chapter+1));time.sleep(1.2)
+
 time.sleep(3);capture("cadence-after-onboarding")
 log=adb("logcat","-d","-t","12000");open(OUT+"/logcat-acceptance.txt","w").write(log)
 if "FATAL EXCEPTION" in log or "ANR in com.jeedaily.v3" in log:raise RuntimeError("Crash/ANR during onboarding acceptance")
