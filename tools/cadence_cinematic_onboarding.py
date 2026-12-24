@@ -84,13 +84,13 @@ s=s[:start]+method+s[end:]
 # Release the score from the Activity's existing lifecycle method.
 # CadenceActivity already defines onDestroy(); add cleanup there instead of
 # injecting a second override (which makes Java compilation fail).
-destroy=re.search(r'@Override\\s+protected\\s+void\\s+onDestroy\\s*\\(\\s*\\)\\s*\\{',s)
+destroy=re.search(r'@Override\s+protected\s+void\s+onDestroy\s*\(\s*\)\s*\{',s)
 if destroy:
  s=s[:destroy.end()]+'stopCinematicScore();'+s[destroy.end():]
 else:
  anchor='    @Override protected void onNewIntent(Intent intent) {'
  if anchor not in s: raise SystemExit('Could not find Activity lifecycle insertion point')
- s=s.replace(anchor,'    @Override protected void onDestroy(){stopCinematicScore();super.onDestroy();}\\n\\n'+anchor,1)
+ s=s.replace(anchor,'    @Override protected void onDestroy(){stopCinematicScore();super.onDestroy();}\n\n'+anchor,1)
 p.write_text(s)
 g=root/'app/build.gradle';t=g.read_text();t=re.sub(r'versionCode\s+\d+','versionCode 39',t,count=1);t=re.sub(r"versionName\s+(['\"])[^'\"]+\1","versionName '1.38'",t,count=1);g.write_text(t)
 for i in range(6):
