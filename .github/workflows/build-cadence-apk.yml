@@ -580,6 +580,11 @@ jobs:
       - name: Repair five-chapter Shreya cinematic storytelling and Q&A flow
         run: python3 tools/cadence_shreya_cinematic_repair.py
 
+      - name: Apply Shreya as a staged cinematic character
+        run: |
+          python3 -m py_compile tools/cadence_story_actor_upgrade.py
+          python3 tools/cadence_story_actor_upgrade.py
+
       - name: Export final compiled source for inspection
         run: zip -qr /tmp/cadence-final-source.zip app/src/main/java app/src/main/res app/src/main/AndroidManifest.xml app/build.gradle
       - name: Upload final compiled source
