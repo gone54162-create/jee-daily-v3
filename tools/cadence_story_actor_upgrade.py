@@ -16,9 +16,9 @@ new = '''        View shade=new View(this);shade.setBackground(new android.graph
         float[] actorX={-dp(36),dp(38),-dp(12),dp(34),0};
         float[] actorTilt={-2.5f,2.2f,-1.4f,2.8f,0f};
         ObjectAnimator actorDrift=ObjectAnimator.ofFloat(actor,"translationX",actorX[scene[0]],-actorX[scene[0]]*.42f,actorX[scene[0]]*.18f);
-        actorDrift.setDuration(7600);actorDrift.setRepeatCount(-1);actorDrift.setRepeatMode(ValueAnimator.REVERSE);actorDrift.setInterpolator(new AccelerateDecelerateInterpolator());actorDrift.start();
+        actorDrift.setDuration(7600);actorDrift.setRepeatCount(-1);actorDrift.setRepeatMode(android.animation.ValueAnimator.REVERSE);actorDrift.setInterpolator(new AccelerateDecelerateInterpolator());actorDrift.start();
         ObjectAnimator actorTurn=ObjectAnimator.ofFloat(actor,"rotation",actorTilt[scene[0]],-actorTilt[scene[0]],actorTilt[scene[0]]*.35f);
-        actorTurn.setDuration(5400);actorTurn.setRepeatCount(-1);actorTurn.setRepeatMode(ValueAnimator.REVERSE);actorTurn.setInterpolator(new AccelerateDecelerateInterpolator());actorTurn.start();
+        actorTurn.setDuration(5400);actorTurn.setRepeatCount(-1);actorTurn.setRepeatMode(android.animation.ValueAnimator.REVERSE);actorTurn.setInterpolator(new AccelerateDecelerateInterpolator());actorTurn.start();
         LinearLayout top=new LinearLayout(this);'''
 if old in s:
     s = s.replace(old,new,1)
@@ -49,8 +49,8 @@ elif 'cinematicScore.seekTo(Math.min(40000' not in s: raise SystemExit("Score ch
 p.write_text(s)
 g=Path("app/build.gradle")
 t=g.read_text()
-t,n1=re.subn(r'versionCode\s+\d+','versionCode 42',t,count=1)
-t,n2=re.subn(r"versionName\s+(['\"])[^'\"]+\1","versionName '1.42'",t,count=1)
+t,n1=re.subn(r'versionCode\\s+\\d+','versionCode 42',t,count=1)
+t,n2=re.subn(r"versionName\\s+(['\\"])[^'\\"]+\\1","versionName '1.42'",t,count=1)
 if n1!=1 or n2!=1: raise SystemExit("Cadence build version bump failed")
 g.write_text(t)
 print("Shreya scene actor choreography applied")
