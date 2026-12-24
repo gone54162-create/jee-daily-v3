@@ -10,7 +10,7 @@ old='''words.addView(txt(step==0?"CHAPTER 01  ·  THE BEGINNING":step<9?"CHAPTER
 new='''words.addView(txt(step<=3?"CHAPTER 01  ·  THE BEGINNING":step<=7?"CHAPTER 02  ·  YOUR RHYTHM":step<=10?"CHAPTER 03  ·  THE PATTERN":step<=13?"CHAPTER 04  ·  THE PLAN":"CHAPTER 05  ·  THE FIRST STEP",9,0xffd4bce9,true),m(-1,-2,0,0,0,9));'''
 if old not in s: raise SystemExit("Four-chapter label anchor missing")
 s=s.replace(old,new,1)
-old='''Button next=button(step==0?"Enter the story":step==16?"Begin with Cadence":"Continue");'''
+old='''Button next=button(step==0?"Enter the story":step==16?"Complete chapter 5":"Continue");'''
 new='''Button next=button(step==0?"Enter the story":step==16?"Begin your story":"Continue");'''
 if old not in s: raise SystemExit("Final onboarding CTA anchor missing")
 s=s.replace(old,new,1)
