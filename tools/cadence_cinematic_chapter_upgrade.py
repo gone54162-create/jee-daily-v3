@@ -69,7 +69,7 @@ needle='''TextView words=txt(dialogue[scene[0]],14,0xffe7e0ee,false);words.setGr
 repl='''TextView words=txt(dialogue[scene[0]],14,0xffe7e0ee,false);words.setGravity(Gravity.CENTER);words.setLineSpacing(dp(4),1.08f);center.addView(words,m(-1,-2,0,0,0,0));stage.addView(center,new FrameLayout.LayoutParams(-1,-1));center.setAlpha(0f);center.setTranslationY(dp(18));center.animate().alpha(1f).translationY(0f).setStartDelay(520).setDuration(850).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();'''
 if needle not in s: raise SystemExit("Cinematic character entrance anchor missing")
 s=s.replace(needle,repl,1)
-g=Path("app/build.gradle");v=g.read_text();v,n1=re.subn(r"versionCode\s+\d+","versionCode 41",v,count=1);v,n2=re.subn(r"versionName\\s+(['\\\"])[^'\\\"]+\\1","versionName '1.40'",v,count=1)
+g=Path("app/build.gradle");v=g.read_text();v,n1=re.subn(r"versionCode\s+\d+","versionCode 41",v,count=1);v,n2=re.subn(r"versionName\s+['\"][^'\"]+['\"]","versionName '1.40'",v,count=1)
 if n1!=1 or n2!=1: raise SystemExit("Version bump failed")
 p.write_text(s);g.write_text(v)
 print("Premium chapter motion, nine Shreya poses, answer-card redesign and automatic scroll repair applied.")
