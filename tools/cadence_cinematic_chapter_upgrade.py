@@ -15,8 +15,11 @@ avatar=r'''    private android.widget.FrameLayout shreyaAvatarFrame(String mood,
         android.widget.FrameLayout frame=new android.widget.FrameLayout(this);frame.setClipChildren(false);
         int pose="welcome".equals(mood)?0:"wave".equals(mood)?3:"listen".equals(mood)?2:"thinking".equals(mood)||"curious".equals(mood)?1:"explain".equals(mood)?4:"guide".equals(mood)?5:"point".equals(mood)?6:"celebrate".equals(mood)?8:7;
         int[] ids={R.drawable.shreya_pose_0,R.drawable.shreya_pose_1,R.drawable.shreya_pose_2,R.drawable.shreya_pose_3,R.drawable.shreya_pose_4,R.drawable.shreya_pose_5,R.drawable.shreya_pose_6,R.drawable.shreya_pose_7,R.drawable.shreya_pose_8};
-        ImageView character=new ImageView(this);character.setImageResource(ids[pose]);character.setScaleType(ImageView.ScaleType.FIT_CENTER);character.setAdjustViewBounds(true);character.setContentDescription("Shreya "+mood);
-        frame.addView(character,new android.widget.FrameLayout.LayoutParams(-1,-1));
+        ImageView character=new ImageView(this);character.setScaleType(ImageView.ScaleType.FIT_CENTER);character.setAdjustViewBounds(true);character.setContentDescription("Shreya "+mood);
+        int[] sequence=("welcome".equals(mood)||"wave".equals(mood))?new int[]{0,3,0}:("thinking".equals(mood)||"curious".equals(mood))?new int[]{1,2,1}:("listen".equals(mood))?new int[]{2,1,2}:("explain".equals(mood))?new int[]{4,5,4}:("guide".equals(mood))?new int[]{5,6,5}:("point".equals(mood))?new int[]{6,7,6}:("celebrate".equals(mood))?new int[]{8,3,8}:new int[]{pose,pose};
+        android.graphics.drawable.AnimationDrawable expression=new android.graphics.drawable.AnimationDrawable();expression.setOneShot(false);expression.setEnterFadeDuration(220);expression.setExitFadeDuration(220);
+        for(int frameIndex:sequence)expression.addFrame(getResources().getDrawable(ids[frameIndex],getTheme()),"celebrate".equals(mood)?520:1050);
+        character.setImageDrawable(expression);frame.addView(character,new android.widget.FrameLayout.LayoutParams(-1,-1));character.post(expression::start);
         android.animation.ObjectAnimator bob=android.animation.ObjectAnimator.ofFloat(character,"translationY",0f,-dp("celebrate".equals(mood)?9:4),0f);
         android.animation.ObjectAnimator tilt=android.animation.ObjectAnimator.ofFloat(character,"rotation","thinking".equals(mood)?-3f:-1.5f,"thinking".equals(mood)?3f:1.5f);
         for(android.animation.ObjectAnimator a:new android.animation.ObjectAnimator[]{bob,tilt}){a.setDuration("celebrate".equals(mood)?850:2100);a.setRepeatCount(-1);a.setRepeatMode(android.animation.ValueAnimator.REVERSE);a.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());a.start();}
