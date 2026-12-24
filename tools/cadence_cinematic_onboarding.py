@@ -130,8 +130,8 @@ if 'renderShreyaStory();' not in s:
     s=s.replace(route,route+'\n        else if(target.equals("shreya_story")) { renderShreyaStory(); }',1)
 old='if(step==16){p.edit().putBoolean("completed",true).putInt("step",17).apply();stopCinematicScore();show("focus");}else{p.edit().putInt("step",step+1).apply();show("shreya_onboarding");}'
 new='if(step==16){p.edit().putInt("step",17).putInt("story_step",0).apply();stopCinematicScore();show("shreya_story");}else{p.edit().putInt("step",step+1).apply();show("shreya_onboarding");}'
-if old not in s: raise SystemExit('Shreya final-step transition anchor missing')
-s=s.replace(old,new,1)
+if old in s: s=s.replace(old,new,1)
+elif 'boolean chapterEnd=step==3||step==7||step==10||step==13||step==16' not in s: raise SystemExit('Shreya chapter transition missing')
 anchor='    private void toastOnboarding(String s){'
 if 'private void renderShreyaStory()' not in s:
     story=r'''    private String shreyaStoryMulti(android.content.SharedPreferences p,String key,String fallback){
