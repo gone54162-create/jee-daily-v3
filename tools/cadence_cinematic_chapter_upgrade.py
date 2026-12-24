@@ -34,7 +34,7 @@ single=r'''    private void shreyaSingleChoices(LinearLayout box,android.content
         for(String v:choices){
             boolean active=v.equals(selected);TextView t=txt((active?"✓":"○")+"    "+v,13,active?0xfff7efff:0xffddd6e5,true);
             t.setGravity(Gravity.CENTER_VERTICAL);t.setPadding(dp(15),0,dp(13),0);
-            android.graphics.drawable.GradientDrawable b=bg(active?0xff3b2e4c:0xff1c1923,15);b.setStroke(dp(active?1.5f:1),active?0xffb995df:0xff393340);t.setBackground(b);
+            android.graphics.drawable.GradientDrawable b=bg(active?0xff3b2e4c:0xff1c1923,15);b.setStroke(dp(active?2:1),active?0xffb995df:0xff393340);t.setBackground(b);
             t.setElevation(dp(active?3:0));t.setOnClickListener(x->{p.edit().putString(key,v).apply();CadenceUiSounds.play(this,"select");show("shreya_onboarding");shreyaScrollToQuestion();});
             box.addView(t,m(-1,dp(51),0,0,0,8));
         }
@@ -44,7 +44,7 @@ multi=r'''    private void shreyaMultiChoices(LinearLayout box,android.content.S
         for(String v:choices){
             boolean active=false;for(int i=0;i<selected.length();i++)if(v.equals(selected.optString(i)))active=true;
             TextView t=txt((active?"✓":"＋")+"    "+v,12,active?0xfff7efff:0xffddd6e5,true);t.setGravity(Gravity.CENTER_VERTICAL);t.setPadding(dp(15),0,dp(13),0);
-            android.graphics.drawable.GradientDrawable b=bg(active?0xff3b2e4c:0xff1c1923,15);b.setStroke(dp(active?1.5f:1),active?0xffb995df:0xff393340);t.setBackground(b);t.setElevation(dp(active?3:0));
+            android.graphics.drawable.GradientDrawable b=bg(active?0xff3b2e4c:0xff1c1923,15);b.setStroke(dp(active?2:1),active?0xffb995df:0xff393340);t.setBackground(b);t.setElevation(dp(active?3:0));
             t.setOnClickListener(x->{try{org.json.JSONArray old=new org.json.JSONArray(p.getString(key,"[]")),n=new org.json.JSONArray();boolean removed=false;for(int i=0;i<old.length();i++){String q=old.optString(i);if(q.equals(v)){removed=true;continue;}n.put(q);}if(!removed)n.put(v);p.edit().putString(key,n.toString()).apply();CadenceUiSounds.play(this,"select");show("shreya_onboarding");shreyaScrollToQuestion();}catch(Exception ignored){}});
             box.addView(t,m(-1,dp(49),0,0,0,8));
         }
@@ -69,7 +69,7 @@ needle='''TextView words=txt(dialogue[scene[0]],14,0xffe7e0ee,false);words.setGr
 repl='''TextView words=txt(dialogue[scene[0]],14,0xffe7e0ee,false);words.setGravity(Gravity.CENTER);words.setLineSpacing(dp(4),1.08f);center.addView(words,m(-1,-2,0,0,0,0));stage.addView(center,new FrameLayout.LayoutParams(-1,-1));center.setAlpha(0f);center.setTranslationY(dp(18));center.animate().alpha(1f).translationY(0f).setStartDelay(520).setDuration(850).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();'''
 if needle not in s: raise SystemExit("Cinematic character entrance anchor missing")
 s=s.replace(needle,repl,1)
-g=Path("app/build.gradle");v=g.read_text();v,n1=re.subn(r"versionCode\\s+\\d+","versionCode 41",v,count=1);v,n2=re.subn(r"versionName\\s+(['\\\"])[^'\\\"]+\\1","versionName '1.40'",v,count=1)
+g=Path("app/build.gradle");v=g.read_text();v,n1=re.subn(r"versionCode\s+\d+","versionCode 41",v,count=1);v,n2=re.subn(r"versionName\\s+(['\\\"])[^'\\\"]+\\1","versionName '1.40'",v,count=1)
 if n1!=1 or n2!=1: raise SystemExit("Version bump failed")
 p.write_text(s);g.write_text(v)
 print("Premium chapter motion, nine Shreya poses, answer-card redesign and automatic scroll repair applied.")
