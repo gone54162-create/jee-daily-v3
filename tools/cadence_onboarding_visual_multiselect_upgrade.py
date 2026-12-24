@@ -41,7 +41,7 @@ try:
             # only when a valid zlib signature is present, then let Pillow's
             # full decode below decide whether the pixels are usable.
             if not all(65 <= byte <= 90 for byte in chunk_type):
-                zlib_headers = (b"\\x78\\x01", b"\\x78\\x5e", b"\\x78\\x9c", b"\\x78\\xda")
+                zlib_headers = (b"\x78\x01", b"\x78\x5e", b"\x78\x9c", b"\x78\xda")
                 starts = [raw.find(header, payload_start) for header in zlib_headers]
                 starts = [start for start in starts if start >= 0]
                 if not starts:
