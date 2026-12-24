@@ -27,15 +27,44 @@ for k,(a,b) in enumerate(pal):
   d.rounded_rectangle((170,570,370,720),radius=26,fill=(18,14,32,250),outline=(194,145,237,190),width=4)
   d.rounded_rectangle((188,590,352,690),radius=17,fill=(112,68,150,120))
  im.save(out/f'cadence_scene_{k}.jpg',quality=90,optimize=True)
-# 24-second original ambient pad score, gentle and low-volume.
-raw=root/'app/src/main/res/raw';raw.mkdir(parents=True,exist_ok=True);sr=16000
+# Original 48-second cinematic score: felt piano, warm strings, airy choir-like synth and restrained low pulse.
+# Four musical acts follow the onboarding arc; no copyrighted melody or sample is used.
+raw=root/'app/src/main/res/raw';raw.mkdir(parents=True,exist_ok=True);sr=22050;duration=48
+def note(freq,t,decay=2.8):
+    return math.sin(2*math.pi*freq*t)*math.exp(-t/decay)
+def env(t,attack=.8,release=1.8,length=duration):
+    return min(1.0,t/max(.001,attack),max(0.0,(length-t)/max(.001,release)))
+chords=[
+    [110.00,146.83,174.61,220.00],
+    [98.00,130.81,164.81,196.00],
+    [130.81,164.81,196.00,261.63],
+    [116.54,146.83,174.61,233.08],
+    [130.81,164.81,196.00,261.63],
+    [146.83,174.61,220.00,293.66]
+]
+melody=[440.00,392.00,349.23,392.00,523.25,493.88,440.00,392.00,349.23,392.00,440.00,523.25]
 with wave.open(str(raw/'cadence_cinematic_score.wav'),'wb') as w:
- w.setnchannels(1);w.setsampwidth(2);w.setframerate(sr);buf=bytearray()
- for n in range(sr*24):
-  t=n/sr;f=[146.83,174.61,196,220,196,174][int(t//4)%6]
-  v=(.17*math.sin(2*math.pi*f*t)+.06*math.sin(2*math.pi*f*1.5*t)+.025*math.sin(2*math.pi*55*t))*min(1,t/2,(24-t)/2)
-  buf.extend(struct.pack('<h',int(v*23000)))
- w.writeframes(buf)
+    w.setnchannels(2);w.setsampwidth(2);w.setframerate(sr);buf=bytearray()
+    for n in range(sr*duration):
+        t=n/sr;bar=int(t//8);ch=chords[min(5,bar)];local=t%8
+        fade=env(t,1.6,3.0,duration)
+        # Warm string bed: layered fundamentals and fifths with gentle beating.
+        strings=sum(.035*math.sin(2*math.pi*f*t)+.012*math.sin(2*math.pi*(f*2.003)*t) for f in ch[:3])
+        # Felt-piano arpeggio, four notes per bar, softly struck with natural decay.
+        beat=local%2;idx=int(local//2)%4;pf=ch[idx]*2
+        piano=.13*note(pf,beat,.72)+.035*note(pf*2.002,beat,.42)
+        # A restrained melodic line enters in the second act and resolves at the finale.
+        mi=int(t//2)%len(melody);mt=t%2
+        lead=(.055*note(melody[mi],mt,1.05)+.018*note(melody[mi]*2.01,mt,.5))*(.0 if t<8 else 1.0)
+        # Soft low cinematic pulse every four seconds, never a loud beat.
+        pulsephase=t%4;pulse=.035*math.sin(2*math.pi*55*pulsephase)*math.exp(-pulsephase*2.2)
+        # Airy upper harmonics create lift without a synthetic alarm-like sound.
+        air=.018*math.sin(2*math.pi*(ch[3]*3)*t)*(.5+.5*math.sin(2*math.pi*.08*t))
+        mono=(strings+piano+lead+pulse+air)*fade
+        pan=.025*math.sin(2*math.pi*.035*t)
+        left=max(-.8,min(.8,mono*(.98-pan)));right=max(-.8,min(.8,mono*(.98+pan)))
+        buf.extend(struct.pack('<hh',int(left*32767),int(right*32767)))
+    w.writeframes(buf)
 # Android decodes WAV; no external codec required.
 imports=['import android.animation.ObjectAnimator;','import android.view.animation.AccelerateDecelerateInterpolator;','import android.media.MediaPlayer;']
 for x in imports:
@@ -46,7 +75,7 @@ start=s.index('    private void renderShreyaOnboarding(){');end=s.index('    pri
 method=r'''    private void renderShreyaOnboarding(){
         nav.setVisibility(View.GONE);content.removeAllViews();content.setPadding(0,0,0,dp(24));
         android.content.SharedPreferences p=getSharedPreferences("cadence_shreya",MODE_PRIVATE);
-        final int total=17;int step=Math.max(0,Math.min(16,p.getInt("step",0)));String goal=p.getString("goal","JEE");if(step==0)playCinematicScore();
+        final int total=17;int step=Math.max(0,Math.min(16,p.getInt("step",0)));String goal=p.getString("goal","JEE");
         String[] titles={"A different kind of day begins.","What are you moving towards?","Let's look at your everyday rhythm.","What keeps pulling your attention?","What gets pushed aside?","Every journey has a pattern.","How much focus feels repeatable?","How do you like to learn?","What deserves your attention?","Picture the next hour.","A clearer picture, without judgement.","Choose the first small shift.","Build a target you can return to.","Make a promise you can keep.","When does your mind feel ready?","Let's connect the useful signals.","Your story starts here."};
         String[] lines={"I'm Shreya. This isn't a test. It's a chance to understand your days and shape a rhythm that feels like yours.","Tell me what you're building towards. I'll shape the next steps around it.","An estimate is enough. We're looking for a useful starting point.","Choose the things that most often pull you away. No judgement here.","When attention gets scattered, what tends to lose its place?","Which one sounds most like an ordinary week?","A target should fit your real life. We can adjust it later.","There isn't one correct way to learn.","Let's keep the important subjects and projects in view.","You sit down with one clear task. A notification appears. What helps you return?","Your phone time includes useful things, conversations and rest too.","One useful change is better than ten rules that collapse by Friday.","Start with something you can repeat on an ordinary day.","This is a direction, not a demand for perfection.","Choose the time window that usually gives you the best chance to focus.","Usage Access is optional. It provides app foreground-time totals, not messages.","A starting point, not a verdict. You can change every preference later."};
         String[] mood={"welcome","wave","curious","thinking","explain","thinking","guide","curious","point","listen","thinking","guide","explain","celebrate","curious","explain","celebrate"};
@@ -100,7 +129,7 @@ if 'renderShreyaStory();' not in s:
     if route not in s: raise SystemExit('Shreya story route anchor missing')
     s=s.replace(route,route+'\n        else if(target.equals("shreya_story")) { renderShreyaStory(); }',1)
 old='if(step==16){p.edit().putBoolean("completed",true).putInt("step",17).apply();stopCinematicScore();show("focus");}else{p.edit().putInt("step",step+1).apply();show("shreya_onboarding");}'
-new='if(step==16){p.edit().putInt("step",17).putInt("story_step",0).apply();show("shreya_story");}else{p.edit().putInt("step",step+1).apply();show("shreya_onboarding");}'
+new='if(step==16){p.edit().putInt("step",17).putInt("story_step",0).apply();stopCinematicScore();show("shreya_story");}else{p.edit().putInt("step",step+1).apply();show("shreya_onboarding");}'
 if old not in s: raise SystemExit('Shreya final-step transition anchor missing')
 s=s.replace(old,new,1)
 anchor='    private void toastOnboarding(String s){'
@@ -117,7 +146,7 @@ if 'private void renderShreyaStory()' not in s:
         return "Track your routine for seven days before tightening limits. Use the measured pattern to decide what deserves a boundary.";
     }
     private void renderShreyaStory(){
-        nav.setVisibility(View.GONE);content.removeAllViews();content.setPadding(0,0,0,dp(16));
+        playCinematicScore();nav.setVisibility(View.GONE);content.removeAllViews();content.setPadding(0,0,0,dp(16));
         android.content.SharedPreferences p=getSharedPreferences("cadence_shreya",MODE_PRIVATE);
         final int[] scene={Math.max(0,Math.min(4,p.getInt("story_step",0)))};
         final String goal=p.getString("goal","your goal"),phone=p.getString("phone_time","Not sure"),rhythm=p.getString("rhythm","Still finding a routine"),window=p.getString("schedule_pref","Different every day"),target=p.getString("focus_target","1 hour"),pull=shreyaStoryMulti(p,"distractions","the usual digital interruptions"),interrupted=shreyaStoryMulti(p,"interrupted","the things you want to make time for"),subjects=shreyaStoryMulti(p,"subjects","your priorities");
