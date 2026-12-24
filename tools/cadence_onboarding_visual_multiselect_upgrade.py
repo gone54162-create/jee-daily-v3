@@ -26,6 +26,25 @@ try:
         if not decoded.startswith(b"\x89PNG\r\n\x1a\n"):
             raise SystemExit("Decoded approved Shreya atlas does not have a PNG signature")
         raw = decoded
+    # Rebuild PNG chunk CRCs: the supplied atlas has a damaged PLTE CRC.
+    if raw.startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
+        repaired = bytearray(raw[:8])
+        offset = 8
+        while offset + 12 <= len(raw):
+            chunk_len = int.from_bytes(raw[offset:offset+4], "big")
+            chunk_end = offset + 12 + chunk_len
+            if chunk_end > len(raw):
+                raise SystemExit("Approved Shreya atlas has a truncated PNG chunk")
+            chunk_type = raw[offset+4:offset+8]
+            chunk_data = raw[offset+8:offset+8+chunk_len]
+            crc = binascii.crc32(chunk_type + chunk_data) & 0xffffffff
+            repaired.extend(raw[offset:offset+8])
+            repaired.extend(chunk_data)
+            repaired.extend(crc.to_bytes(4, "big"))
+            offset = chunk_end
+            if chunk_type == b"IEND":
+                break
+        raw = bytes(repaired)
     with Image.open(io.BytesIO(raw)) as source:
         source.load()
         atlas = source.convert("RGBA")
