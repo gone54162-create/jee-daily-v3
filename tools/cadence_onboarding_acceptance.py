@@ -8,7 +8,7 @@ def tree():
 def hit(q):
  for n in tree().iter("node"):
   t=(n.attrib.get("text","")+" "+n.attrib.get("content-desc","")).strip()
-  m=re.match(r"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]",n.attrib.get("bounds",""))
+  m=re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]",n.attrib.get("bounds",""))
   if q.lower() in t.lower() and m:
    x1,y1,x2,y2=map(int,m.groups())
    if x2>x1 and y2>y1:return ((x1+x2)//2,(y1+y2)//2,t)
