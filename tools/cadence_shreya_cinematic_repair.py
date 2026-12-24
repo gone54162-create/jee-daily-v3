@@ -4,10 +4,20 @@ import re
 p=Path("app/src/main/java/com/jeedaily/v3/CadenceActivity.java")
 s=p.read_text()
 
-# The previous premium onboarding skipped the five-scene interpretation sequence entirely.
-old='''CadenceUiSounds.play(this,step==16?"complete":"select");if(step==16){p.edit().putBoolean("completed",true).putInt("step",17).apply();show("focus");}else{p.edit().putInt("step",step+1).apply();show("shreya_onboarding");}'''
-new='''CadenceUiSounds.play(this,step==16?"complete":"select");if(step==16){p.edit().putInt("story_step",0).apply();show("shreya_story");}else{p.edit().putInt("step",step+1).apply();show("shreya_onboarding");}'''
-if old not in s: raise SystemExit("Onboarding completion route anchor missing")
+# The cinematic onboarding patch replaces the premium screen after the premium redesign.
+old='''CadenceUiSounds.play(this,step==16?"complete":"select");if(step==16){p.edit().putBoolean("completed",true).putInt("step",17).apply();stopCinematicScore();show("focus");}else{p.edit().putInt("step",step+1).apply();show("shreya_onboarding");}'''
+new='''CadenceUiSounds.play(this,step==16?"complete":"select");if(step==16){p.edit().putInt("step",17).putInt("story_step",0).apply();show("shreya_story");}else{p.edit().putInt("step",step+1).apply();show("shreya_onboarding");}'''
+if old not in s: raise SystemExit("Cinematic onboarding completion route anchor missing")
+s=s.replace(old,new,1)
+
+# Restore five visible chapter labels in the 17-question journey.
+old='''words.addView(txt(step==0?"CHAPTER 01  ·  THE BEGINNING":step<9?"CHAPTER 02  ·  YOUR RHYTHM":step<15?"CHAPTER 03  ·  YOUR DIRECTION":"CHAPTER 04  ·  THE FIRST STEP",9,0xffd4bce9,true),m(-1,-2,0,0,0,9));'''
+new='''words.addView(txt(step<=3?"CHAPTER 01  ·  THE BEGINNING":step<=7?"CHAPTER 02  ·  YOUR RHYTHM":step<=10?"CHAPTER 03  ·  THE PATTERN":step<=13?"CHAPTER 04  ·  THE PLAN":"CHAPTER 05  ·  THE FIRST STEP",9,0xffd4bce9,true),m(-1,-2,0,0,0,9));'''
+if old not in s: raise SystemExit("Four-chapter label anchor missing")
+s=s.replace(old,new,1)
+old='''Button next=button(step==0?"Enter the story":step==16?"Begin with Cadence":"Continue");'''
+new='''Button next=button(step==0?"Enter the story":step==16?"Begin your story":"Continue");'''
+if old not in s: raise SystemExit("Final onboarding CTA anchor missing")
 s=s.replace(old,new,1)
 
 # Make the final action accurately describe the cinematic chapter sequence.
