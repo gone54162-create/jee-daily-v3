@@ -210,3 +210,5 @@ g,n2=re.subn(r"versionName\s+(['\"])[^'\"]+\1","versionName '1.45'",g,count=1)
 if n1!=1 or n2!=1: raise SystemExit('Phase 2 version bump failed')
 gradle.write_text(g)
 print('Phase 2 repair applied: in-place answer state, scroll retention, independent breathing/sway/blink, and context-aware onboarding dialogue.')
+
+# Phase 2 acceptance checks are also enforced by the APK workflow.
