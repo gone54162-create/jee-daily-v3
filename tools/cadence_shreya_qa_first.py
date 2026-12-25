@@ -65,7 +65,7 @@ s=s.replace(old_bg,new_bg,1)
 s=s.replace('ObjectAnimator zx=ObjectAnimator.ofFloat(bg,"scaleX",1.1f,1.2f),zy=ObjectAnimator.ofFloat(bg,"scaleY",1.1f,1.18f),pan=ObjectAnimator.ofFloat(bg,"translationX",0f,-dp(12));','ObjectAnimator zx=ObjectAnimator.ofFloat(bg,"scaleX",1f,1f),zy=ObjectAnimator.ofFloat(bg,"scaleY",1f,1f),pan=ObjectAnimator.ofFloat(bg,"translationX",0f,-dp(5));',1)
 s=s.replace('companionLp=new FrameLayout.LayoutParams(dp(156),dp(174),Gravity.LEFT|Gravity.CENTER_VERTICAL);','companionLp=new FrameLayout.LayoutParams(dp(150),dp(168),Gravity.LEFT|Gravity.TOP);',1)
 s=s.replace('companionLp.leftMargin=dp(8);companionLp.topMargin=dp(38);','companionLp.leftMargin=dp(4);companionLp.topMargin=dp(210);',1)
-s=s.replace('companion.bringToFront();','companion.bringToFront();',1)
+s=s.replace('lower.bringToFront();','companion.bringToFront();',1)
 s=s.replace('FrameLayout companion=shreyaAvatarFrame(mood[step],156,174);','FrameLayout companion=shreyaPixelAvatarFrame(mood[step],150,168);',1)
 # Add pixel-art avatar helper without changing Shreya on other pages.
 old='private android.widget.FrameLayout shreyaAvatarFrame(String mood,int widthDp,int heightDp){'
