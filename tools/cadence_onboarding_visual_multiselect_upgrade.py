@@ -249,11 +249,11 @@ JAVA.write_text(s)
 print("Installed approved Shreya pose atlas, full-screen cinematic staging and QA multi-select.")
 
 
-// Repair the onboarding mascot integration: the checked-in atlas currently
-// contains a single opaque purple tile, so slicing it produces purple blocks.
-// Reuse the existing procedural Shreya character already used by Cadence; it
-// has mood-specific pose sequences, gestures and expressions and needs no
-// placeholder bitmap or new artwork.
+# Repair the onboarding mascot integration: the checked-in atlas currently
+# contains a single opaque purple tile, so slicing it produces purple blocks.
+# Reuse the existing procedural Shreya character already used by Cadence; it
+# has mood-specific pose sequences, gestures and expressions and needs no
+# placeholder bitmap or new artwork.
 java = JAVA.read_text()
 java = java.replace("    private android.graphics.Bitmap[] approvedShreyaPoses;" + chr(10), "")
 start = java.find("    // Approved nine-pose Shreya artwork:")
