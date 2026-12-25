@@ -60,22 +60,25 @@ choice_methods=r"""
             row.setContentDescription(label+(active?", selected":", not selected"));
         }
     }
+
+"""
+s=replace_method(s,"    private void shreyaChoiceCard(",choice_methods)
+replace_method(s,"    private void shreyaSingleChoices(",r"""
     private void shreyaSingleChoices(LinearLayout box,android.content.SharedPreferences p,String key,String[] choices){
         box.addView(txt("CHOOSE ONE",9,0xffa99ab8,true),m(-1,-2,0,0,0,8));
-        String selected=p.getString(key,"");int index=0;
-        for(String value:choices){final String choice=value;final int item=index++;boolean active=value.equals(selected);
-            shreyaChoiceCard(box,value,item,active,false,()->{p.edit().putString(key,choice).apply();shreyaRefreshChoiceCards(box,p,key,false);});
-        }
+        String selected=p.getString(key,"");
+        for(int i=0;i<choices.length;i++){final String choice=choices[i];shreyaChoiceCard(box,choice,i,choice.equals(selected),false,()->{p.edit().putString(key,choice).apply();shreyaRefreshChoiceCards(box,p,key,false);});}
     }
+""")
+replace_method(s,"    private void shreyaMultiChoices(",r"""
     private void shreyaMultiChoices(LinearLayout box,android.content.SharedPreferences p,String key,String[] choices){
         box.addView(txt("SELECT ALL THAT APPLY",9,0xffa99ab8,true),m(-1,-2,0,0,0,8));
         org.json.JSONArray selected;try{selected=new org.json.JSONArray(p.getString(key,"[]"));}catch(Exception e){selected=new org.json.JSONArray();}
-        for(int index=0;index<choices.length;index++){final String choice=choices[index];boolean active=false;for(int i=0;i<selected.length();i++)if(choice.equals(selected.optString(i)))active=true;
-            shreyaChoiceCard(box,choice,index,active,true,()->{try{org.json.JSONArray old=new org.json.JSONArray(p.getString(key,"[]")),next=new org.json.JSONArray();boolean removed=false;for(int i=0;i<old.length();i++){String value=old.optString(i);if(value.equals(choice)){removed=true;continue;}next.put(value);}if(!removed)next.put(choice);p.edit().putString(key,next.toString()).apply();shreyaRefreshChoiceCards(box,p,key,true);}catch(Exception ignored){}});
+        for(int i=0;i<choices.length;i++){final String choice=choices[i];boolean active=false;for(int j=0;j<selected.length();j++)if(choice.equals(selected.optString(j)))active=true;
+            shreyaChoiceCard(box,choice,i,active,true,()->{try{org.json.JSONArray old=new org.json.JSONArray(p.getString(key,"[]")),next=new org.json.JSONArray();boolean removed=false;for(int j=0;j<old.length();j++){String value=old.optString(j);if(value.equals(choice)){removed=true;continue;}next.put(value);}if(!removed)next.put(choice);p.edit().putString(key,next.toString()).apply();shreyaRefreshChoiceCards(box,p,key,true);}catch(Exception ignored){}});
         }
     }
-"""
-s=replace_method(s,"    private void shreyaChoiceCard(",choice_methods)
+""")
 
 # Keep the startup reveal geometric: remove the companion view and its entrance animation,
 # without touching Shreya's onboarding/story appearances.
