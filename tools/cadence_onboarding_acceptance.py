@@ -47,7 +47,14 @@ for i,(choice,button) in enumerate(steps):
  if i in chapter_ends:
   chapter=chapter_ends[i];label="CHAPTER 0"+str(chapter)
   if not hit(label):raise RuntimeError("Story chapter missing after Q&A chapter "+str(chapter)+": "+label)
-  capture("story-chapter-"+str(chapter));print("VISIBLE",label)
+  capture("story-chapter-"+str(chapter)+"-beat-1");print("VISIBLE",label,"beat 1")
+  tap("Continue story");time.sleep(1)
+  if not hit(label):raise RuntimeError("Story chapter beat 2 missing: "+label)
+  capture("story-chapter-"+str(chapter)+"-beat-2")
+  tap("Continue story");time.sleep(1)
+  completion="CHAPTER "+str(chapter)+" COMPLETE"
+  if not hit(completion):raise RuntimeError("Chapter completion card missing: "+completion)
+  capture("story-chapter-"+str(chapter)+"-complete");print("VISIBLE",completion)
   tap("Enter Cadence" if chapter==5 else "Continue to chapter "+str(chapter+1));time.sleep(1.2)
 
 time.sleep(3);capture("cadence-after-onboarding")
