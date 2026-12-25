@@ -73,20 +73,15 @@ if 'hero.addView(companion' not in s:
 elif 'companion.bringToFront();' not in s:
     s=s.replace('hero.addView(companion,companionLp);','hero.addView(companion,companionLp);companion.bringToFront();',1)
 s=s.replace('FrameLayout companion=shreyaAvatarFrame(mood[step],156,174);','FrameLayout companion=shreyaPixelAvatarFrame(mood[step],150,168);',1)
-# Attach Shreya directly to the full-screen QA scene. Do not depend on the earlier
-# layout script's optional text replacement having succeeded.
-if 'FrameLayout companion=' not in s:
-    anchor='content.addView(hero,m(-1,Math.max(dp(620),screenHeight),0,0,0,0));'
+# Attach the existing Shreya view to the full-screen scene at the end of the
+# onboarding renderer, after the scene and answer panel have been constructed.
+if 'FrameLayout companion=' not in s or 'companionLp' not in s:
+    raise SystemExit('Shreya view or layout parameters were not created')
+if 'hero.addView(companion' not in s:
+    anchor='\n    }\n    private String shreyaStoryMulti'
     if anchor not in s:
-        raise SystemExit('Full-screen QA scene attachment point not found')
-    actor='''FrameLayout companion=shreyaPixelAvatarFrame(mood[step],150,168);
-        companion.setVisibility(View.VISIBLE);companion.setAlpha(1f);companion.setElevation(dp(28));
-        companion.setContentDescription("Shreya, your companion");
-        FrameLayout.LayoutParams companionLp=new FrameLayout.LayoutParams(dp(150),dp(168),Gravity.LEFT|Gravity.TOP);
-        companionLp.leftMargin=dp(4);companionLp.topMargin=dp(210);
-        hero.addView(companion,companionLp);companion.bringToFront();
-        '''
-    s=s.replace(anchor,actor+anchor,1)
+        raise SystemExit('Onboarding renderer end marker not found')
+    s=s.replace(anchor,'\n        hero.addView(companion,companionLp);companion.bringToFront();\n    }\n    private String shreyaStoryMulti',1)
 # Add pixel-art avatar helper without changing Shreya on other pages.
 old='private android.widget.FrameLayout shreyaAvatarFrame(String mood,int widthDp,int heightDp){'
 new='private android.widget.FrameLayout shreyaAvatarFrame(String mood,int widthDp,int heightDp){return shreyaAvatarFrame(mood,widthDp,heightDp,false); }\n    private android.widget.FrameLayout shreyaPixelAvatarFrame(String mood,int widthDp,int heightDp){return shreyaAvatarFrame(mood,widthDp,heightDp,true); }\n    private android.widget.FrameLayout shreyaAvatarFrame(String mood,int widthDp,int heightDp,boolean pixelated){'
