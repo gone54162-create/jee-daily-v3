@@ -255,7 +255,7 @@ print("Installed approved Shreya pose atlas, full-screen cinematic staging and Q
 // has mood-specific pose sequences, gestures and expressions and needs no
 // placeholder bitmap or new artwork.
 java = JAVA.read_text()
-java = java.replace("    private android.graphics.Bitmap[] approvedShreyaPoses;\\n", "")
+java = java.replace("    private android.graphics.Bitmap[] approvedShreyaPoses;\n", "")
 start = java.find("    // Approved nine-pose Shreya artwork:")
 end = java.find("    private String shreyaMoodForPage(String target){", start)
 if start < 0 or end < 0:
@@ -278,6 +278,6 @@ helper = r'''
         return frame;
     }
 '''
-java = java[:start] + helper + "\\n" + java[end:]
+java = java[:start] + helper + "\n" + java[end:]
 JAVA.write_text(java)
 print("Replaced invalid atlas slicing with the existing mood-aware animated Shreya character.")
