@@ -12,15 +12,14 @@ elif new not in s:
     raise SystemExit("Story guide exclusion anchor missing")
 
 # A cinematic interlude owns the whole screen; restore normal system bars on every other page.
-old = '        page=target;\\n        if(!"active_focus".equals(target)&&'
+old = '        page=target;'
 new = '''        page=target;
         if("shreya_story".equals(target)){
             getWindow().setFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN,
                     android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN);
         }else{
             getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN);
-        }
-        if(!"active_focus".equals(target)&&'''
+        }'''
 if old in s:
     s = s.replace(old, new, 1)
 elif new not in s:
