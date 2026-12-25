@@ -59,7 +59,7 @@ print("Shreya onboarding: journey progress rail and redesigned animated answer c
 # Keep this implementation distinguishable from previous installed test builds.
 import re
 g=Path("app/build.gradle");v=g.read_text()
-v,n1=re.subn(r"versionCode\\s+\\d+","versionCode 43",v,count=1)
-v,n2=re.subn(r"versionName\\s+['\\"][^'\\"]+['\\"]","versionName '1.43'",v,count=1)
+v,n1=re.subn(r"versionCode\s+\d+","versionCode 43",v,count=1)
+v,n2=re.subn(r'''versionName\s+(['"])[^'"]+\1''',"versionName '1.43'",v,count=1)
 if n1!=1 or n2!=1: raise SystemExit("Shreya UI version bump failed")
 g.write_text(v)
