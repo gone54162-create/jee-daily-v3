@@ -585,6 +585,11 @@ jobs:
           python3 -m py_compile tools/cadence_story_actor_upgrade.py
           python3 tools/cadence_story_actor_upgrade.py
 
+      - name: Apply immersive full-screen Shreya cinematic presentation
+        run: |
+          python3 -m py_compile tools/cadence_shreya_cinematic_immersion.py
+          python3 tools/cadence_shreya_cinematic_immersion.py
+
       - name: Export final compiled source for inspection
         run: zip -qr /tmp/cadence-final-source.zip app/src/main/java app/src/main/res app/src/main/AndroidManifest.xml app/build.gradle
       - name: Upload final compiled source
