@@ -69,6 +69,20 @@ s=s.replace('lower.bringToFront();','companion.bringToFront();',1)
 if 'hero.addView(companion,companionLp);' not in s: raise SystemExit('Shreya view attachment not found')
 s=s.replace('hero.addView(companion,companionLp);','hero.addView(companion,companionLp);companion.bringToFront();',1)
 s=s.replace('FrameLayout companion=shreyaAvatarFrame(mood[step],156,174);','FrameLayout companion=shreyaPixelAvatarFrame(mood[step],150,168);',1)
+# Attach Shreya directly to the full-screen QA scene. Do not depend on the earlier
+# layout script's optional text replacement having succeeded.
+if 'FrameLayout companion=' not in s:
+    anchor='content.addView(hero,m(-1,Math.max(dp(620),screenHeight),0,0,0,0));'
+    if anchor not in s:
+        raise SystemExit('Full-screen QA scene attachment point not found')
+    actor='''FrameLayout companion=shreyaPixelAvatarFrame(mood[step],150,168);
+        companion.setVisibility(View.VISIBLE);companion.setAlpha(1f);companion.setElevation(dp(28));
+        companion.setContentDescription("Shreya, your companion");
+        FrameLayout.LayoutParams companionLp=new FrameLayout.LayoutParams(dp(150),dp(168),Gravity.LEFT|Gravity.TOP);
+        companionLp.leftMargin=dp(4);companionLp.topMargin=dp(210);
+        hero.addView(companion,companionLp);companion.bringToFront();
+        '''
+    s=s.replace(anchor,actor+anchor,1)
 # Add pixel-art avatar helper without changing Shreya on other pages.
 old='private android.widget.FrameLayout shreyaAvatarFrame(String mood,int widthDp,int heightDp){'
 new='private android.widget.FrameLayout shreyaAvatarFrame(String mood,int widthDp,int heightDp){return shreyaAvatarFrame(mood,widthDp,heightDp,false); }\n    private android.widget.FrameLayout shreyaPixelAvatarFrame(String mood,int widthDp,int heightDp){return shreyaAvatarFrame(mood,widthDp,heightDp,true); }\n    private android.widget.FrameLayout shreyaAvatarFrame(String mood,int widthDp,int heightDp,boolean pixelated){'
