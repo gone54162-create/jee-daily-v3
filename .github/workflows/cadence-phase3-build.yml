@@ -1,4 +1,4 @@
-name: Cadence Phase 3 isolated Android build
+name: Cadence Phase 3 Chapter 1 build and smoke test
 
 on:
   push:
@@ -8,9 +8,10 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
-  build:
+  build-and-test:
     runs-on: ubuntu-latest
     steps:
       - name: Check out isolated Phase 3 branch
@@ -22,38 +23,78 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Locate and extract Android project
+      - name: Download approved Phase 2 source from the completed Cadence build
+        uses: actions/download-artifact@v4
+        with:
+          name: cadence-final-source
+          run-id: 51768122390
+          repository: ${{ github.repository }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: source-artifact
+
+      - name: Restore the complete Phase 2 app into the original Gradle project
         shell: bash
         run: |
           set -euo pipefail
-          archive="$(find . -maxdepth 3 -type f -iname '*.zip' | head -n 1)"
-          if [ -z "$archive" ]; then
-            echo "No Android project ZIP found in repository."
-            exit 1
-          fi
-          mkdir -p android-project
-          unzip -q "$archive" -d android-project
-          echo "Extracted: $archive"
-          find android-project -maxdepth 3 \( -name gradlew -o -name settings.gradle -o -name settings.gradle.kts \) -print
+          base_zip="$(find . -maxdepth 2 -type f -iname 'JEE-Daily-V3-Android-Project.zip' | head -n 1)"
+          source_zip="$(find source-artifact -type f -name '*.zip' | head -n 1)"
+          test -n "$base_zip"
+          test -n "$source_zip"
+          mkdir -p android-project patched-source
+          unzip -q "$base_zip" -d android-project
+          unzip -q "$source_zip" -d patched-source
+          test -d patched-source/app
+          cp -a patched-source/app/. android-project/app/
+          echo "Restored the exact compiled Phase 2 source."
+
+      - name: Apply Chapter 1 cinematic acting upgrade
+        run: python3 tools/cadence_shreya_phase3_chapter1.py android-project
+
+      - name: Advance app version
+        shell: bash
+        run: |
+          sed -i "s/versionCode 45/versionCode 46/; s/versionName '1.45'/versionName '1.46'/" android-project/app/build.gradle
+          grep -E 'versionCode|versionName' android-project/app/build.gradle
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
 
       - name: Build debug APK
+        working-directory: android-project
         shell: bash
         run: |
           set -euo pipefail
-          wrapper="$(find android-project -type f -name gradlew | head -n 1)"
-          if [ -z "$wrapper" ]; then
-            echo "Gradle wrapper not found after extraction."
-            exit 1
-          fi
-          project_dir="$(dirname "$wrapper")"
-          chmod +x "$wrapper"
-          cd "$project_dir"
-          ./gradlew --no-daemon assembleDebug
+          for attempt in 1 2 3; do
+            if gradle --no-daemon --stacktrace assembleDebug; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then sleep 20; fi
+          done
+          exit 1
 
-      - name: Upload debug APK
+      - name: Install and launch on Android emulator
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          disable-animations: true
+          script: |
+            adb install -r android-project/app/build/outputs/apk/debug/app-debug.apk
+            adb shell monkey -p com.jeedaily.v3 1
+            sleep 12
+            adb logcat -d -t 2500 > /tmp/cadence-phase3-logcat.txt
+            if grep -E "FATAL EXCEPTION|Process: com.jeedaily.v3" /tmp/cadence-phase3-logcat.txt; then
+              echo "Cadence crashed during the Chapter 1 smoke test."
+              exit 1
+            fi
+            adb shell pidof com.jeedaily.v3
+
+      - name: Upload Phase 3 APK
         uses: actions/upload-artifact@v4
         with:
-          name: cadence-phase3-debug-apk
-          path: android-project/**/build/outputs/apk/debug/*.apk
+          name: cadence-phase3-chapter1-debug-apk
+          path: android-project/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
