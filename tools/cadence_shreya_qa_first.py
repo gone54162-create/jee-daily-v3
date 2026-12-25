@@ -127,8 +127,9 @@ for i in range(5):
         raise SystemExit(f'Missing generated QA background: cadence_pixel_scene_{i}')
 if 'companion.bringToFront();' not in s:
     raise SystemExit('Shreya foreground ordering was not applied')
-if 'cadence_pixel_scene_'+str(scene) not in s:
-    raise SystemExit('Chapter background resource reference was not applied')
+for i in range(5):
+    if f'R.drawable.cadence_pixel_scene_{i}' not in s:
+        raise SystemExit(f'Chapter background resource reference {i} was not applied')
 if 'shreyaPixelAvatarFrame(mood[step],150,168)' not in s:
     raise SystemExit('Pixel Shreya avatar was not attached to QA')
 java.write_text(s)
