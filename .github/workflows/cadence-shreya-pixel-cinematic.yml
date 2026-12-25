@@ -50,6 +50,8 @@ jobs:
           python3 tools/cadence_shreya_phase3_multiscene_audio.py android-project
       - name: Apply full-screen QA layout foundation
         run: python3 tools/cadence_shreya_pixel_cinematic_redesign.py android-project
+      - name: Validate QA patch script
+        run: python3 -m py_compile tools/cadence_shreya_qa_first.py
       - name: Apply QA-first pixel environments and answer UI
         run: python3 tools/cadence_shreya_qa_first.py android-project
       - name: Set version
