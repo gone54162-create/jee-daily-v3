@@ -1,4 +1,4 @@
-name: Cadence Shreya Pixel Cinematic Redesign
+name: Cadence Shreya QA-First Pixel Redesign
 
 on:
   push:
@@ -21,6 +21,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Install Pillow for pixel-art QA assets
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pil
       - name: Download approved Phase 2 source
         uses: actions/download-artifact@v4
         with:
@@ -40,15 +44,17 @@ jobs:
           unzip -q "$base_zip" -d android-project
           unzip -q "$source_zip" -d patched-source
           cp -a patched-source/app/. android-project/app/
-      - name: Apply approved Phase 3 story and audio
+      - name: Apply approved Phase 3 story and audio foundation
         run: |
           python3 tools/cadence_shreya_phase3_chapter1.py android-project
           python3 tools/cadence_shreya_phase3_multiscene_audio.py android-project
-      - name: Apply full-screen pixel-scene redesign
+      - name: Apply full-screen QA layout foundation
         run: python3 tools/cadence_shreya_pixel_cinematic_redesign.py android-project
+      - name: Apply QA-first pixel environments and answer UI
+        run: python3 tools/cadence_shreya_qa_first.py android-project
       - name: Set version
         run: |
-          sed -i "s/versionCode 45/versionCode 48/; s/versionName '1.45'/versionName '1.48'/" android-project/app/build.gradle
+          sed -i "s/versionCode 45/versionCode 49/; s/versionName '1.45'/versionName '1.49'/" android-project/app/build.gradle
           grep -E 'versionCode|versionName' android-project/app/build.gradle
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -60,7 +66,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: cadence-shreya-pixel-cinematic-debug-apk
+          name: cadence-shreya-qa-first-debug-apk
           path: android-project/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
       - name: Emulator smoke test
@@ -74,7 +80,12 @@ jobs:
           script: |
             adb install -r android-project/app/build/outputs/apk/debug/app-debug.apk
             adb shell monkey -p com.jeedaily.v3 1
-            sleep 10
-            adb logcat -d -t 2500 > /tmp/cadence-pixel.log
-            ! grep -E "FATAL EXCEPTION|Process: com.jeedaily.v3" /tmp/cadence-pixel.log
+            sleep 8
+            dims="$(adb shell wm size | awk -F': ' '/Physical size/{print $2}')"
+            width="${dims%x*}"
+            height="${dims#*x}"
+            adb shell input tap "$((width/2))" "$((height*88/100))"
+            sleep 3
+            adb logcat -d -t 3000 > /tmp/cadence-qa.log
+            ! grep -E "FATAL EXCEPTION|Process: com.jeedaily.v3" /tmp/cadence-qa.log
             adb shell pidof com.jeedaily.v3
