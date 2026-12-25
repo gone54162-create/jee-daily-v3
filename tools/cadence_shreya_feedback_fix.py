@@ -5,7 +5,10 @@ p=Path("app/src/main/java/com/jeedaily/v3/CadenceActivity.java")
 s=p.read_text()
 
 # Remove the explicit 01 / 17 question counter; retain the subtle progress rail.
-s,n=re.subn(r'(?m)^\s*progressHead\.addView\(txt\(String\.format\(java\.util\.Locale\.ROOT,"%02d\\s*/\\s*17",step\+1\),10,0xffe0c8ff,true\)\);\s*\n','',s,count=1)
+counter='        progressHead.addView(txt(String.format(java.util.Locale.ROOT,"%02d  /  17",step+1),10,0xffe0c8ff,true));\n'
+if counter not in s: raise SystemExit("Question counter anchor missing; refusing to guess")
+s=s.replace(counter,'',1)
+n=1
 if n!=1:
     raise SystemExit("Question counter anchor missing; refusing to guess")
 
@@ -93,8 +96,8 @@ s=s[:start]+method+s[end:]
 
 # Version this repair independently from the first Phase 1 APK.
 g=Path("app/build.gradle");v=g.read_text()
-v,n1=re.subn(r"versionCode\\s+\\d+","versionCode 44",v,count=1)
-v,n2=re.subn(r"versionName\\s+(['\"])[^'\"]+\\1","versionName '1.44'",v,count=1)
+v,n1=re.subn(r"versionCode\s+\d+","versionCode 44",v,count=1)
+v,n2=re.subn(r"versionName\s+(['\"])[^'\"]+\1","versionName '1.44'",v,count=1)
 if n1!=1 or n2!=1: raise SystemExit("Version bump failed")
 g.write_text(v)
 p.write_text(s)
