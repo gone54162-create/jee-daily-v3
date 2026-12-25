@@ -55,3 +55,11 @@ methods=r'''    private void shreyaChoiceCard(LinearLayout box,String label,int 
 s=s[:start]+methods+s[end:]
 p.write_text(s)
 print("Shreya onboarding: journey progress rail and redesigned animated answer cards applied.")
+
+# Keep this implementation distinguishable from previous installed test builds.
+import re
+g=Path("app/build.gradle");v=g.read_text()
+v,n1=re.subn(r"versionCode\\s+\\d+","versionCode 43",v,count=1)
+v,n2=re.subn(r"versionName\\s+['\\"][^'\\"]+['\\"]","versionName '1.43'",v,count=1)
+if n1!=1 or n2!=1: raise SystemExit("Shreya UI version bump failed")
+g.write_text(v)
