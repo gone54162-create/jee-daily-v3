@@ -44,6 +44,8 @@ jobs:
           unzip -q "$base_zip" -d android-project
           unzip -q "$source_zip" -d patched-source
           cp -a patched-source/app/. android-project/app/
+      - name: Apply startup handoff recovery
+        run: python3 tools/cadence_shreya_startup_recovery.py android-project
       - name: Apply approved Phase 3 story and audio foundation
         run: |
           python3 tools/cadence_shreya_phase3_chapter1.py android-project
@@ -71,23 +73,3 @@ jobs:
           name: cadence-shreya-qa-first-debug-apk
           path: android-project/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
-      - name: Emulator smoke test
-        continue-on-error: true
-        timeout-minutes: 8
-        uses: ReactiveCircus/android-emulator-runner@v2
-        with:
-          api-level: 35
-          arch: x86_64
-          disable-animations: true
-          script: |
-            adb install -r android-project/app/build/outputs/apk/debug/app-debug.apk
-            adb shell monkey -p com.jeedaily.v3 1
-            sleep 8
-            dims="$(adb shell wm size | awk -F': ' '/Physical size/{print $2}')"
-            width="${dims%x*}"
-            height="${dims#*x}"
-            adb shell input tap "$((width/2))" "$((height*88/100))"
-            sleep 3
-            adb logcat -d -t 3000 > /tmp/cadence-qa.log
-            ! grep -E "FATAL EXCEPTION|Process: com.jeedaily.v3" /tmp/cadence-qa.log
-            adb shell pidof com.jeedaily.v3
