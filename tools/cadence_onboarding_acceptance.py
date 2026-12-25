@@ -37,13 +37,13 @@ steps=[(None,"Enter the story"),("JEE","Continue"),("4–6 hours","Continue"),("
 chapter_ends={3:1,7:2,10:3,13:4,16:5}
 for i,(choice,button) in enumerate(steps):
  if choice:tap(choice)
- tap(button);time.sleep(.8);print("QUESTION",i+1,"OK")
- if i==0:
+ if i==1:
   required=("YOUR JOURNEY","CHOOSE ONE","JEE")
   missing=[label for label in required if not hit(label)]
   if missing:raise RuntimeError("Redesigned Shreya question UI is missing visible elements: "+", ".join(missing))
   capture("shreya-question-ui")
   print("VISIBLE redesigned question UI: journey rail, choice heading and answer card")
+ tap(button);time.sleep(.8);print("QUESTION",i+1,"OK")
  if i in chapter_ends:
   chapter=chapter_ends[i];label="CHAPTER 0"+str(chapter)
   if not hit(label):raise RuntimeError("Story chapter missing after Q&A chapter "+str(chapter)+": "+label)
