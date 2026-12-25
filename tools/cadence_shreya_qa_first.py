@@ -196,7 +196,7 @@ s=s.replace('FrameLayout actor=shreyaAvatarFrame(moods[scene[0]],196,218);','Fra
 s=s.replace('FrameLayout.LayoutParams actorLp=new FrameLayout.LayoutParams(dp(196),dp(218),Gravity.CENTER_HORIZONTAL|Gravity.CENTER_VERTICAL);\n        actorLp.topMargin=dp(-28);actorLp.bottomMargin=dp(54);stage.addView(actor,actorLp);','FrameLayout.LayoutParams actorLp=new FrameLayout.LayoutParams(dp(76),dp(84),Gravity.LEFT|Gravity.BOTTOM);\n        actorLp.leftMargin=dp(12);actorLp.bottomMargin=dp(118);stage.addView(actor,actorLp);',1)
 s=s.replace('actor.setAlpha(0f);actor.setScaleX(.72f);actor.setScaleY(.72f);actor.setTranslationY(dp(42));','actor.setAlpha(0f);actor.setScaleX(.82f);actor.setScaleY(.82f);actor.setTranslationY(dp(12));',1)
 # On the third beat of every chapter, show a proper chapter-completion title card.
-String completion='''        if(beatIndex==2){
+completion='''        if(beatIndex==2){
             LinearLayout complete=new LinearLayout(this);complete.setOrientation(LinearLayout.VERTICAL);complete.setGravity(Gravity.CENTER);complete.setPadding(dp(18),dp(14),dp(18),dp(14));
             android.graphics.drawable.GradientDrawable completeBg=new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xe91a1428,0xf20a0915});completeBg.setCornerRadius(dp(18));completeBg.setStroke(dp(1),0x887d5ba8);complete.setBackground(completeBg);complete.setElevation(dp(16));
             complete.addView(txt("CHAPTER "+(chapterIndex+1)+" COMPLETE",9,0xffd7b4ff,true),m(-1,-2,0,0,0,7));
