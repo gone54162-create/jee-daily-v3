@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - v4/shreya-phase3-chapter1
+      - v4/shreya-phase3-multiscene-audio
   workflow_dispatch:
 
 permissions:
@@ -50,10 +51,13 @@ jobs:
       - name: Apply Chapter 1 cinematic acting upgrade
         run: python3 tools/cadence_shreya_phase3_chapter1.py android-project
 
+      - name: Expand Shreya into 15 cinematic story scenes and generate original chapter audio
+        run: python3 tools/cadence_shreya_phase3_multiscene_audio.py android-project
+
       - name: Advance app version
         shell: bash
         run: |
-          sed -i "s/versionCode 45/versionCode 46/; s/versionName '1.45'/versionName '1.46'/" android-project/app/build.gradle
+          sed -i "s/versionCode 45/versionCode 47/; s/versionName '1.45'/versionName '1.47'/" android-project/app/build.gradle
           grep -E 'versionCode|versionName' android-project/app/build.gradle
 
       - name: Set up Gradle 8.9
@@ -77,7 +81,7 @@ jobs:
       - name: Upload Phase 3 APK
         uses: actions/upload-artifact@v4
         with:
-          name: cadence-phase3-chapter1-debug-apk
+          name: cadence-phase3-multiscene-audio-debug-apk
           path: android-project/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
