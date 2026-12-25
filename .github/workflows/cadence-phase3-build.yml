@@ -1,0 +1,59 @@
+name: Cadence Phase 3 isolated Android build
+
+on:
+  push:
+    branches:
+      - v4/shreya-phase3-chapter1
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out isolated Phase 3 branch
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Locate and extract Android project
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$(find . -maxdepth 3 -type f -iname '*.zip' | head -n 1)"
+          if [ -z "$archive" ]; then
+            echo "No Android project ZIP found in repository."
+            exit 1
+          fi
+          mkdir -p android-project
+          unzip -q "$archive" -d android-project
+          echo "Extracted: $archive"
+          find android-project -maxdepth 3 \( -name gradlew -o -name settings.gradle -o -name settings.gradle.kts \) -print
+
+      - name: Build debug APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          wrapper="$(find android-project -type f -name gradlew | head -n 1)"
+          if [ -z "$wrapper" ]; then
+            echo "Gradle wrapper not found after extraction."
+            exit 1
+          fi
+          project_dir="$(dirname "$wrapper")"
+          chmod +x "$wrapper"
+          cd "$project_dir"
+          ./gradlew --no-daemon assembleDebug
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: cadence-phase3-debug-apk
+          path: android-project/**/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
