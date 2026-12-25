@@ -192,6 +192,9 @@ storyOld='int rid=getResources().getIdentifier("cadence_scene_"+backgrounds[scen
 storyNew='int[] storyScenes={R.drawable.cadence_pixel_scene_0,R.drawable.cadence_pixel_scene_1,R.drawable.cadence_pixel_scene_2,R.drawable.cadence_pixel_scene_3,R.drawable.cadence_pixel_scene_4};backdrop.setImageResource(storyScenes[chapterIndex]);'
 if storyOld not in s: raise SystemExit('Story scene background loader not found')
 s=s.replace(storyOld,storyNew,1)
+# Match the reference composition: character stays left, dialogue floats on the right.
+s=s.replace('FrameLayout.LayoutParams wp=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP);wp.setMargins(dp(14),dp(58),dp(14),0);hero.addView(words,wp);','FrameLayout.LayoutParams wp=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP|Gravity.RIGHT);wp.setMargins(dp(122),dp(58),dp(12),0);hero.addView(words,wp);',1)
+s=s.replace('dialogueLp.setMargins(dp(18),dp(76),dp(18),0);','dialogueLp.setMargins(dp(128),dp(76),dp(12),0);',1)
 s=s.replace('FrameLayout actor=shreyaAvatarFrame(moods[scene[0]],196,218);','FrameLayout actor=shreyaPixelAvatarFrame(moods[scene[0]],76,84);',1)
 s=s.replace('FrameLayout.LayoutParams actorLp=new FrameLayout.LayoutParams(dp(196),dp(218),Gravity.CENTER_HORIZONTAL|Gravity.CENTER_VERTICAL);\n        actorLp.topMargin=dp(-28);actorLp.bottomMargin=dp(54);stage.addView(actor,actorLp);','FrameLayout.LayoutParams actorLp=new FrameLayout.LayoutParams(dp(76),dp(84),Gravity.LEFT|Gravity.BOTTOM);\n        actorLp.leftMargin=dp(12);actorLp.bottomMargin=dp(118);stage.addView(actor,actorLp);',1)
 s=s.replace('actor.setAlpha(0f);actor.setScaleX(.72f);actor.setScaleY(.72f);actor.setTranslationY(dp(42));','actor.setAlpha(0f);actor.setScaleX(.82f);actor.setScaleY(.82f);actor.setTranslationY(dp(12));',1)
