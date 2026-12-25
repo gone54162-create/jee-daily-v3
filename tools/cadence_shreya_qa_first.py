@@ -62,7 +62,7 @@ s=s.replace('getResources().getIdentifier("cadence_scene_"+scene,"drawable",getP
 s=s.replace('ObjectAnimator zx=ObjectAnimator.ofFloat(bg,"scaleX",1.1f,1.2f),zy=ObjectAnimator.ofFloat(bg,"scaleY",1.1f,1.18f),pan=ObjectAnimator.ofFloat(bg,"translationX",0f,-dp(12));','ObjectAnimator zx=ObjectAnimator.ofFloat(bg,"scaleX",1f,1f),zy=ObjectAnimator.ofFloat(bg,"scaleY",1f,1f),pan=ObjectAnimator.ofFloat(bg,"translationX",0f,-dp(5));',1)
 s=s.replace('companionLp=new FrameLayout.LayoutParams(dp(156),dp(174),Gravity.LEFT|Gravity.CENTER_VERTICAL);','companionLp=new FrameLayout.LayoutParams(dp(150),dp(168),Gravity.LEFT|Gravity.TOP);',1)
 s=s.replace('companionLp.leftMargin=dp(8);companionLp.topMargin=dp(38);','companionLp.leftMargin=dp(4);companionLp.topMargin=dp(210);',1)
-s=s.replace('companion.bringToFront();','lower.bringToFront();',1)
+s=s.replace('companion.bringToFront();','companion.bringToFront();',1)
 s=s.replace('FrameLayout companion=shreyaAvatarFrame(mood[step],156,174);','FrameLayout companion=shreyaPixelAvatarFrame(mood[step],150,168);',1)
 # Add pixel-art avatar helper without changing Shreya on other pages.
 old='private android.widget.FrameLayout shreyaAvatarFrame(String mood,int widthDp,int heightDp){'
@@ -118,5 +118,15 @@ old='''CadenceUiSounds.play(this,"select");int chapter=step<=3?0:step<=7?1:step<
 new='''CadenceUiSounds.play(this,"select");if(step==16){p.edit().putBoolean("completed",true).putInt("step",17).remove("story_step").remove("resume_step").apply();CadenceUiSounds.play(this,"complete");show("focus");}else{p.edit().putInt("step",step+1).apply();CadenceUiSounds.play(this,(step==3||step==7||step==10||step==13)?"page":"tap");show("shreya_onboarding");}'''
 if old not in s: raise SystemExit('chapter transition block not found')
 s=s.replace(old,new,1)
+# Fail the build if the visual layer edits did not actually land.
+for i in range(5):
+    if not (res/f'cadence_pixel_scene_{i}.png').is_file():
+        raise SystemExit(f'Missing generated QA background: cadence_pixel_scene_{i}')
+if 'companion.bringToFront();' not in s:
+    raise SystemExit('Shreya foreground ordering was not applied')
+if 'cadence_pixel_scene_'+str(scene) not in s:
+    raise SystemExit('Chapter background resource reference was not applied')
+if 'shreyaPixelAvatarFrame(mood[step],150,168)' not in s:
+    raise SystemExit('Pixel Shreya avatar was not attached to QA')
 java.write_text(s)
-print('QA-first onboarding patch applied: pixel environments, pixel Shreya, compact floating answer grid, continuous questions.')
+print('QA-first patch verified: five backgrounds, foreground Shreya, compact answer grid, continuous questions.')
