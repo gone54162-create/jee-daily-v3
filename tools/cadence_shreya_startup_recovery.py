@@ -1,31 +1,88 @@
 from pathlib import Path
 import re,sys
-root=Path(sys.argv[1]); java=root/'app/src/main/java/com/jeedaily/v3/CadenceActivity.java'; s=java.read_text()
-pattern=r'''        frame\.postDelayed\(\(\)->\{\s*if\(!isFinishing\(\)\s*&&\s*content==null\)\s*\{\s*boolean done=getSharedPreferences\("cadence_shreya",MODE_PRIVATE\)\.getBoolean\("completed",false\);\s*show\(done\?"focus":"shreya_onboarding"\);\s*\}\s*\},2450L\);'''
-replacement='''        // Always replace the splash layer with the first real page.
-        frame.postDelayed(()->{
-            if(isFinishing())return;
-            boolean done=getSharedPreferences("cadence_shreya",MODE_PRIVATE).getBoolean("completed",false);
-            try { show(done?"focus":"shreya_onboarding"); }
-            catch(Throwable error){ android.util.Log.e("CadenceStartup","First page render failed",error); renderShreyaStartupFallback(error); }
-        },2450L);'''
-s,n=re.subn(pattern,lambda m:replacement,s,count=1)
-if n!=1: raise SystemExit('Could not locate splash callback; no source changed')
-anchor='    private void toastOnboarding(String s){'
-fallback='''    private void renderShreyaStartupFallback(Throwable error){
-        try {
-            FrameLayout page=new FrameLayout(this);page.setBackgroundColor(0xff08070d);
-            LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setGravity(Gravity.CENTER);panel.setPadding(dp(28),dp(24),dp(28),dp(24));
-            TextView title=txt("Shreya is loading",22,0xfff5edff,true);title.setGravity(Gravity.CENTER);panel.addView(title,m(-1,-2,0,0,0,12));
-            TextView detail=txt("The first screen could not be drawn. Retry to open your journey.",13,0xffc9bfd4,false);detail.setGravity(Gravity.CENTER);panel.addView(detail,m(-1,-2,0,0,0,18));
-            Button retry=button("Retry");retry.setOnClickListener(v->{try{show("shreya_onboarding");}catch(Throwable t){android.util.Log.e("CadenceStartup","Retry failed",t);}});panel.addView(retry,m(-1,dp(50),0,0,0,0));
-            page.addView(panel,new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER));setContentView(page);
-        }catch(Throwable fallbackError){android.util.Log.e("CadenceStartup","Fallback page failed",fallbackError);}
+
+root=Path(sys.argv[1])
+java=root/'app/src/main/java/com/jeedaily/v3/CadenceActivity.java'
+s=java.read_text()
+
+# A watchdog is scheduled before the splash is constructed, so even a splash
+# rendering exception cannot leave the activity permanently on a blank frame.
+if 'private boolean cadenceStartupRouted=false;' not in s:
+    anchor='private boolean suppressShreyaGuideOnce=false;'
+    if anchor not in s:
+        raise SystemExit('Could not find startup field anchor')
+    s=s.replace(anchor,anchor+' private boolean cadenceStartupRouted=false;',1)
+
+oncreate=r'(@Override protected void onCreate\(Bundle b\) \{\s*super\.onCreate\(b\);\s*getWindow\(\)\.setStatusBarColor\(BG\);\s*getWindow\(\)\.setNavigationBarColor\(Color\.BLACK\);\s*)showCadenceSplash\(\);(\s*\})'
+replacement=r'\1scheduleCadenceStartupWatchdog(); try { showCadenceSplash(); } catch(Throwable error) { android.util.Log.e("CadenceStartup","Splash creation failed",error); routeToCadenceInitialPage(); }\2'
+s,n=re.subn(oncreate,replacement,s,count=1)
+if n!=1:
+    if 'scheduleCadenceStartupWatchdog();' not in s:
+        raise SystemExit('Could not patch onCreate startup sequence')
+
+methods='''    private void scheduleCadenceStartupWatchdog(){
+        android.os.Handler handler=new android.os.Handler(android.os.Looper.getMainLooper());
+        handler.postDelayed(()->{if(!cadenceStartupRouted)routeToCadenceInitialPage();},3200L);
+        handler.postDelayed(()->{if(!cadenceStartupRouted)routeToCadenceInitialPage();},5600L);
+    }
+
+    private void routeToCadenceInitialPage(){
+        if(isFinishing()||cadenceStartupRouted)return;
+        boolean done=getSharedPreferences("cadence_shreya",MODE_PRIVATE).getBoolean("completed",false);
+        try{
+            show(done?"focus":"shreya_onboarding");
+            if(content==null||content.getChildCount()==0)throw new IllegalStateException("Initial page rendered no content");
+            cadenceStartupRouted=true;
+            android.util.Log.i("CadenceStartup","Initial page rendered: "+(done?"focus":"shreya_onboarding"));
+        }catch(Throwable error){
+            android.util.Log.e("CadenceStartup","Initial page render failed",error);
+            renderCadenceEmergencyScreen();
+        }
+    }
+
+    private void renderCadenceEmergencyScreen(){
+        try{
+            android.widget.FrameLayout frame=new android.widget.FrameLayout(this);
+            frame.setBackgroundColor(0xff08070d);
+            android.widget.LinearLayout panel=new android.widget.LinearLayout(this);
+            panel.setOrientation(android.widget.LinearLayout.VERTICAL);
+            panel.setGravity(android.view.Gravity.CENTER);
+            panel.setPadding(dp(28),dp(24),dp(28),dp(24));
+            android.widget.TextView title=new android.widget.TextView(this);
+            title.setText("Cadence is recovering");
+            title.setTextColor(0xfff5edff);title.setTextSize(23);title.setGravity(android.view.Gravity.CENTER);
+            panel.addView(title,new android.widget.LinearLayout.LayoutParams(-1,-2));
+            android.widget.TextView detail=new android.widget.TextView(this);
+            detail.setText("The first page could not open. Tap below to retry.");
+            detail.setTextColor(0xffc9bfd4);detail.setTextSize(14);detail.setGravity(android.view.Gravity.CENTER);
+            android.widget.LinearLayout.LayoutParams detailLp=new android.widget.LinearLayout.LayoutParams(-1,-2);
+            detailLp.topMargin=dp(14);panel.addView(detail,detailLp);
+            android.widget.Button retry=new android.widget.Button(this);
+            retry.setText("Retry");
+            retry.setOnClickListener(v->{cadenceStartupRouted=false;routeToCadenceInitialPage();});
+            android.widget.LinearLayout.LayoutParams retryLp=new android.widget.LinearLayout.LayoutParams(-1,dp(52));
+            retryLp.topMargin=dp(20);panel.addView(retry,retryLp);
+            frame.addView(panel,new android.widget.FrameLayout.LayoutParams(-1,-2,android.view.Gravity.CENTER));
+            setContentView(frame);
+            cadenceStartupRouted=true;
+        }catch(Throwable fallbackError){
+            android.util.Log.e("CadenceStartup","Emergency screen failed",fallbackError);
+        }
     }
 
 '''
-if 'private void renderShreyaStartupFallback(Throwable error)' not in s:
- if anchor not in s: raise SystemExit('Fallback insertion point missing')
- s=s.replace(anchor,fallback+anchor,1)
+if 'private void scheduleCadenceStartupWatchdog()' not in s:
+    anchor='    private void showCadenceSplash() {'
+    if anchor not in s: raise SystemExit('Could not find splash method anchor')
+    s=s.replace(anchor,methods+anchor,1)
+
+# Replace the single splash callback with the same idempotent route used by
+# the watchdog. Do not gate the handoff on the content field being null.
+pattern=r'''        frame\.postDelayed\(\(\)->\{\s*if\(!isFinishing\(\)\s*&&\s*content==null\)\s*\{\s*boolean done=getSharedPreferences\("cadence_shreya",MODE_PRIVATE\)\.getBoolean\("completed",false\);\s*show\(done\?"focus":"shreya_onboarding"\);\s*\}\s*\},2450L\);'''
+replacement='''        frame.postDelayed(()->routeToCadenceInitialPage(),2450L);'''
+s,n=re.subn(pattern,lambda m:replacement,s,count=1)
+if n==0 and 'frame.postDelayed(()->routeToCadenceInitialPage(),2450L);' not in s:
+    raise SystemExit('Could not patch splash handoff callback')
+
 java.write_text(s)
-print('Startup recovery patch applied.')
+print('Startup watchdog and native emergency recovery applied.')
