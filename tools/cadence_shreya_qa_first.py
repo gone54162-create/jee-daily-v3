@@ -58,7 +58,10 @@ for i in range(9):
     px.resize((224,224),Image.Resampling.NEAREST).save(res/f'shreya_pixel_pose_{i}.png',optimize=True)
 # Select a different environment for each chapter and preserve crisp pixel edges.
 s=s.replace('int scene=step==0?0:step<=4?1:step<=8?3:step<=11?2:5;','int scene=step<=3?0:step<=7?1:step<=10?2:step<=13?3:4;',1)
-s=s.replace('getResources().getIdentifier("cadence_scene_"+scene,"drawable",getPackageName())','getResources().getIdentifier("cadence_pixel_scene_"+scene,"drawable",getPackageName())',1)
+old_bg='int id=getResources().getIdentifier("cadence_scene_"+scene,"drawable",getPackageName());if(id!=0)bg.setImageResource(id);'
+new_bg='int[] sceneResources={R.drawable.cadence_pixel_scene_0,R.drawable.cadence_pixel_scene_1,R.drawable.cadence_pixel_scene_2,R.drawable.cadence_pixel_scene_3,R.drawable.cadence_pixel_scene_4};bg.setImageResource(sceneResources[scene]);bg.setVisibility(View.VISIBLE);bg.setAlpha(1f);'
+if old_bg not in s: raise SystemExit('Original QA background loader not found')
+s=s.replace(old_bg,new_bg,1)
 s=s.replace('ObjectAnimator zx=ObjectAnimator.ofFloat(bg,"scaleX",1.1f,1.2f),zy=ObjectAnimator.ofFloat(bg,"scaleY",1.1f,1.18f),pan=ObjectAnimator.ofFloat(bg,"translationX",0f,-dp(12));','ObjectAnimator zx=ObjectAnimator.ofFloat(bg,"scaleX",1f,1f),zy=ObjectAnimator.ofFloat(bg,"scaleY",1f,1f),pan=ObjectAnimator.ofFloat(bg,"translationX",0f,-dp(5));',1)
 s=s.replace('companionLp=new FrameLayout.LayoutParams(dp(156),dp(174),Gravity.LEFT|Gravity.CENTER_VERTICAL);','companionLp=new FrameLayout.LayoutParams(dp(150),dp(168),Gravity.LEFT|Gravity.TOP);',1)
 s=s.replace('companionLp.leftMargin=dp(8);companionLp.topMargin=dp(38);','companionLp.leftMargin=dp(4);companionLp.topMargin=dp(210);',1)
