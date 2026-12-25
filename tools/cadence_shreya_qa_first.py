@@ -62,7 +62,7 @@ s=s.replace('getResources().getIdentifier("cadence_scene_"+scene,"drawable",getP
 s=s.replace('ObjectAnimator zx=ObjectAnimator.ofFloat(bg,"scaleX",1.1f,1.2f),zy=ObjectAnimator.ofFloat(bg,"scaleY",1.1f,1.18f),pan=ObjectAnimator.ofFloat(bg,"translationX",0f,-dp(12));','ObjectAnimator zx=ObjectAnimator.ofFloat(bg,"scaleX",1f,1f),zy=ObjectAnimator.ofFloat(bg,"scaleY",1f,1f),pan=ObjectAnimator.ofFloat(bg,"translationX",0f,-dp(5));',1)
 s=s.replace('companionLp=new FrameLayout.LayoutParams(dp(156),dp(174),Gravity.LEFT|Gravity.CENTER_VERTICAL);','companionLp=new FrameLayout.LayoutParams(dp(150),dp(168),Gravity.LEFT|Gravity.TOP);',1)
 s=s.replace('companionLp.leftMargin=dp(8);companionLp.topMargin=dp(38);','companionLp.leftMargin=dp(4);companionLp.topMargin=dp(210);',1)
-s=s.replace('companion.bringToFront();','',1)
+s=s.replace('companion.bringToFront();','lower.bringToFront();',1)
 s=s.replace('FrameLayout companion=shreyaAvatarFrame(mood[step],156,174);','FrameLayout companion=shreyaPixelAvatarFrame(mood[step],150,168);',1)
 # Add pixel-art avatar helper without changing Shreya on other pages.
 old='private android.widget.FrameLayout shreyaAvatarFrame(String mood,int widthDp,int heightDp){'
@@ -114,7 +114,7 @@ s=s.replace('private void shreyaChoiceCard(LinearLayout box,String label,int ind
 s=s.replace('row.setPadding(dp(13),dp(8),dp(13),dp(8));','row.setPadding(dp(8),dp(6),dp(7),dp(6));',1).replace('row.addView(indexView,m(dp(34),dp(34),0,0,dp(12),0));','row.addView(indexView,m(dp(24),dp(24),0,0,dp(6),0));',1).replace('TextView textView=txt(label,13,active?0xfffaf6ff:0xffe0d9e8,true);','TextView textView=txt(label,11,active?0xfffaf6ff:0xffe0d9e8,true);',1).replace('row.addView(marker,m(dp(28),dp(34),dp(8),0,0,0));','row.addView(marker,m(dp(18),dp(26),dp(3),0,0,0));',1)
 s=s.replace('box.addView(row,m(-1,-2,0,0,0,9));','if(box instanceof android.widget.GridLayout){android.widget.GridLayout.LayoutParams gp=new android.widget.GridLayout.LayoutParams(android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED),android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED,1f));gp.width=0;gp.height=dp(58);gp.setMargins(dp(3),dp(3),dp(3),dp(3));box.addView(row,gp);}else box.addView(row,m(-1,dp(58),0,0,0,5));',1)
 # Chapter endings now continue to the next QA page; cinematic scenes will be a later phase.
-old='''CadenceUiSounds.play(this,"select");int chapter=step<=3?0:step<=7?1:step<=10?2:step<=13?3:4;boolean chapterEnd=step==3||step==7||step==10||step==13||step==16;if(chapterEnd){p.edit().putInt("story_step",chapter).putInt("resume_step",step+1).apply();stopCinematicScore();show("shreya_story");}else{p.edit().putInt("step",step+1).apply();show("shreya_onboarding");}'''
+old='''CadenceUiSounds.play(this,"select");int chapter=step<=3?0:step<=7?1:step<=10?2:step<=13?3:4;boolean chapterEnd=step==3||step==7||step==10||step==13||step==16;if(chapterEnd){p.edit().putInt("story_step",chapter*3).putInt("resume_step",step+1).apply();stopCinematicScore();show("shreya_story");}else{p.edit().putInt("step",step+1).apply();show("shreya_onboarding");}'''
 new='''CadenceUiSounds.play(this,"select");if(step==16){p.edit().putBoolean("completed",true).putInt("step",17).remove("story_step").remove("resume_step").apply();CadenceUiSounds.play(this,"complete");show("focus");}else{p.edit().putInt("step",step+1).apply();CadenceUiSounds.play(this,(step==3||step==7||step==10||step==13)?"page":"tap");show("shreya_onboarding");}'''
 if old not in s: raise SystemExit('chapter transition block not found')
 s=s.replace(old,new,1)
