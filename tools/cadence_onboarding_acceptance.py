@@ -19,6 +19,12 @@ def tap(q):
   if h:
    x,y,t=h;adb("shell","input","tap",str(x),str(y));time.sleep(.8);print("TAP",q,"=>",t);return
   adb("shell","input","swipe","540","1900","540","650","350");time.sleep(.3)
+ try:
+  capture("failure-screen")
+  open(OUT+"/failure-ui.xml","w").write(ET.tostring(tree(),encoding="unicode"))
+  open(OUT+"/failure-logcat.txt","w").write(adb("logcat","-d","-t","16000"))
+ except Exception as diagnostic_error:
+  print("DIAGNOSTIC_CAPTURE_ERROR",diagnostic_error)
  raise RuntimeError("Missing visible UI text: "+q)
 def capture(name):
  adb("shell","screencap","-p","/sdcard/"+name+".png");adb("pull","/sdcard/"+name+".png",OUT+"/"+name+".png")
