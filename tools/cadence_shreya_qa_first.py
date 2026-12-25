@@ -67,15 +67,18 @@ s=s.replace('companionLp=new FrameLayout.LayoutParams(dp(156),dp(174),Gravity.LE
 s=s.replace('companionLp.leftMargin=dp(8);companionLp.topMargin=dp(38);','companionLp.leftMargin=dp(4);companionLp.topMargin=dp(210);',1)
 s=s.replace('lower.bringToFront();','companion.bringToFront();',1)
 s=s.replace('FrameLayout companion=shreyaAvatarFrame(mood[step],156,174);','FrameLayout companion=shreyaPixelAvatarFrame(mood[step],150,168);',1)
-# Attach the existing Shreya view to the full-screen scene at the end of the
-# onboarding renderer, after the scene and answer panel have been constructed.
-if 'FrameLayout companion=' not in s or 'companionLp' not in s:
-    raise SystemExit('Shreya view or layout parameters were not created')
-if 'hero.addView(companion' not in s:
-    anchor='\n    }\n    private String shreyaStoryMulti'
-    if anchor not in s:
-        raise SystemExit('Onboarding renderer end marker not found')
-    s=s.replace(anchor,'\n        hero.addView(companion,companionLp);companion.bringToFront();\n    }\n    private String shreyaStoryMulti',1)
+# Add Shreya as a real foreground child of the full-screen onboarding scene.
+anchor='\n    }\n    private String shreyaStoryMulti'
+if anchor not in s:
+    raise SystemExit('Onboarding renderer end marker not found')
+actor='''        FrameLayout companion=shreyaPixelAvatarFrame(mood[step],150,168);
+        companion.setVisibility(View.VISIBLE);companion.setAlpha(1f);companion.setElevation(dp(28));
+        companion.setContentDescription("Shreya, your companion");
+        FrameLayout.LayoutParams companionLp=new FrameLayout.LayoutParams(dp(150),dp(168),Gravity.LEFT|Gravity.TOP);
+        companionLp.leftMargin=dp(4);companionLp.topMargin=dp(210);
+        hero.addView(companion,companionLp);companion.bringToFront();
+        '''
+s=s.replace(anchor,'\n'+actor+'    }\n    private String shreyaStoryMulti',1)
 # Add pixel-art avatar helper without changing Shreya on other pages.
 old='private android.widget.FrameLayout shreyaAvatarFrame(String mood,int widthDp,int heightDp){'
 new='private android.widget.FrameLayout shreyaAvatarFrame(String mood,int widthDp,int heightDp){return shreyaAvatarFrame(mood,widthDp,heightDp,false); }\n    private android.widget.FrameLayout shreyaPixelAvatarFrame(String mood,int widthDp,int heightDp){return shreyaAvatarFrame(mood,widthDp,heightDp,true); }\n    private android.widget.FrameLayout shreyaAvatarFrame(String mood,int widthDp,int heightDp,boolean pixelated){'
