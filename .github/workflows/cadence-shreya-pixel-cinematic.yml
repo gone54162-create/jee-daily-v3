@@ -76,3 +76,5 @@ jobs:
 
 
 # Rebuild after adding a direct Focus launch fallback for startup recovery.
+
+# Run emulator diagnostics after onboarding test failure capture update.
