@@ -247,3 +247,37 @@ s=s.replace("if(!cinematic&&step>0){", "if(!cinematic){", 1)
 s=s.replace("int mascotSize=(step==1||step==16)?dp(148):(step%3==0?dp(126):dp(138));", "int mascotSize=step==0?dp(224):(step==1||step==16)?dp(148):(step%3==0?dp(126):dp(138));", 1)
 JAVA.write_text(s)
 print("Installed approved Shreya pose atlas, full-screen cinematic staging and QA multi-select.")
+
+
+// Repair the onboarding mascot integration: the checked-in atlas currently
+// contains a single opaque purple tile, so slicing it produces purple blocks.
+// Reuse the existing procedural Shreya character already used by Cadence; it
+// has mood-specific pose sequences, gestures and expressions and needs no
+// placeholder bitmap or new artwork.
+java = JAVA.read_text()
+java = java.replace("    private android.graphics.Bitmap[] approvedShreyaPoses;\\n", "")
+start = java.find("    // Approved nine-pose Shreya artwork:")
+end = java.find("    private String shreyaMoodForPage(String target){", start)
+if start < 0 or end < 0:
+    raise SystemExit("Broken Shreya atlas helper anchors; refusing to patch")
+helper = r'''
+    // Onboarding uses the same animated, mood-aware Shreya character as the companion.
+    // This avoids rendering the invalid single-colour atlas as a large purple tile.
+    private android.widget.FrameLayout shreyaOnboardingArt(String mood,int widthDp,int heightDp){
+        android.widget.FrameLayout frame=new android.widget.FrameLayout(this);
+        frame.setClipChildren(false);frame.setClipToPadding(false);
+        ShreyaMascotView character=new ShreyaMascotView(this,mood);
+        frame.addView(character,new android.widget.FrameLayout.LayoutParams(-1,-1));
+        String mark="welcome".equals(mood)?"✦":"thinking".equals(mood)?"💭":"celebrate".equals(mood)?"🌟":"concern".equals(mood)?"!":"guide".equals(mood)?"✧":"💜";
+        android.widget.TextView moodMark=txt(mark,12,0xfff0d7ff,true);
+        moodMark.setGravity(Gravity.CENTER);moodMark.setBackground(bg(0xff4a3264,20));
+        android.widget.FrameLayout.LayoutParams badge=new android.widget.FrameLayout.LayoutParams(dp(24),dp(24),Gravity.TOP|Gravity.RIGHT);
+        badge.topMargin=dp(2);badge.rightMargin=dp(2);frame.addView(moodMark,badge);
+        frame.setOnClickListener(v->character.nextPose());
+        frame.setContentDescription("Shreya animated mascot with mood-specific poses and gestures");
+        return frame;
+    }
+'''
+java = java[:start] + helper + "\\n" + java[end:]
+JAVA.write_text(java)
+print("Replaced invalid atlas slicing with the existing mood-aware animated Shreya character.")
