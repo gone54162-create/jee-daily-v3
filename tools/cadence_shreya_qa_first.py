@@ -50,6 +50,14 @@ def make_scene(index):
         if random.random()<.5:d.rectangle((x,y,x+1,y+1),fill=random.choice([(255,220,167),(121,139,173),(91,102,144),(194,142,125)]))
     im.resize((540,900),Image.Resampling.NEAREST).save(res/f'cadence_pixel_scene_{index}.png',optimize=True)
 for i in range(5): make_scene(i)
+# Enforce the full-screen scene and floating QA panel even if the earlier layout
+# patch failed to match its source text.
+s=s.replace('content.addView(hero,m(-1,dp(400),0,0,0,0));',
+            'content.addView(hero,m(-1,Math.max(dp(620),getResources().getDisplayMetrics().heightPixels),0,0,0,0));',1)
+s=s.replace('content.addView(lower,m(-1,-2,0,0,0,0));',
+            'FrameLayout.LayoutParams qaLp=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);qaLp.setMargins(dp(10),0,dp(10),dp(10));hero.addView(lower,qaLp);',1)
+s=s.replace('new int[]{0x22000000,0x22000000,0xe908070d,0xff08070d}',
+            'new int[]{0x10000000,0x18000000,0x3808070d,0x6008070d}',1)
 # Pixelated companion poses are isolated to onboarding; other Cadence pages keep the original artwork.
 for i in range(9):
     im=Image.open(res/f'shreya_pose_{i}.png').convert('RGBA'); im.thumbnail((56,56),Image.Resampling.LANCZOS)
