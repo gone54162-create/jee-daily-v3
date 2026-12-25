@@ -616,6 +616,15 @@ jobs:
           python3 tools/cadence_shreya_character_phase2.py
           grep -q 'onViewDetachedFromWindow' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -Fq 'new int[]{8,3,8,0}' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+      - name: Repair Phase 2 Shreya idle animation, answer selection and dialogue
+        run: |
+          python3 -m py_compile tools/cadence_shreya_phase2_repair.py
+          python3 tools/cadence_shreya_phase2_repair.py
+          ! grep -q 'shreyaScrollToQuestion' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -Fq 'shreyaRefreshChoiceCards(box,p,key,false)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -Fq 'shreyaRefreshChoiceCards(box,p,key,true)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -Fq 'blinkHandler.postDelayed(blinkTask[0],1250L)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -Fq 'shreyaOnboardingPrompt(step,p)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
 
       - name: Export final compiled source for inspection
         run: zip -qr /tmp/cadence-final-source.zip app/src/main/java app/src/main/res app/src/main/AndroidManifest.xml app/build.gradle
