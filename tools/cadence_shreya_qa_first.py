@@ -5,49 +5,78 @@ root=Path(sys.argv[1]); java=root/'app/src/main/java/com/jeedaily/v3/CadenceActi
 s=java.read_text()
 # Five original, chapter-specific pixel-art environments.
 def make_scene(index):
-    random.seed(40+index); W,H=270,450
-    palettes=[((17,20,42),(28,35,59),(44,35,53)),((17,25,47),(30,38,67),(41,35,57)),((20,18,48),(33,29,68),(42,34,67)),((27,24,46),(47,39,62),(56,39,48)),((44,39,75),(103,66,83),(45,73,78))]
-    sky,mid,ground=palettes[index]; im=Image.new('RGB',(W,H),sky); d=ImageDraw.Draw(im)
-    for y in range(0,H,12): d.rectangle((0,y,W,y+11),fill=tuple(max(0,min(255,v+random.randint(-5,5))) for v in sky))
-    for _ in range(130):
-        x=random.randrange(W); y=random.randrange(25,300); d.rectangle((x,y,x+random.choice([1,2]),y+1),fill=random.choice([(190,177,225),(117,135,178),(240,193,153)]))
-    d.polygon([(0,285),(45,240),(82,270),(130,205),(190,280),(235,220),(270,260),(270,450),(0,450)],fill=mid); d.rectangle((0,340,270,450),fill=ground)
-    if index==0:
-        d.rectangle((18,65,150,220),fill=(20,27,49),outline=(105,88,132),width=4); d.line((84,67,84,219),fill=(90,77,117),width=3); d.line((20,142,148,142),fill=(90,77,117),width=3)
-        for _ in range(35):
-            x=random.randint(24,144); y=random.randint(72,210); d.rectangle((x,y,x+2,y+2),fill=(170,178,213))
-        d.ellipse((112,86,130,104),fill=(245,218,166)); d.rectangle((10,285,258,300),fill=(107,67,72)); d.rectangle((24,300,246,330),fill=(59,45,62)); d.rectangle((188,204,248,258),fill=(19,25,39),outline=(113,102,145),width=3); d.rectangle((195,211,241,248),fill=(46,58,86)); d.line((173,286,173,218),fill=(220,166,113),width=4); d.polygon([(151,219),(195,219),(181,196),(166,196)],fill=(229,180,121))
+    random.seed(140+index); W,H=270,450
+    sky=[(31,22,49),(42,35,68),(17,22,55),(35,25,48),(61,48,88)][index]
+    glow=[(228,132,157),(246,185,191),(83,91,166),(188,113,111),(255,166,153)][index]
+    im=Image.new('RGB',(W,H),sky); d=ImageDraw.Draw(im)
+    for y in range(H):
+        t=max(0,min(1,(y-20)/300)); c=tuple(int(sky[k]*(1-t)+glow[k]*t*.48) for k in range(3)); d.line((0,y,W,y),fill=c)
+    if index in (0,1,4): d.ellipse((165,55,216,106),fill=(255,203,168))
+    # Distant city, window lights and layered silhouettes.
+    for layer in range(3):
+        base=245+layer*38; x=-8
+        while x<W:
+            bw=random.randint(22,45); bh=random.randint(65,180); col=random.choice([(23,24,48),(31,29,60),(43,35,70),(52,41,76)])
+            d.rectangle((x,base-bh,x+bw,base+20),fill=col)
+            for yy in range(base-bh+14,base,13):
+                for xx in range(x+5,x+bw-3,9):
+                    if random.random()<.6:d.rectangle((xx,yy,xx+3,yy+5),fill=random.choice([(255,193,145),(236,151,174),(135,148,211),(187,148,224)]))
+            x+=bw+random.randint(3,9)
+    if index in (0,3):
+        # Bedroom / study window, shelves and desk.
+        d.rectangle((4,30,265,305),fill=(24,19,40),outline=(113,79,132),width=5); d.rectangle((13,40,256,292),fill=(43,39,73))
+        for x in (94,176): d.rectangle((x,40,x+4,292),fill=(112,78,125))
+        d.rectangle((13,160,256,165),fill=(112,78,125))
+        if index==0:
+            d.rectangle((0,0,38,290),fill=(36,25,52)); d.rectangle((224,0,270,290),fill=(36,25,52))
+            for y in range(20,220,28):
+                d.rectangle((226,y,266,y+4),fill=(128,83,111))
+                for x in range(230,264,9): d.rectangle((x,y-17,x+6,y),fill=random.choice([(77,83,126),(135,87,116),(171,119,105)]))
+        else:
+            for x in range(20,250,19): d.rectangle((x,76,x+11,147),fill=random.choice([(93,64,88),(66,77,113),(142,91,106)]))
+        d.rectangle((0,315,270,450),fill=(39,27,44)); d.polygon([(0,330),(270,330),(245,352),(18,352)],fill=(119,74,78))
     elif index==1:
-        d.rectangle((8,60,262,338),outline=(91,103,137),width=5)
-        for x in range(0,270,32):
-            h=random.randint(90,230); d.rectangle((x,300-h,x+27,310),fill=random.choice([(24,31,58),(31,35,66),(39,37,70)]))
-            for yy in range(315-h,300,15):
-                for xx in range(x+5,x+25,9):
-                    if random.random()<.55:d.rectangle((xx,yy,xx+3,yy+5),fill=random.choice([(220,173,123),(113,146,183),(167,126,194)]))
-        for _ in range(90):
-            x=random.randrange(12,258); y=random.randrange(65,335); d.line((x,y,x-4,y+random.randint(8,20)),fill=(96,130,164),width=1)
-        d.rectangle((0,350,270,360),fill=(79,63,87))
+        # Balcony framed by blossoms.
+        d.rectangle((0,42,270,335),fill=(50,49,87))
+        for x in range(0,270,30): d.rectangle((x,78,x+22,320),fill=random.choice([(33,35,69),(44,40,77),(56,47,88)]))
+        for y in range(95,320,43): d.line((0,y,270,y),fill=(104,86,131),width=2)
+        for _ in range(100):
+            x=random.randint(0,90); y=random.randint(28,260); d.ellipse((x,y,x+random.randint(5,12),y+random.randint(5,12)),fill=random.choice([(230,153,183),(247,190,194),(174,126,178)]))
+        d.rectangle((0,336,270,344),fill=(111,78,106)); d.line((0,370,270,370),fill=(142,102,127),width=4)
+        for x in range(8,270,28): d.line((x,344,x,425),fill=(102,76,112),width=3)
     elif index==2:
-        for x in range(-10,270,38):
-            h=random.randint(75,180); d.rectangle((x,280-h,x+32,350),fill=random.choice([(23,27,55),(30,31,67),(42,35,77)]))
-            for yy in range(290-h,345,17):
-                for xx in range(x+6,x+29,11):
-                    if random.random()<.5:d.rectangle((xx,yy,xx+3,yy+4),fill=(202,159,127))
-        d.polygon([(0,340),(270,318),(270,450),(0,450)],fill=(29,26,52)); d.line((0,340,270,318),fill=(128,102,147),width=4); d.rectangle((28,245,77,305),fill=(44,42,75),outline=(128,111,159),width=3)
-    elif index==3:
-        d.rectangle((0,55,270,340),fill=(34,30,52))
-        for bx in (12,155):
-            d.rectangle((bx,80,bx+100,270),fill=(95,58,64),outline=(165,111,87),width=4)
-            for sy in (125,180,235):
-                d.rectangle((bx+4,sy,bx+96,sy+5),fill=(183,128,92))
-                for xx in range(bx+9,bx+90,13):
-                    h=random.randint(24,44); d.rectangle((xx,sy-h,xx+8,sy),fill=random.choice([(74,93,111),(112,77,96),(169,119,83),(69,109,104)]))
-        d.rectangle((0,330,270,450),fill=(45,34,47)); d.polygon([(20,335),(245,335),(220,355),(40,355)],fill=(130,88,70))
+        # Rainy rooftop.
+        d.rectangle((0,0,270,360),fill=(21,27,69))
+        for _ in range(200):
+            x=random.randrange(W); y=random.randrange(360); d.line((x,y,x-3,y+random.randint(8,22)),fill=random.choice([(79,111,177),(103,123,194),(136,111,181)]))
+        d.polygon([(0,355),(270,330),(270,450),(0,450)],fill=(22,24,53)); d.line((0,355,270,330),fill=(139,113,171),width=4); d.rectangle((0,390,270,400),fill=(45,39,76))
     else:
-        d.ellipse((165,105,225,165),fill=(248,194,135)); d.polygon([(0,285),(50,190),(90,258),(142,165),(208,272),(270,190),(270,450),(0,450)],fill=(58,65,103)); d.polygon([(0,335),(65,255),(116,330),(181,225),(270,335),(270,450),(0,450)],fill=(42,73,91)); d.polygon([(0,390),(68,310),(133,390),(210,300),(270,375),(270,450),(0,450)],fill=(31,76,75)); d.polygon([(105,450),(142,450),(150,340),(135,340)],fill=(166,121,98))
-    for _ in range(300):
+        # Sunset rooftop.
+        d.polygon([(0,300),(42,235),(88,280),(140,205),(194,275),(242,220),(270,255),(270,450),(0,450)],fill=(49,52,91))
+        d.rectangle((0,350,270,450),fill=(43,43,75)); d.line((0,365,270,365),fill=(154,110,139),width=4)
+        for x in range(12,270,30): d.line((x,365,x,430),fill=(109,86,129),width=3)
+    # Shreya: illustrated dark-violet hair, warm face, expressive eyes and hoodie.
+    d.ellipse((52,165,164,294),fill=(25,17,42))
+    d.polygon([(57,238),(43,290),(53,355),(96,390),(160,365),(177,300),(147,254)],fill=(38,29,62),outline=(111,77,140))
+    d.ellipse((84,139,153,229),fill=(225,166,153),outline=(98,60,93),width=3)
+    d.polygon([(75,169),(73,119),(105,92),(149,108),(178,158),(159,225),(147,172),(129,139),(102,158)],fill=(28,18,46))
+    for x,y in [(76,132),(91,106),(115,95),(144,105),(160,128),(67,164)]:
+        d.ellipse((x,y,x+29,y+43),fill=(30,19,49),outline=(115,76,142),width=2)
+    d.ellipse((102,172,112,184),fill=(42,30,68)); d.ellipse((131,171,141,183),fill=(42,30,68))
+    d.ellipse((105,174,109,179),fill=(250,211,226)); d.ellipse((134,173,138,178),fill=(250,211,226))
+    d.arc((110,190,139,211),5,155,fill=(143,70,98),width=2)
+    d.polygon([(58,254),(92,226),(151,230),(183,284),(169,425),(44,425)],fill=(37,30,61),outline=(115,83,141))
+    d.line((79,268,110,307,145,269),fill=(145,104,161),width=3)
+    # Purple mascot companion, matching the Cadence Shreya identity.
+    bx,by=(35,350) if index in (0,3) else (184,360)
+    d.ellipse((bx,by,bx+52,by+50),fill=(74,44,119),outline=(181,128,226),width=2)
+    d.polygon([(bx+8,by+8),(bx+5,by-8),(bx+20,by+6)],fill=(103,62,154)); d.polygon([(bx+34,by+6),(bx+49,by-8),(bx+46,by+14)],fill=(103,62,154))
+    d.ellipse((bx+13,by+18,bx+21,by+27),fill=(242,178,255)); d.ellipse((bx+32,by+18,bx+40,by+27),fill=(242,178,255))
+    d.arc((bx+18,by+26,bx+37,by+42),5,170,fill=(225,168,255),width=2)
+    # Warm window glints and fine environmental texture.
+    for _ in range(260):
         x=random.randrange(W); y=random.randrange(H)
-        if random.random()<.5:d.rectangle((x,y,x+1,y+1),fill=random.choice([(255,220,167),(121,139,173),(91,102,144),(194,142,125)]))
+        if random.random()<.4:d.point((x,y),fill=random.choice([(255,213,177),(171,153,219),(119,139,194)]))
     im.resize((540,900),Image.Resampling.NEAREST).save(res/f'cadence_pixel_scene_{index}.png',optimize=True)
 for i in range(5): make_scene(i)
 # Enforce the full-screen scene and floating QA panel even if the earlier layout
@@ -71,10 +100,10 @@ new_bg='int[] sceneResources={R.drawable.cadence_pixel_scene_0,R.drawable.cadenc
 if old_bg not in s: raise SystemExit('Original QA background loader not found')
 s=s.replace(old_bg,new_bg,1)
 s=s.replace('ObjectAnimator zx=ObjectAnimator.ofFloat(bg,"scaleX",1.1f,1.2f),zy=ObjectAnimator.ofFloat(bg,"scaleY",1.1f,1.18f),pan=ObjectAnimator.ofFloat(bg,"translationX",0f,-dp(12));','ObjectAnimator zx=ObjectAnimator.ofFloat(bg,"scaleX",1f,1f),zy=ObjectAnimator.ofFloat(bg,"scaleY",1f,1f),pan=ObjectAnimator.ofFloat(bg,"translationX",0f,-dp(5));',1)
-s=s.replace('companionLp=new FrameLayout.LayoutParams(dp(156),dp(174),Gravity.LEFT|Gravity.CENTER_VERTICAL);','companionLp=new FrameLayout.LayoutParams(dp(150),dp(168),Gravity.LEFT|Gravity.TOP);',1)
-s=s.replace('companionLp.leftMargin=dp(8);companionLp.topMargin=dp(38);','companionLp.leftMargin=dp(4);companionLp.topMargin=dp(210);',1)
+s=s.replace('companionLp=new FrameLayout.LayoutParams(dp(156),dp(174),Gravity.LEFT|Gravity.CENTER_VERTICAL);','companionLp=new FrameLayout.LayoutParams(dp(68),dp(76),Gravity.LEFT|Gravity.TOP);',1)
+s=s.replace('companionLp.leftMargin=dp(8);companionLp.topMargin=dp(38);','companionLp.leftMargin=dp(12);companionLp.topMargin=dp(300);',1)
 s=s.replace('lower.bringToFront();','companion.bringToFront();',1)
-s=s.replace('FrameLayout companion=shreyaAvatarFrame(mood[step],156,174);','FrameLayout companion=shreyaPixelAvatarFrame(mood[step],150,168);',1)
+s=s.replace('FrameLayout companion=shreyaAvatarFrame(mood[step],156,174);','FrameLayout companion=shreyaPixelAvatarFrame(mood[step],68,76);',1)
 # Add Shreya as a real foreground child of the full-screen onboarding scene.
 anchor='\n    }\n    private String shreyaStoryMulti'
 if anchor not in s:
@@ -159,5 +188,9 @@ if 'shreyaPixelAvatarFrame(mood[step],150,168)' not in s:
     raise SystemExit('Pixel Shreya avatar was not attached to QA')
 if 'private void renderShreyaIntro()' not in s:
     raise SystemExit('Intro scene was not added')
+storyOld='int rid=getResources().getIdentifier("cadence_scene_"+backgrounds[scene[0]],"drawable",getPackageName());if(rid!=0)backdrop.setImageResource(rid);'
+storyNew='int[] storyScenes={R.drawable.cadence_pixel_scene_0,R.drawable.cadence_pixel_scene_1,R.drawable.cadence_pixel_scene_2,R.drawable.cadence_pixel_scene_3,R.drawable.cadence_pixel_scene_4};backdrop.setImageResource(storyScenes[chapterIndex]);'
+if storyOld not in s: raise SystemExit('Story scene background loader not found')
+s=s.replace(storyOld,storyNew,1)
 java.write_text(s)
 print('QA-first patch verified: intro scene, five backgrounds, foreground Shreya, compact answer grid, continuous questions.')
