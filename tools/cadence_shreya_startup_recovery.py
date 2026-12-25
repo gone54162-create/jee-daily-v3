@@ -28,9 +28,12 @@ methods='''    private void scheduleCadenceStartupWatchdog(){
 
     private void routeToCadenceInitialPage(){
         if(isFinishing()||cadenceStartupRouted)return;
-        boolean done=getSharedPreferences("cadence_shreya",MODE_PRIVATE).getBoolean("completed",false);
+        android.content.SharedPreferences journey=getSharedPreferences("cadence_shreya",MODE_PRIVATE);
+        boolean introSeen=journey.getBoolean("qa_intro_seen_v1",false);
+        boolean done=journey.getBoolean("completed",false);
         try{
-            show(done?"focus":"shreya_onboarding");
+            if(!introSeen){journey.edit().putBoolean("completed",false).putInt("step",0).apply();show("shreya_intro");}
+            else show(done?"focus":"shreya_onboarding");
             if(content==null||content.getChildCount()==0)throw new IllegalStateException("Initial page rendered no content");
             cadenceStartupRouted=true;
             android.util.Log.i("CadenceStartup","Initial page rendered: "+(done?"focus":"shreya_onboarding"));
