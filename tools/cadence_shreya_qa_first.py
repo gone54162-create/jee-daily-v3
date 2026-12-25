@@ -66,8 +66,12 @@ s=s.replace('ObjectAnimator zx=ObjectAnimator.ofFloat(bg,"scaleX",1.1f,1.2f),zy=
 s=s.replace('companionLp=new FrameLayout.LayoutParams(dp(156),dp(174),Gravity.LEFT|Gravity.CENTER_VERTICAL);','companionLp=new FrameLayout.LayoutParams(dp(150),dp(168),Gravity.LEFT|Gravity.TOP);',1)
 s=s.replace('companionLp.leftMargin=dp(8);companionLp.topMargin=dp(38);','companionLp.leftMargin=dp(4);companionLp.topMargin=dp(210);',1)
 s=s.replace('lower.bringToFront();','companion.bringToFront();',1)
-if 'hero.addView(companion,companionLp);' not in s: raise SystemExit('Shreya view attachment not found')
-s=s.replace('hero.addView(companion,companionLp);','hero.addView(companion,companionLp);companion.bringToFront();',1)
+if 'hero.addView(companion' not in s:
+    anchor='content.addView(hero,m(-1,Math.max(dp(620),screenHeight),0,0,0,0));'
+    if anchor not in s: raise SystemExit('Shreya scene attachment point not found')
+    s=s.replace(anchor,'hero.addView(companion,companionLp);companion.bringToFront();'+anchor,1)
+elif 'companion.bringToFront();' not in s:
+    s=s.replace('hero.addView(companion,companionLp);','hero.addView(companion,companionLp);companion.bringToFront();',1)
 s=s.replace('FrameLayout companion=shreyaAvatarFrame(mood[step],156,174);','FrameLayout companion=shreyaPixelAvatarFrame(mood[step],150,168);',1)
 # Attach Shreya directly to the full-screen QA scene. Do not depend on the earlier
 # layout script's optional text replacement having succeeded.
