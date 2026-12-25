@@ -36,11 +36,11 @@ methods='''    private void scheduleCadenceStartupWatchdog(){
             android.util.Log.i("CadenceStartup","Initial page rendered: "+(done?"focus":"shreya_onboarding"));
         }catch(Throwable error){
             android.util.Log.e("CadenceStartup","Initial page render failed",error);
-            renderCadenceEmergencyScreen();
+            renderCadenceEmergencyScreen(error);
         }
     }
 
-    private void renderCadenceEmergencyScreen(){
+    private void renderCadenceEmergencyScreen(Throwable startupError){
         try{
             android.widget.FrameLayout frame=new android.widget.FrameLayout(this);
             frame.setBackgroundColor(0xff08070d);
@@ -53,7 +53,9 @@ methods='''    private void scheduleCadenceStartupWatchdog(){
             title.setTextColor(0xfff5edff);title.setTextSize(23);title.setGravity(android.view.Gravity.CENTER);
             panel.addView(title,new android.widget.LinearLayout.LayoutParams(-1,-2));
             android.widget.TextView detail=new android.widget.TextView(this);
-            detail.setText("The first page could not open. Tap below to retry.");
+            String diagnostic=startupError==null?"Unknown startup error":startupError.getClass().getName()+": "+String.valueOf(startupError.getMessage());
+            android.util.Log.e("CadenceStartup","VISIBLE_DIAGNOSTIC: "+diagnostic,startupError);
+            detail.setText("Startup error:\\n"+diagnostic+"\\n\\nSend a screenshot of this message.");
             detail.setTextColor(0xffc9bfd4);detail.setTextSize(14);detail.setGravity(android.view.Gravity.CENTER);
             android.widget.LinearLayout.LayoutParams detailLp=new android.widget.LinearLayout.LayoutParams(-1,-2);
             detailLp.topMargin=dp(14);panel.addView(detail,detailLp);
