@@ -33,7 +33,7 @@ if not hit("CADENCE") or not hit("Let's begin"):
  raise RuntimeError("Shreya intro scene is not visible on first launch")
 capture("shreya-intro")
 print("VISIBLE Shreya first-launch intro scene")
-steps=[(None,"Let's begin"),("JEE","Continue"),("4–6 hours","Continue"),("Short-form videos","Continue"),("Study or coursework","Continue"),("Good days and difficult days","Continue"),("1 hour","Continue"),("Lectures + practice questions","Continue"),("Physics","Continue"),("A protected focus session","Continue"),(None,"Continue"),("Protect one study window","Continue"),("This feels realistic","Continue"),("I'll focus on showing up","Continue"),("Evening","Continue"),(None,"Continue"),(None,"Begin your story")]
+steps=[(None,"Enter the story"),("JEE","Continue"),("4–6 hours","Continue"),("Short-form videos","Continue"),("Study or coursework","Continue"),("Good days and difficult days","Continue"),("1 hour","Continue"),("Lectures + practice questions","Continue"),("Physics","Continue"),("A protected focus session","Continue"),(None,"Continue"),("Protect one study window","Continue"),("This feels realistic","Continue"),("I'll focus on showing up","Continue"),("Evening","Continue"),(None,"Continue"),(None,"Begin your story")]
 chapter_ends={3:1,7:2,10:3,13:4,16:5}
 for i,(choice,button) in enumerate(steps):
  if choice:tap(choice)
