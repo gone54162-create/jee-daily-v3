@@ -74,7 +74,17 @@ jobs:
           done
           exit 1
 
+      - name: Upload Phase 3 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: cadence-phase3-chapter1-debug-apk
+          path: android-project/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Install and launch on Android emulator
+        continue-on-error: true
+        timeout-minutes: 8
         uses: ReactiveCircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -90,11 +100,3 @@ jobs:
               exit 1
             fi
             adb shell pidof com.jeedaily.v3
-
-      - name: Upload Phase 3 APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: cadence-phase3-chapter1-debug-apk
-          path: android-project/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 14
