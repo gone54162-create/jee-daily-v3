@@ -62,7 +62,7 @@ jobs:
           from pathlib import Path
           p = Path('android-project/app/build.gradle')
           s = p.read_text()
-          s = s.replace('versionCode 45', 'versionCode 51').replace("versionName '1.45'", "versionName '1.51'")
+          s = s.replace('versionCode 45', 'versionCode 52').replace("versionName '1.45'", "versionName '1.52'")
           p.write_text(s)
           print('\n'.join(line for line in s.splitlines() if 'versionCode' in line or 'versionName' in line))
           PY
@@ -82,6 +82,8 @@ jobs:
 
       - name: Install and test Shreya QA flow in Android emulator
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: 'yes'
         with:
           api-level: 35
           target: google_apis
