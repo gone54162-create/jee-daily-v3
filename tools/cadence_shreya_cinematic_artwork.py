@@ -30,11 +30,7 @@ for i in range(6):
 # bedroom, balcony, rooftop, library and sunset environments.
 s=s.replace('bg.setImageResource(R.drawable.cadence_cinematic_scene_0);bg.setAlpha(.96f);',
             'bg.setImageResource(R.drawable.cadence_cinematic_scene_2);bg.setAlpha(.96f);')
-# Preserve the helper declaration; change only its call sites.
-helper='private android.widget.FrameLayout shreyaPixelAvatarFrame('
-s=s.replace(helper,'private android.widget.FrameLayout __KEEP_PIXEL_HELPER__(')
-s=s.replace('shreyaPixelAvatarFrame(', 'shreyaAvatarFrame(')
-s=s.replace('private android.widget.FrameLayout __KEEP_PIXEL_HELPER__(',helper)
+# Preserve dedicated 1-bit Shreya renderer call sites; never route them through smooth full-colour sprites.
 s=s.replace('shreyaAvatarFrame(mood[step],68,76)','shreyaAvatarFrame(mood[step],142,158)')
 s=s.replace('new FrameLayout.LayoutParams(dp(68),dp(76),Gravity.LEFT|Gravity.TOP)','new FrameLayout.LayoutParams(dp(142),dp(158),Gravity.LEFT|Gravity.TOP)')
 s=s.replace('shreyaAvatarFrame(moods[scene[0]],76,84)','shreyaAvatarFrame(moods[scene[0]],148,166)')
@@ -45,11 +41,11 @@ s=s.replace('new FrameLayout.LayoutParams(dp(76),dp(84),Gravity.LEFT|Gravity.BOT
 s=s.replace('actorLp.leftMargin=dp(12);actorLp.bottomMargin=dp(118);',
             'actorLp.leftMargin=dp(8);actorLp.bottomMargin=dp(104);')
 s=s.replace('if(pixelated&&frameDrawable instanceof android.graphics.drawable.BitmapDrawable)((android.graphics.drawable.BitmapDrawable)frameDrawable).setFilterBitmap(false);',
-            'if(frameDrawable instanceof android.graphics.drawable.BitmapDrawable)((android.graphics.drawable.BitmapDrawable)frameDrawable).setFilterBitmap(true);')
+            'if(pixelated&&frameDrawable instanceof android.graphics.drawable.BitmapDrawable)((android.graphics.drawable.BitmapDrawable)frameDrawable).setFilterBitmap(false);')
 JAVA.write_text(s)
 
-if s.count('shreyaPixelAvatarFrame(') != 1:
-    raise SystemExit('Unexpected pixel helper references remain')
+if s.count('shreyaPixelAvatarFrame(') < 2:
+    raise SystemExit('Expected dedicated 1-bit Shreya call sites')
 if 'R.drawable.cadence_pixel_scene_0' in s:
     raise SystemExit('The low-resolution pixel scene is still referenced')
 print('Cinematic art installed: five detailed 600x900 scenes; original Shreya artwork retained at full resolution.')
