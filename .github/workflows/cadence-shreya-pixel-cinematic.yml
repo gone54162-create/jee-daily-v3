@@ -62,7 +62,7 @@ jobs:
           from pathlib import Path
           p = Path('android-project/app/build.gradle')
           s = p.read_text()
-          s = s.replace('versionCode 45', 'versionCode 55').replace("versionName '1.45'", "versionName '1.55'")
+          s = s.replace('versionCode 45', 'versionCode 56').replace("versionName '1.45'", "versionName '1.56'")
           p.write_text(s)
           print('\n'.join(line for line in s.splitlines() if 'versionCode' in line or 'versionName' in line))
           PY
@@ -89,7 +89,7 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_2
-          emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim -gpu swiftshader_indirect -memory 2048
+          emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim -gpu swiftshader_indirect -memory 3072
           emulator-boot-timeout: 900
           script: |
             set -euo pipefail
