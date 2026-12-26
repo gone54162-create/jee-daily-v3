@@ -1,6 +1,5 @@
 from pathlib import Path
-import os, subprocess, urllib.request
-from PIL import Image
+import base64, os, subprocess, zipfile
 
 ROOT=Path.cwd()
 ASSET_DIR=ROOT/'tools/assets/shreya_cinematic'
@@ -12,20 +11,11 @@ RES.mkdir(parents=True, exist_ok=True)
 # Bootstrap once from the generated six-scene artwork. The checked-in assets
 # make every later build deterministic and independent of this temporary URL.
 if not (ASSET_DIR/'scene_0.jpg').exists():
-    url=os.environ.get('SCENE_ART_URL','')
-    if not url:
-        raise SystemExit('SCENE_ART_URL is required for the first artwork import')
-    sheet_path=ROOT/'/tmp/cadence_scene_sheet.png'
-    urllib.request.urlretrieve(url, '/tmp/cadence_scene_sheet.png')
-    sheet=Image.open('/tmp/cadence_scene_sheet.png').convert('RGB')
-    w,h=sheet.size
-    xs=[round(i*w/3) for i in range(4)]
-    ys=[round(i*h/2) for i in range(3)]
-    for i in range(6):
-        col,row=i%3,i//3
-        crop=sheet.crop((xs[col],ys[row],xs[col+1],ys[row+1]))
-        crop=crop.resize((600,900),Image.Resampling.LANCZOS)
-        crop.save(ASSET_DIR/f'scene_{i}.jpg',quality=93,optimize=True,progressive=True)
+    encoded=(ASSET_DIR/'scenes.zip.b64').read_text().strip()
+    archive=ASSET_DIR/'scenes.zip'
+    archive.write_bytes(base64.b64decode(encoded))
+    with zipfile.ZipFile(archive) as z:
+        z.extractall(ASSET_DIR)
 
 for i in range(6):
     source=ASSET_DIR/f'scene_{i}.jpg'
