@@ -31,11 +31,15 @@ def capture(name):
 adb("shell","pm","clear","com.jeedaily.v3");time.sleep(2);adb("shell","monkey","-p","com.jeedaily.v3","1");time.sleep(5)
 if not hit("CADENCE") or not hit("Let's begin"):
  raise RuntimeError("Shreya intro scene is not visible on first launch")
+if hit("Need a hand?") or hit("Focus"):
+ raise RuntimeError("Shreya intro is contaminated by generic Focus-page UI")
 capture("shreya-intro")
-print("VISIBLE Shreya first-launch intro scene")
+print("VISIBLE isolated Shreya first-launch intro scene")
 tap("Let's begin")
 if not hit("Enter the story"):
  raise RuntimeError("Shreya intro did not transition to the first onboarding question")
+if hit("Need a hand?") or hit("Focus"):
+ raise RuntimeError("First onboarding question is contaminated by generic Focus-page UI")
 capture("shreya-first-question")
 print("VISIBLE first onboarding question after Shreya introduction")
 steps=[(None,"Enter the story"),("JEE","Continue"),("4–6 hours","Continue"),("Shorts / Reels / endless feeds","Continue"),("Study / deep work","Continue"),("I start well, then lose momentum","Continue"),("1 hour","Continue"),("Video lessons → notes → practice","Continue"),("Physics","Continue"),("Keep my phone away during focus","Continue"),(None,"Continue"),("Protect one 45–60 minute study block","Continue"),("Yes, this is realistic","Continue"),("Show up for the first ten minutes","Continue"),("Evening","Continue"),(None,"Continue"),(None,"Begin your story")]
