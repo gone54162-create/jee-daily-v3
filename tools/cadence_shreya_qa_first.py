@@ -3,6 +3,21 @@ import random, sys
 from PIL import Image, ImageDraw
 root=Path(sys.argv[1]); java=root/'app/src/main/java/com/jeedaily/v3/CadenceActivity.java'; res=root/'app/src/main/res/drawable-nodpi'
 s=java.read_text()
+# A stale/in-progress Focus session must never hijack the Shreya onboarding route.
+# The session guard otherwise rewrites show("shreya_onboarding") to active_focus,
+# leaving the onboarding renderer untouched and triggering the empty-content fallback.
+old_guard='''        if (CadenceStore.sessionRunning(this)
+                && !target.equals("active_focus")
+                && !target.equals("focus_environment") && !target.equals("focus_theme") && !target.equals("focus_sound")) {'''
+new_guard='''        if (CadenceStore.sessionRunning(this)
+                && !target.equals("active_focus")
+                && !target.equals("focus_environment") && !target.equals("focus_theme") && !target.equals("focus_sound")
+                && !target.equals("shreya_intro") && !target.equals("shreya_onboarding") && !target.equals("shreya_story")) {'''
+if old_guard not in s:
+    raise SystemExit("Session redirect guard not found; refusing to build without onboarding exemption")
+s=s.replace(old_guard,new_guard,1)
+if '&& !target.equals("shreya_onboarding")' not in s:
+    raise SystemExit("Onboarding session exemption failed")
 # Five original, chapter-specific pixel-art environments.
 def make_scene(index):
     random.seed(140+index); W,H=270,450
