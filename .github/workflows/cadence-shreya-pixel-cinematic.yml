@@ -62,7 +62,7 @@ jobs:
           from pathlib import Path
           p = Path('android-project/app/build.gradle')
           s = p.read_text()
-          s = s.replace('versionCode 45', 'versionCode 52').replace("versionName '1.45'", "versionName '1.52'")
+          s = s.replace('versionCode 45', 'versionCode 53').replace("versionName '1.45'", "versionName '1.53'")
           p.write_text(s)
           print('\n'.join(line for line in s.splitlines() if 'versionCode' in line or 'versionName' in line))
           PY
@@ -85,13 +85,37 @@ jobs:
         env:
           ANDROID_I_WANT_MY_TCG: 'yes'
         with:
-          api-level: 35
+          api-level: 30
           target: google_apis
           arch: x86_64
-          profile: pixel_6
+          profile: pixel_2
+          emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim -gpu swiftshader_indirect -memory 2048
+          emulator-boot-timeout: 900
           script: |
             set -euo pipefail
-            adb install -r android-project/app/build/outputs/apk/debug/app-debug.apk
+            adb wait-for-device
+            echo "Waiting for Android framework and package manager..."
+            ready=0
+            for attempt in $(seq 1 90); do
+              boot="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+              pm="$(adb shell service check package 2>/dev/null || true)"
+              if [ "$boot" = "1" ] && echo "$pm" | grep -q "found"; then
+                if adb shell cmd package list packages >/dev/null 2>&1; then
+                  ready=1
+                  break
+                fi
+              fi
+              echo "Framework not ready (attempt $attempt/90); restarting adb transport and retrying."
+              adb reconnect offline >/dev/null 2>&1 || true
+              sleep 3
+            done
+            if [ "$ready" != "1" ]; then
+              adb devices -l || true
+              adb shell getprop || true
+              exit 1
+            fi
+            echo "Android package manager is responding."
+            adb install --no-streaming -r android-project/app/build/outputs/apk/debug/app-debug.apk
             python3 tools/cadence_onboarding_acceptance.py
 
       - name: Upload emulator screenshots and diagnostics
@@ -102,8 +126,3 @@ jobs:
           path: /tmp/cadence-emulator-preview/
           if-no-files-found: warn
           retention-days: 14
-
-
-# Rebuild after adding a direct Focus launch fallback for startup recovery.
-
-# Run emulator diagnostics after onboarding test failure capture update.
