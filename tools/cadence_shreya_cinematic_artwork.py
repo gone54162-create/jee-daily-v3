@@ -31,9 +31,9 @@ for i in range(6):
 s=s.replace('bg.setImageResource(R.drawable.cadence_cinematic_scene_0);bg.setAlpha(.96f);',
             'bg.setImageResource(R.drawable.cadence_cinematic_scene_2);bg.setAlpha(.96f);')
 # Preserve dedicated 1-bit Shreya renderer call sites; never route them through smooth full-colour sprites.
-s=s.replace('shreyaAvatarFrame(mood[step],68,76)','shreyaAvatarFrame(mood[step],142,158)')
+s=s.replace('shreyaPixelAvatarFrame(mood[step],68,76)','shreyaPixelAvatarFrame(mood[step],142,158)')
 s=s.replace('new FrameLayout.LayoutParams(dp(68),dp(76),Gravity.LEFT|Gravity.TOP)','new FrameLayout.LayoutParams(dp(142),dp(158),Gravity.LEFT|Gravity.TOP)')
-s=s.replace('shreyaAvatarFrame(moods[scene[0]],76,84)','shreyaAvatarFrame(moods[scene[0]],148,166)')
+s=s.replace('shreyaPixelAvatarFrame(moods[scene[0]],76,84)','shreyaPixelAvatarFrame(moods[scene[0]],148,166)')
 s=s.replace('shreyaAvatarFrame(mood[step],68,76)','shreyaAvatarFrame(mood[step],142,158)')
 s=s.replace('shreyaAvatarFrame(moods[scene[0]],76,84)','shreyaAvatarFrame(moods[scene[0]],148,166)')
 s=s.replace('new FrameLayout.LayoutParams(dp(76),dp(84),Gravity.LEFT|Gravity.BOTTOM)',
