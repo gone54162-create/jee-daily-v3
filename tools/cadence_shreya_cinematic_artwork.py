@@ -39,7 +39,7 @@ s=s.replace('shreyaAvatarFrame(moods[scene[0]],76,84)','shreyaAvatarFrame(moods[
 s=s.replace('new FrameLayout.LayoutParams(dp(76),dp(84),Gravity.LEFT|Gravity.BOTTOM)',
             'new FrameLayout.LayoutParams(dp(148),dp(166),Gravity.LEFT|Gravity.BOTTOM)')
 s=s.replace('actorLp.leftMargin=dp(12);actorLp.bottomMargin=dp(118);',
-            'actorLp.leftMargin=dp(8);actorLp.bottomMargin=dp(104);')
+            'actorLp.leftMargin=0;actorLp.topMargin=0;actorLp.bottomMargin=dp(112);')
 s=s.replace('if(pixelated&&frameDrawable instanceof android.graphics.drawable.BitmapDrawable)((android.graphics.drawable.BitmapDrawable)frameDrawable).setFilterBitmap(false);',
             'if(pixelated&&frameDrawable instanceof android.graphics.drawable.BitmapDrawable)((android.graphics.drawable.BitmapDrawable)frameDrawable).setFilterBitmap(false);')
 JAVA.write_text(s)
