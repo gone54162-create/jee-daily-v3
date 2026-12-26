@@ -86,17 +86,19 @@ s=s.replace('content.addView(lower,m(-1,-2,0,0,0,0));',
             'FrameLayout.LayoutParams qaLp=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);qaLp.setMargins(dp(10),0,dp(10),dp(10));hero.addView(lower,qaLp);',1)
 s=s.replace('new int[]{0x22000000,0x22000000,0xe908070d,0xff08070d}',
             'new int[]{0x10000000,0x18000000,0x3808070d,0x6008070d}',1)
-# Pixelated companion poses are isolated to onboarding; other Cadence pages keep the original artwork.
+# Full-colour, nuanced pixel-art companion poses. Preserve the original
+# Shreya palette and shading; never collapse the character to a two-tone mask.
 for i in range(9):
-    im=Image.open(res/f'shreya_pose_{i}.png').convert('RGBA'); im.thumbnail((56,56),Image.Resampling.LANCZOS)
-    cell=Image.new('RGBA',(56,56),(0,0,0,0)); cell.alpha_composite(im,((56-im.width)//2,(56-im.height)//2))
-    # Strict 1-bit sprite: exactly two violet tones plus transparent pixels.
-    gray=cell.convert('RGB').convert('L')
-    mask=gray.point(lambda value: 255 if value >= 112 else 0)
-    rgb=Image.new('RGB',(56,56),(27,16,43))
-    rgb.paste((204,164,255),(0,0,56,56),mask)
-    px=rgb.convert('RGBA'); px.putalpha(cell.getchannel('A'))
-    px.resize((224,224),Image.Resampling.NEAREST).save(res/f'shreya_pixel_pose_{i}.png',optimize=True)
+    source=Image.open(res/f'shreya_pose_{i}.png').convert('RGBA')
+    alpha=source.getchannel('A')
+    rgb=source.convert('RGB')
+    rgb.thumbnail((112,112),Image.Resampling.LANCZOS)
+    # Quantize to a rich adaptive palette so highlights, midtones and shadows survive.
+    pal=rgb.quantize(colors=48,method=Image.Quantize.MEDIANCUT,dither=Image.Dither.FLOYDSTEINBERG)
+    pixel=pal.convert('RGBA')
+    pixel.putalpha(alpha.resize(pixel.size,Image.Resampling.LANCZOS))
+    # Nearest-neighbour enlargement retains deliberate pixel edges on Android.
+    pixel.resize((224,224),Image.Resampling.NEAREST).save(res/f'shreya_pixel_pose_{i}.png',optimize=True)
 # Select a different environment for each chapter and preserve crisp pixel edges.
 s=s.replace('int scene=step==0?0:step<=4?1:step<=8?3:step<=11?2:5;','int scene=step<=3?0:step<=7?1:step<=10?2:step<=13?3:4;',1)
 old_bg='int id=getResources().getIdentifier("cadence_scene_"+scene,"drawable",getPackageName());if(id!=0)bg.setImageResource(id);'
