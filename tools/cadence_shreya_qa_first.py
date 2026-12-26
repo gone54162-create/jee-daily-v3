@@ -213,5 +213,32 @@ completion='''        if(beatIndex==2){
         }
 '''
 s=s.replace('        stage.addView(dialogueCard,dialogueLp);','        stage.addView(dialogueCard,dialogueLp);\n'+completion,1)
+# Contextualize the questionnaire with choices grounded in actual routines.
+choice_replacements = [
+('new String[]{"JEE","NEET","School / board exams","College / university","General productivity"}', 'new String[]{"JEE Main + Advanced","NEET UG","School / board exams","College coursework","Build a skill / personal project","A more consistent daily routine"}'),
+('new String[]{"Under 2 hours","2–4 hours","4–6 hours","6–8 hours","Over 8 hours","Not sure"}', 'new String[]{"Under 1 hour","1–2 hours","2–4 hours","4–6 hours","6–8 hours","Over 8 hours","Not sure"}'),
+('new String[]{"Short-form videos (Shorts / Reels)","Social media feeds","Long-form video / streaming","Games","Messaging / notifications","Browsing / other apps"}', 'new String[]{"Shorts / Reels / endless feeds","YouTube beyond what I planned","Chats and notifications","Games","Browsing and app-hopping","I switch tasks or lose focus without my phone"}'),
+('new String[]{"Study or coursework","Sleep / winding down","Exercise or movement","Family / offline time","Personal projects","Nothing specific"}', 'new String[]{"Study / deep work","Sleep and winding down","Exercise / movement","Creative or personal projects","Family and offline time","Nothing specific"}'),
+('new String[]{"Mostly consistent","Good days and difficult days","Often start late","Frequent interruptions","Still finding a routine"}', 'new String[]{"I start on time and stay steady","I start well, then lose momentum","I delay starting even when I know the task","My day gets interrupted often","My schedule changes every day","Still figuring it out"}'),
+('new String[]{"30 minutes","1 hour","2 hours","3 hours","4 hours","5+ hours","Not sure yet"}', 'new String[]{"15–25 minutes","30–45 minutes","1 hour","90 minutes","2 hours","3+ hours","Not sure yet"}'),
+('new String[]{"Lectures + practice questions","Textbooks + problem solving","Revision + mock tests","Projects / independent work","A mix depending on the day"}', 'new String[]{"Video lessons → notes → practice","Read concepts → solve problems","Practice first → review mistakes","Revision and mock tests","A mix depending on the day"}'),
+('new String[]{"A protected focus session","Fewer notifications","A clear first step","A short planned break","A gentle reminder"}', 'new String[]{"Keep my phone away during focus","Help me start the first five minutes","Bring me back after interruptions","Show one clear next task","Remind me to take a real break"}'),
+('new String[]{"Protect one study window","Set a boundary for short-form apps","Reduce interruptions","Make starting easier","Track my routine for a week first"}', 'new String[]{"Protect one 45–60 minute study block","Set a boundary for Shorts and Reels","Silence nonessential notifications","Make the first task obvious","Track my baseline for seven days"}'),
+('new String[]{"This feels realistic","Make it a little easier","I\'ll choose later"}', 'new String[]{"Yes, this is realistic","Reduce it a little","Let me decide after a week"}'),
+('new String[]{"I\'ll focus on showing up","I\'ll review progress weekly","I\'ll adjust without giving up","I\'ll start small and build gradually"}', 'new String[]{"Show up for the first ten minutes","Review my week every Sunday","Reset after a difficult day","Build gradually without chasing perfection"}'),
+('new String[]{"Early morning","Late morning / afternoon","Evening","Night","Different every day"}', 'new String[]{"Early morning","Late morning","Afternoon","Evening","Night","It changes day to day"}')
+]
+for old, new in choice_replacements:
+    if old not in s:
+        raise SystemExit('Expected original onboarding answer set missing: ' + old[:60])
+    s = s.replace(old, new, 1)
+
+# Make Shreya's prompts concrete rather than generic motivational filler.
+s=s.replace("An estimate is enough. We're looking for a useful starting point.", "No need to check your settings. Pick the range closest to a normal day.")
+s=s.replace("Choose the things that most often pull you away. No judgement here.", "Which interruptions steal time you meant to spend elsewhere? Select every one that fits.")
+s=s.replace("When attention gets scattered, what tends to lose its place?", "When your attention gets pulled away, what do you most often postpone?")
+s=s.replace("There isn't one correct way to learn.", "Think about what you actually do on a normal study day—not the method you wish you used.")
+s=s.replace("A target should fit your real life. We can adjust it later.", "Choose a focus block you could repeat on an ordinary day, not your most ambitious day.")
+
 java.write_text(s)
 print('QA-first patch verified: intro scene, five backgrounds, foreground Shreya, compact answer grid, continuous questions.')
