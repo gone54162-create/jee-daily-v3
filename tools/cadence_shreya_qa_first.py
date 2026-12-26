@@ -55,24 +55,8 @@ def make_scene(index):
         d.polygon([(0,300),(42,235),(88,280),(140,205),(194,275),(242,220),(270,255),(270,450),(0,450)],fill=(49,52,91))
         d.rectangle((0,350,270,450),fill=(43,43,75)); d.line((0,365,270,365),fill=(154,110,139),width=4)
         for x in range(12,270,30): d.line((x,365,x,430),fill=(109,86,129),width=3)
-    # Shreya: illustrated dark-violet hair, warm face, expressive eyes and hoodie.
-    d.ellipse((52,165,164,294),fill=(25,17,42))
-    d.polygon([(57,238),(43,290),(53,355),(96,390),(160,365),(177,300),(147,254)],fill=(38,29,62),outline=(111,77,140))
-    d.ellipse((84,139,153,229),fill=(225,166,153),outline=(98,60,93),width=3)
-    d.polygon([(75,169),(73,119),(105,92),(149,108),(178,158),(159,225),(147,172),(129,139),(102,158)],fill=(28,18,46))
-    for x,y in [(76,132),(91,106),(115,95),(144,105),(160,128),(67,164)]:
-        d.ellipse((x,y,x+29,y+43),fill=(30,19,49),outline=(115,76,142),width=2)
-    d.ellipse((102,172,112,184),fill=(42,30,68)); d.ellipse((131,171,141,183),fill=(42,30,68))
-    d.ellipse((105,174,109,179),fill=(250,211,226)); d.ellipse((134,173,138,178),fill=(250,211,226))
-    d.arc((110,190,139,211),5,155,fill=(143,70,98),width=2)
-    d.polygon([(58,254),(92,226),(151,230),(183,284),(169,425),(44,425)],fill=(37,30,61),outline=(115,83,141))
-    d.line((79,268,110,307,145,269),fill=(145,104,161),width=3)
-    # Purple mascot companion, matching the Cadence Shreya identity.
-    bx,by=(35,350) if index in (0,3) else (184,360)
-    d.ellipse((bx,by,bx+52,by+50),fill=(74,44,119),outline=(181,128,226),width=2)
-    d.polygon([(bx+8,by+8),(bx+5,by-8),(bx+20,by+6)],fill=(103,62,154)); d.polygon([(bx+34,by+6),(bx+49,by-8),(bx+46,by+14)],fill=(103,62,154))
-    d.ellipse((bx+13,by+18,bx+21,by+27),fill=(242,178,255)); d.ellipse((bx+32,by+18,bx+40,by+27),fill=(242,178,255))
-    d.arc((bx+18,by+26,bx+37,by+42),5,170,fill=(225,168,255),width=2)
+    # Keep the environment free of character silhouettes. Shreya is rendered
+    # separately from the approved two-tone pose sprites in the foreground.
     # Warm window glints and fine environmental texture.
     for _ in range(260):
         x=random.randrange(W); y=random.randrange(H)
