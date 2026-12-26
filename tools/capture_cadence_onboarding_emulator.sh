@@ -7,7 +7,7 @@ mkdir -p "$OUT"
 
 # Emulator display is 1080x2400 in CI. Dismiss Android's one-time immersive
 # confirmation and the Pixel Launcher ANR sheet before treating a frame as evidence.
-read -r SCREEN_W SCREEN_H < <(adb shell wm size | sed -n 's/.*: \\([0-9]*\\)x\\([0-9]*\\).*/\\1 \\2/p' | tr -d '\\r')
+read -r SCREEN_W SCREEN_H < <(adb shell wm size | sed -n 's/.*: \([0-9]*\)x\([0-9]*\).*/\1 \2/p' | tr -d '\r')
 SCREEN_W=${SCREEN_W:-1080}; SCREEN_H=${SCREEN_H:-2400}
 tap_pct() { adb shell input tap "$((SCREEN_W * $1 / 100))" "$((SCREEN_H * $2 / 100))"; }
 dismiss_startup_overlays() {
@@ -37,7 +37,7 @@ adb shell pidof "$PACKAGE" || true
 adb exec-out screencap -p > "$OUT/cadence-home.png"
 test -s "$OUT/cadence-home.png"
 
-# Capture each onboarding state without UIAutomator dumps or long screen recordings.
+# Capture each onboarding state without slow UIAutomator hierarchy dumps.
 PREFS='<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><int name="step" value="%s" /><string name="goal_path">JEE</string><string name="phone_time">4–6 hours</string><string name="distraction">Short videos</string><string name="challenge">I struggle to concentrate</string><string name="routine">Good days and bad days</string><string name="study_goal">3–4 hours</string><string name="subject_focus">Physics</string><string name="resources">Coaching / classes</string><string name="commitment">I will protect my first focused session and begin on time.</string><string name="schedule_choice">Evening · 6–8 PM</string></map>'
 for scene in $(seq 0 16); do
   adb shell am force-stop "$PACKAGE"
