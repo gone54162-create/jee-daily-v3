@@ -56,8 +56,14 @@ jobs:
         run: python3 tools/cadence_shreya_qa_first.py android-project
       - name: Set version
         run: |
-          sed -i "s/versionCode 45/versionCode 49/; s/versionName '1.45'/versionName '1.49'/" android-project/app/build.gradle
-          grep -E 'versionCode|versionName' android-project/app/build.gradle
+          python3 - <<'PY'
+from pathlib import Path
+p = Path('android-project/app/build.gradle')
+s = p.read_text()
+s = s.replace('versionCode 45', 'versionCode 49').replace("versionName '1.45'", "versionName '1.49'")
+p.write_text(s)
+print('\n'.join(line for line in s.splitlines() if 'versionCode' in line or 'versionName' in line))
+PY
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
