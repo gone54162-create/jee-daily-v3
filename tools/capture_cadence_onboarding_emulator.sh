@@ -5,6 +5,18 @@ OUT="${1:-/tmp/cadence-emulator-preview}"
 PACKAGE="com.jeedaily.v3"
 mkdir -p "$OUT"
 
+# Emulator display is 1080x2400 in CI. Dismiss Android's one-time immersive
+# confirmation and the Pixel Launcher ANR sheet before treating a frame as evidence.
+read -r SCREEN_W SCREEN_H < <(adb shell wm size | sed -n 's/.*: \\([0-9]*\\)x\\([0-9]*\\).*/\\1 \\2/p' | tr -d '\\r')
+SCREEN_W=${SCREEN_W:-1080}; SCREEN_H=${SCREEN_H:-2400}
+tap_pct() { adb shell input tap "$((SCREEN_W * $1 / 100))" "$((SCREEN_H * $2 / 100))"; }
+dismiss_startup_overlays() {
+  tap_pct 86 26  # Android "Got it" immersive-mode confirmation
+  sleep 1
+  tap_pct 32 56  # Pixel Launcher "Wait" action, never "Close app"
+  sleep 3
+}
+
 adb wait-for-device
 test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
 adb install -r app/build/outputs/apk/debug/app-debug.apk
@@ -12,9 +24,8 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb logcat -c
 adb shell monkey -p "$PACKAGE" 1
 sleep 12
-# Dismiss Android 14+ one-time immersive-mode confirmation before any screenshots.
-adb shell input tap 925 480 || true
-sleep 1
+# Clear both system overlays before collecting any app evidence.
+dismiss_startup_overlays
 adb logcat -d -v threadtime > "$OUT/logcat-initial-launch.txt"
 if grep -q "FATAL EXCEPTION" "$OUT/logcat-initial-launch.txt" && grep -q "Process: $PACKAGE" "$OUT/logcat-initial-launch.txt"; then
   echo "Cadence crashed on its first launch; AndroidRuntime trace follows:"
@@ -66,6 +77,22 @@ for goal in "NEET" "School / board exams" "College / university" "General produc
   done
 done
 
+# Record a real transition sequence across the three cinematic interludes.
+# This complements stills; it is not a substitute for visually reviewing the clip.
+printf "$PREFS" 9 | adb shell "run-as $PACKAGE sh -c 'mkdir -p shared_prefs && cat > shared_prefs/cadence_shreya.xml'"
+adb shell am force-stop "$PACKAGE"
+adb shell monkey -p "$PACKAGE" 1 >/dev/null
+sleep 5
+adb shell screenrecord --time-limit 18 /sdcard/cadence-onboarding-scenes.mp4 >/dev/null 2>&1 &
+sleep 2
+for _ in 1 2 3; do
+  tap_pct 50 96
+  sleep 4
+done
+sleep 6
+adb pull /sdcard/cadence-onboarding-scenes.mp4 "$OUT/cadence-onboarding-scenes.mp4" >/dev/null
+
+test -s "$OUT/cadence-onboarding-scenes.mp4" || { echo "Missing cinematic onboarding screen recording"; exit 1; }
 adb logcat -d -t 16000 > "$OUT/logcat.txt"
 if grep -A8 -B2 'Process: com.jeedaily.v3' "$OUT/logcat.txt" | grep -q 'FATAL EXCEPTION'; then
   echo "Cadence crashed during onboarding scene capture"
