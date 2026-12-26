@@ -29,12 +29,12 @@ methods='''    private void scheduleCadenceStartupWatchdog(){
     private void routeToCadenceInitialPage(){
         if(isFinishing()||cadenceStartupRouted)return;
         android.content.SharedPreferences journey=getSharedPreferences("cadence_shreya",MODE_PRIVATE);
-        boolean resetFor155=!journey.getBoolean("qa_launch_reset_v155",false);
+        boolean resetFor155=!journey.getBoolean("qa_launch_reset_v156",false);
         if(resetFor155){
-            journey.edit().putBoolean("qa_launch_reset_v155",true)
+            journey.edit().putBoolean("qa_launch_reset_v156",true)
                 .putBoolean("qa_intro_seen_v1",false).putBoolean("completed",false)
                 .putInt("step",0).remove("story_step").remove("resume_step").apply();
-            android.util.Log.i("CadenceStartup","v1.55 first-run migration: opening Shreya introduction");
+            android.util.Log.i("CadenceStartup","v1.56 first-run migration: opening Shreya introduction");
         }
         boolean introSeen=journey.getBoolean("qa_intro_seen_v1",false);
         boolean done=journey.getBoolean("completed",false);
