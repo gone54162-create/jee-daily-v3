@@ -8,7 +8,7 @@ JAVA=ROOT/'android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.jav
 ASSET_DIR.mkdir(parents=True, exist_ok=True)
 RES.mkdir(parents=True, exist_ok=True)
 
-# Bootstrap once from the generated six-scene artwork. The checked-in assets
+# Bootstrap once from the generated five-scene artwork. The checked-in assets
 # make every later build deterministic and independent of this temporary URL.
 if not (ASSET_DIR/'scene_0.jpg').exists():
     encoded=(ASSET_DIR/'scenes.zip.b64').read_text().strip()
@@ -17,7 +17,7 @@ if not (ASSET_DIR/'scene_0.jpg').exists():
     with zipfile.ZipFile(archive) as z:
         z.extractall(ASSET_DIR)
 
-for i in range(6):
+for i in range(5):
     source=ASSET_DIR/f'scene_{i}.jpg'
     if not source.exists() or source.stat().st_size<2000:
         raise SystemExit(f'Missing or invalid cinematic scene {i}')
@@ -51,7 +51,7 @@ if s.count('shreyaPixelAvatarFrame(') != 1:
     raise SystemExit('Unexpected pixel helper references remain')
 if 'R.drawable.cadence_pixel_scene_0' in s:
     raise SystemExit('The low-resolution pixel scene is still referenced')
-print('Cinematic art installed: six detailed 600x900 scenes; original Shreya artwork retained at full resolution.')
+print('Cinematic art installed: five detailed 600x900 scenes; original Shreya artwork retained at full resolution.')
 
 # Persist the generated artwork in the redesign branch for repeatable builds.
 subprocess.run(['git','add','tools/assets/shreya_cinematic'],check=True)
