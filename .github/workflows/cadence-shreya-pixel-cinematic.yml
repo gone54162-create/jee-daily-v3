@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: macos-15
     steps:
       - name: Checkout isolated redesign branch
         uses: actions/checkout@v4
@@ -22,9 +22,7 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Install Pillow for pixel-art QA assets
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y python3-pil
+        run: python3 -m pip install --user --break-system-packages Pillow
       - name: Download approved Phase 2 source
         uses: actions/download-artifact@v4
         with:
@@ -76,8 +74,6 @@ jobs:
 
       - name: Install and test Shreya QA flow in Android emulator
         uses: reactivecircus/android-emulator-runner@v2
-        env:
-          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 35
           target: google_apis
