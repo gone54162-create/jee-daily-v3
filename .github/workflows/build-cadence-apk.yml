@@ -626,6 +626,11 @@ jobs:
           grep -Fq 'blinkHandler.postDelayed(blinkTask[0],1250L)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -Fq 'shreyaOnboardingPrompt(step,p)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
 
+      - name: Render Shreya in nuanced multi-colour pixel art (not 1-bit)
+        run: |
+          python3 -m py_compile tools/cadence_until_then_pixel_art.py
+          python3 tools/cadence_until_then_pixel_art.py
+
       - name: Export final compiled source for inspection
         run: zip -qr /tmp/cadence-final-source.zip app/src/main/java app/src/main/res app/src/main/AndroidManifest.xml app/build.gradle
       - name: Upload final compiled source
