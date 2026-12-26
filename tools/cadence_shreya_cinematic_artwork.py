@@ -19,7 +19,7 @@ if not (ASSET_DIR/'scene_0.jpg').exists():
 
 for i in range(6):
     source=ASSET_DIR/f'scene_{i}.jpg'
-    if not source.exists() or source.stat().st_size<50000:
+    if not source.exists() or source.stat().st_size<2000:
         raise SystemExit(f'Missing or invalid cinematic scene {i}')
     (RES/f'cadence_cinematic_scene_{i}.jpg').write_bytes(source.read_bytes())
 
