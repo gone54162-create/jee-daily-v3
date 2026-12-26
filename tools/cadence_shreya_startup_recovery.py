@@ -96,5 +96,14 @@ s,n=re.subn(pattern,lambda m:replacement,s,count=1)
 if n==0 and 'frame.postDelayed(()->routeToCadenceInitialPage(),2450L);' not in s:
     raise SystemExit('Could not patch splash handoff callback')
 
+# The intro is a full-screen onboarding route, not a normal Cadence page.
+# Do not prepend the generic companion chip or page-guide card to it.
+old_guide='if(!target.equals("active_focus")&&!target.equals("shreya_onboarding")&&!target.equals("shreya_story")&&!target.equals("shreya_assistant")){'
+new_guide='if(!target.equals("active_focus")&&!target.equals("shreya_intro")&&!target.equals("shreya_onboarding")&&!target.equals("shreya_story")&&!target.equals("shreya_assistant")){'
+if old_guide in s:
+    s=s.replace(old_guide,new_guide,1)
+elif new_guide not in s:
+    raise SystemExit('Could not isolate Shreya intro from generic page-guide injection')
+
 java.write_text(s)
 print('Startup watchdog and native emergency recovery applied.')
