@@ -62,7 +62,7 @@ jobs:
           from pathlib import Path
           p = Path('android-project/app/build.gradle')
           s = p.read_text()
-          s = s.replace('versionCode 45', 'versionCode 49').replace("versionName '1.45'", "versionName '1.49'")
+          s = s.replace('versionCode 45', 'versionCode 50').replace("versionName '1.45'", "versionName '1.50'")
           p.write_text(s)
           print('\n'.join(line for line in s.splitlines() if 'versionCode' in line or 'versionName' in line))
           PY
