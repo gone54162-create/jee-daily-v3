@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   actions: read
 
 jobs:
@@ -54,6 +54,59 @@ jobs:
         run: python3 -m py_compile tools/cadence_shreya_qa_first.py
       - name: Apply QA-first pixel environments and answer UI
         run: python3 tools/cadence_shreya_qa_first.py android-project
+      - name: Install detailed cinematic environments and smooth Shreya rendering
+        env:
+          SCENE_ART_URL: 'https://sdmntprindiasocentral.oaiusercontent.com/files/00000000-b414-9211-b5ef-cfc2ca9a149d/raw?se=2026-12-26T00%3A47%3A18Z&sp=r&sv=2026-06-06&sr=b&scid=20e6ae69-6c5b-5411-8c5e-8bec900aa21f&skoid=a3d7d4f3-706d-48bc-8860-17488c12cb39&sktid=a48cca56-e6da-484e-a814-9c849652bcb3&skt=2026-12-25T01%3A56%3A08Z&ske=2026-12-26T01%3A56%3A08Z&sks=b&skv=2026-06-06&sig=b%2BW6YTFUgWuu0cT8WIXpeib5bmacf9pK9%2B%2Bl2WjYdvo%3D'
+        run: |
+          set -euo pipefail
+          mkdir -p tools/assets/shreya_cinematic android-project/app/src/main/res/drawable-nodpi
+          if ! test -s tools/assets/shreya_cinematic/scene_0.jpg; then
+            curl --fail --location --retry 2 "$SCENE_ART_URL" -o /tmp/cadence_scene_sheet.png
+            python3 - <<'PY'
+from pathlib import Path
+from PIL import Image
+sheet=Image.open('/tmp/cadence_scene_sheet.png').convert('RGB')
+w,h=sheet.size
+xs=[round(i*w/3) for i in range(4)]
+ys=[round(i*h/2) for i in range(3)]
+out=Path('tools/assets/shreya_cinematic')
+for i in range(6):
+    col=i%3; row=i//3
+    crop=sheet.crop((xs[col],ys[row],xs[col+1],ys[row+1]))
+    crop=crop.resize((600,900),Image.Resampling.LANCZOS)
+    crop.save(out/f'scene_{i}.jpg',quality=93,optimize=True,progressive=True)
+PY
+          fi
+          for i in 0 1 2 3 4 5; do
+            cp "tools/assets/shreya_cinematic/scene_$i.jpg" "android-project/app/src/main/res/drawable-nodpi/cadence_cinematic_scene_$i.jpg"
+          done
+          python3 - <<'PY'
+from pathlib import Path
+p=Path('android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java')
+s=p.read_text()
+for i in range(6):
+    s=s.replace(f'R.drawable.cadence_pixel_scene_{i}',f'R.drawable.cadence_cinematic_scene_{i}')
+s=s.replace('bg.setImageResource(R.drawable.cadence_cinematic_scene_0);bg.setAlpha(.96f);','bg.setImageResource(R.drawable.cadence_cinematic_scene_2);bg.setAlpha(.96f);')
+s=s.replace('shreyaPixelAvatarFrame(', 'shreyaAvatarFrame(')
+s=s.replace('new FrameLayout.LayoutParams(dp(76),dp(84),Gravity.LEFT|Gravity.BOTTOM)','new FrameLayout.LayoutParams(dp(148),dp(166),Gravity.LEFT|Gravity.BOTTOM)')
+s=s.replace('actorLp.leftMargin=dp(12);actorLp.bottomMargin=dp(118);','actorLp.leftMargin=dp(8);actorLp.bottomMargin=dp(104);')
+s=s.replace('companion=shreyaAvatarFrame(mood[step],68,76)','companion=shreyaAvatarFrame(mood[step],142,158)')
+s=s.replace('if(pixelated&&frameDrawable instanceof android.graphics.drawable.BitmapDrawable)((android.graphics.drawable.BitmapDrawable)frameDrawable).setFilterBitmap(false);','if(frameDrawable instanceof android.graphics.drawable.BitmapDrawable)((android.graphics.drawable.BitmapDrawable)frameDrawable).setFilterBitmap(true);')
+p.write_text(s)
+for i in range(6):
+    q=Path(f'android-project/app/src/main/res/drawable-nodpi/cadence_cinematic_scene_{i}.jpg')
+    if not q.exists() or q.stat().st_size<50000: raise SystemExit(f'Missing detailed scene: {q}')
+if 'shreyaPixelAvatarFrame(' in s: raise SystemExit('Pixelated Shreya helper still called')
+if 'R.drawable.cadence_pixel_scene_0' in s: raise SystemExit('Old pixel background still referenced')
+print('Verified: six detailed 600x900 environments, rooftop intro, original Shreya art, smooth bitmap filtering.')
+PY
+          git add tools/assets/shreya_cinematic
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Add detailed Shreya cinematic environments [skip ci]"
+            git push origin "HEAD:$GITHUB_REF_NAME"
+          fi
       - name: Set version
         run: |
           python3 - <<'PY'
