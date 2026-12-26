@@ -8,7 +8,9 @@ s=java.read_text()
 # leaving the onboarding renderer untouched and triggering the empty-content fallback.
 old_guard='''        if (CadenceStore.sessionRunning(this)
                 && !target.equals("active_focus")
-                && !target.equals("focus_environment") && !target.equals("focus_theme") && !target.equals("focus_sound")) {'''
+                && !target.equals("focus_environment") && !target.equals("focus_theme") && !target.equals("focus_sound")
+                && !target.equals("shreya_intro") && !target.equals("shreya_onboarding")
+                && !target.equals("shreya_story") && !target.equals("shreya_assistant")) {'''
 new_guard='''        if (CadenceStore.sessionRunning(this)
                 && !target.equals("active_focus")
                 && !target.equals("focus_environment") && !target.equals("focus_theme") && !target.equals("focus_sound")
