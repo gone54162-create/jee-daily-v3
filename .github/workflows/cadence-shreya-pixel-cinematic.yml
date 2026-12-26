@@ -75,7 +75,7 @@ jobs:
               crop=sheet.crop((xs[col],ys[row],xs[col+1],ys[row+1]))
               crop=crop.resize((600,900),Image.Resampling.LANCZOS)
               crop.save(out/f'scene_{i}.jpg',quality=93,optimize=True,progressive=True)
-PY
+          PY
           fi
           for i in 0 1 2 3 4 5; do
             cp "tools/assets/shreya_cinematic/scene_$i.jpg" "android-project/app/src/main/res/drawable-nodpi/cadence_cinematic_scene_$i.jpg"
@@ -99,7 +99,7 @@ PY
           if 'shreyaPixelAvatarFrame(' in s: raise SystemExit('Pixelated Shreya helper still called')
           if 'R.drawable.cadence_pixel_scene_0' in s: raise SystemExit('Old pixel background still referenced')
           print('Verified: six detailed 600x900 environments, rooftop intro, original Shreya art, smooth bitmap filtering.')
-PY
+          PY
           git add tools/assets/shreya_cinematic
           if ! git diff --cached --quiet; then
             git config user.name "github-actions[bot]"
@@ -110,13 +110,13 @@ PY
       - name: Set version
         run: |
           python3 - <<'PY'
-from pathlib import Path
-p = Path('android-project/app/build.gradle')
-s = p.read_text()
-s = s.replace('versionCode 45', 'versionCode 49').replace("versionName '1.45'", "versionName '1.49'")
-p.write_text(s)
-print('\n'.join(line for line in s.splitlines() if 'versionCode' in line or 'versionName' in line))
-PY
+          from pathlib import Path
+          p = Path('android-project/app/build.gradle')
+          s = p.read_text()
+          s = s.replace('versionCode 45', 'versionCode 49').replace("versionName '1.45'", "versionName '1.49'")
+          p.write_text(s)
+          print('\n'.join(line for line in s.splitlines() if 'versionCode' in line or 'versionName' in line))
+          PY
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
