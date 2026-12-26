@@ -91,7 +91,12 @@ s=s.replace('new int[]{0x22000000,0x22000000,0xe908070d,0xff08070d}',
 for i in range(9):
     im=Image.open(res/f'shreya_pose_{i}.png').convert('RGBA'); im.thumbnail((56,56),Image.Resampling.LANCZOS)
     cell=Image.new('RGBA',(56,56),(0,0,0,0)); cell.alpha_composite(im,((56-im.width)//2,(56-im.height)//2))
-    rgb=cell.convert('RGB').quantize(colors=18,method=Image.Quantize.MEDIANCUT).convert('RGB'); px=rgb.convert('RGBA'); px.putalpha(cell.getchannel('A'))
+    # Strict 1-bit sprite: exactly two violet tones plus transparent pixels.
+    gray=cell.convert('RGB').convert('L')
+    mask=gray.point(lambda value: 255 if value >= 112 else 0)
+    rgb=Image.new('RGB',(56,56),(27,16,43))
+    rgb.paste((204,164,255),(0,0,56,56),mask)
+    px=rgb.convert('RGBA'); px.putalpha(cell.getchannel('A'))
     px.resize((224,224),Image.Resampling.NEAREST).save(res/f'shreya_pixel_pose_{i}.png',optimize=True)
 # Select a different environment for each chapter and preserve crisp pixel edges.
 s=s.replace('int scene=step==0?0:step<=4?1:step<=8?3:step<=11?2:5;','int scene=step<=3?0:step<=7?1:step<=10?2:step<=13?3:4;',1)
