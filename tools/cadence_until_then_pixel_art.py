@@ -40,8 +40,8 @@ for path in files:
 # Keep this installable build distinct from the previous broken first-launch APK.
 gradle = Path("app/build.gradle")
 text = gradle.read_text()
-text, code_count = re.subn(r"versionCode\\s+\\d+", "versionCode 60", text, count=1)
-text, name_count = re.subn(r"versionName\\s+(['\"])[^'\"]+\\1", "versionName '1.60'", text, count=1)
+text, code_count = re.subn(r"versionCode\s+\d+", "versionCode 60", text, count=1)
+text, name_count = re.subn(r"versionName\s+(['\"])[^'\"]+\1", "versionName '1.60'", text, count=1)
 if code_count != 1 or name_count != 1:
     raise SystemExit("Could not set Cadence 1.60 install version")
 gradle.write_text(text)
