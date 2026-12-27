@@ -143,22 +143,28 @@ new_method = r'''
         if(step==16)lower.addView(txt("GOAL  ·  "+goal+"\nPHONE ESTIMATE  ·  "+p.getString("phone_time","Not answered")+"\nFOCUS TARGET  ·  "+p.getString("focus_target","1 hour")+"\nFIRST CHANGE  ·  "+p.getString("first_change","Not selected")+"\nPREFERRED WINDOW  ·  "+p.getString("schedule_pref","Not selected"),11,0xffe1dbe8,false),m(-1,-2,0,0,0,8));
 
         LinearLayout controls=new LinearLayout(this);controls.setOrientation(LinearLayout.VERTICAL);
+        final FrameLayout[] transitionRoot=new FrameLayout[1];
         Button next=button(step==0?"Let's begin  ✦":step==16?"Enter Cadence  ✦":"Continue  →");
         next.setOnClickListener(v->{
             if((step==3&&!shreyaHasMulti(p,"distractions"))||(step==4&&!shreyaHasMulti(p,"interrupted"))||(step==8&&!shreyaHasMulti(p,"subjects"))){toastOnboarding("Choose at least one answer.");return;}
             String req=step==9?"return_support":step==11?"first_change":step==12?"target_confirm":step==13?"commitment":step==14?"schedule_pref":"";
             if(!req.isEmpty()&&!p.contains(req)){toastOnboarding("Choose an answer before continuing.");return;}
             CadenceUiSounds.play(this,"select");
-            int chapterIndex=step<=3?0:step<=7?1:step<=10?2:step<=13?3:4;
-            boolean chapterEnd=step==3||step==7||step==10||step==13||step==16;
-            if(chapterEnd){p.edit().putInt("story_step",chapterIndex).putInt("resume_step",step+1).apply();stopCinematicScore();show("shreya_story");}
-            else{p.edit().putInt("step",step+1).apply();show("shreya_onboarding");}
+            Runnable advance=()->{
+                int chapterIndex=step<=3?0:step<=7?1:step<=10?2:step<=13?3:4;
+                boolean chapterEnd=step==3||step==7||step==10||step==13||step==16;
+                if(chapterEnd){p.edit().putInt("story_step",chapterIndex).putInt("resume_step",step+1).apply();stopCinematicScore();show("shreya_story");}
+                else{p.edit().putInt("step",step+1).apply();show("shreya_onboarding");}
+            };
+            if(transitionRoot[0]!=null)transitionRoot[0].animate().alpha(0f).translationY(dp(8)).setDuration(170).withEndAction(advance).start();
+            else advance.run();
         });
         controls.addView(next,m(-1,dp(46),0,0,0,4));
         if(step>0){TextView back=txt("‹  Back",10,0xffb8a9c9,true);back.setGravity(Gravity.CENTER);back.setPadding(0,dp(6),0,0);back.setOnClickListener(v->{p.edit().putInt("step",step-1).apply();show("shreya_onboarding");});controls.addView(back,m(-1,dp(26),0,0,0,0));}
         lower.addView(controls,m(-1,-2,0,dp(6),0,0));
 
         FrameLayout root=new FrameLayout(this);
+        transitionRoot[0]=root;
         root.addView(stage,new FrameLayout.LayoutParams(-1,-1));
         FrameLayout.LayoutParams lowerLp=new FrameLayout.LayoutParams(-1,(int)(getResources().getDisplayMetrics().heightPixels*0.27f),Gravity.BOTTOM);
         lowerLp.setMargins(dp(10),0,dp(10),dp(9));
