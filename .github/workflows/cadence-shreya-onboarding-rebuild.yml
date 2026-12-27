@@ -230,7 +230,7 @@ jobs:
                   ch=source[i]
                   if quoted:
                       if escaped: escaped=False
-                      elif ch=='\\\\': escaped=True
+                      elif ch=='\\': escaped=True
                       elif ch=='"': quoted=False
                       continue
                   if ch=='"': quoted=True
@@ -243,12 +243,12 @@ jobs:
               raise RuntimeError('unclosed Java method '+signature)
           def add_before_close(method, line):
               if line in method: return method
-              return method[:-1]+'\\n        '+line+'\\n    }'
+              return method[:-1]+'\n        '+line+'\n    }'
           def widget_create(method):
               if 'cadence_widget_start_focus' in method: return method
               marker='show("focus");'
               assert marker in method, 'CadenceActivity onCreate entry point missing'
-              return method.replace(marker,'String widgetPage=getIntent()==null?null:getIntent().getStringExtra("cadence_widget_page");\\n        show(widgetPage==null?"focus":widgetPage);\\n        if(getIntent()!=null&&getIntent().getBooleanExtra("cadence_widget_start_focus",false))showSessionSheet();',1)
+              return method.replace(marker,'String widgetPage=getIntent()==null?null:getIntent().getStringExtra("cadence_widget_page");\n        show(widgetPage==null?"focus":widgetPage);\n        if(getIntent()!=null&&getIntent().getBooleanExtra("cadence_widget_start_focus",false))showSessionSheet();',1)
           activity=patch_method(activity,'@Override protected void onCreate(Bundle b) {',widget_create)
           activity=patch_method(activity,'@Override protected void onResume() {',lambda m:add_before_close(m,'WidgetRefresh.update(this);'))
           activity=patch_method(activity,'private void show(String target) {',lambda m:add_before_close(m,'WidgetRefresh.update(this);'))
