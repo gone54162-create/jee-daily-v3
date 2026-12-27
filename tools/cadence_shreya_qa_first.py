@@ -29,8 +29,8 @@ elif resume_new not in s:
     raise SystemExit("onResume lifecycle redirect anchor not found")
 
 # A new intent may restore Focus only after Shreya has completed onboarding.
-intent_old = '        if(CadenceStore.sessionRunning(this))show("active_focus");}'
-intent_new = '        android.content.SharedPreferences journey=getSharedPreferences("cadence_shreya",MODE_PRIVATE);if(CadenceStore.sessionRunning(this)&&journey.getBoolean("completed",false))show("active_focus");}'
+intent_old = 'if(CadenceStore.sessionRunning(this))show("active_focus");'
+intent_new = 'android.content.SharedPreferences journey=getSharedPreferences("cadence_shreya",MODE_PRIVATE);if(CadenceStore.sessionRunning(this)&&journey.getBoolean("completed",false))show("active_focus");'
 if intent_old in s:
     s=s.replace(intent_old,intent_new,1)
 elif intent_new not in s:
