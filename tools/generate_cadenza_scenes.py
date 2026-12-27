@@ -20,6 +20,98 @@ CENTERS=[690,735,350,760,335,690,760,360,700,350,730,340,740,360,710,365,700]
 GROUNDS=[1515,1530,1500,1520,1510,1540,1510,1530,1510,1540,1520,1530,1510,1535,1510,1530,1510]
 HEIGHTS=[410,420,400,415,405,425,415,405,420,410,400,425,415,430,410,420,430]
 
+# Each step receives a different large-scale environment layout, not merely a
+# prop or tint. These pixel-art architectural layers change the room geometry,
+# sightlines and foreground silhouette while retaining the approved palette.
+def environment(base, i):
+    layer=Image.new("RGBA",(W,H),(0,0,0,0)); d=ImageDraw.Draw(layer)
+    edge=(36,27,51,235); trim=(151,111,139,220); glass=(73,91,129,115)
+    warm=(226,169,129,155); cool=(104,132,178,135)
+    if i==0:  # sunrise bedroom: oversized divided window and curtains
+        d.rectangle((35,95,1045,900),fill=edge,outline=trim,width=24)
+        d.rectangle((62,122,1018,872),fill=(183,129,125,120))
+        d.line((540,120,540,875),fill=edge,width=22);d.line((60,500,1020,500),fill=edge,width=20)
+        for x in range(20,250,28): d.polygon([(x,80),(x+35,80),(x+110,930),(x+40,930)],fill=(66,43,76,150))
+    elif i==1:  # rain-soaked city window
+        d.rectangle((370,100,1070,1000),fill=edge,outline=trim,width=25)
+        d.rectangle((400,130,1040,970),fill=(43,60,94,140))
+        for x in range(420,1030,85): d.line((x,150,x-100,950),fill=(170,198,226,90),width=5)
+        d.line((700,120,700,980),fill=edge,width=18)
+    elif i==2:  # bedroom headboard and bedside lamp
+        d.rounded_rectangle((35,850,1045,1540),radius=55,fill=(45,34,62,225),outline=trim,width=15)
+        d.polygon([(0,1200),(1080,1080),(1080,1920),(0,1920)],fill=(75,52,83,185))
+        d.line((175,830,175,550),fill=trim,width=18);d.polygon([(95,570),(260,570),(290,480),(65,480)],fill=warm)
+    elif i==3:  # close study desk, strong foreground plane
+        d.polygon([(0,1040),(1080,900),(1080,1510),(0,1660)],fill=(91,58,65,220),outline=trim)
+        d.polygon([(70,1000),(420,930),(500,1120),(150,1190)],fill=(220,202,177,230),outline=trim)
+        d.rounded_rectangle((700,760,1010,1120),radius=22,fill=(22,26,44,240),outline=trim,width=12)
+    elif i==4:  # pinboard wall
+        d.rectangle((110,180,980,980),fill=(72,49,67,235),outline=trim,width=22)
+        for n in range(12):
+            x=150+(n%4)*205;y=230+(n//4)*235
+            d.rectangle((x,y,x+155,y+170),fill=[(219,187,153,230),(145,166,193,230),(186,139,158,230)][n%3],outline=edge,width=7)
+    elif i==5:  # tall bookshelf framing
+        for x in (15,785):
+            d.rectangle((x,120,x+280,1460),fill=(35,26,45,245),outline=trim,width=15)
+            for yy in (390,690,990,1290):
+                d.rectangle((x+10,yy,x+270,yy+18),fill=(133,83,77,245))
+                for xx in range(x+25,x+250,42):
+                    d.rectangle((xx,yy-130,xx+26,yy-5),fill=[(100,65,91,245),(69,82,112,245),(143,91,76,245)][(xx//42)%3])
+    elif i==6:  # grand library arches
+        for n in range(5):
+            inset=n*90
+            d.arc((35+inset,90+inset,1045-inset,1600-inset),180,360,fill=(154,119,174,180),width=24-n*3)
+    elif i==7:  # reading table perspective
+        d.polygon([(190,900),(890,900),(1080,1920),(0,1920)],fill=(83,53,65,230),outline=trim)
+        d.polygon([(300,1050),(540,940),(790,1050),(540,1170)],fill=(226,209,184,235),outline=trim)
+        d.line((540,970,540,1140),fill=(116,91,101,220),width=8)
+    elif i==8:  # classroom chalkboard
+        d.rectangle((85,130,995,920),fill=(35,59,64,245),outline=(139,104,87,240),width=30)
+        for y in (330,510,690): d.line((160,y,900,y-35),fill=(225,221,205,145),width=7)
+        d.arc((240,230,540,520),200,340,fill=(220,214,198,165),width=7)
+    elif i==9:  # lecture hall tiered rows
+        for n in range(5):
+            y=780+n*170
+            d.polygon([(0,y),(1080,y-75),(1080,y+25),(0,y+100)],fill=(52+n*4,39+n*3,66+n*4,230),outline=trim)
+            for x in range(70,1050,180): d.rectangle((x,y-65,x+110,y-20),fill=(125,82,93,210))
+    elif i==10:  # train compartment / moving city
+        d.rectangle((90,120,990,890),fill=edge,outline=trim,width=28)
+        d.rectangle((120,150,960,860),fill=(55,77,111,160))
+        d.line((540,145,540,865),fill=edge,width=20)
+        d.rectangle((0,970,1080,1130),fill=(54,42,61,220))
+    elif i==11:  # control room displays
+        for x,y,w,h in [(60,210,290,260),(395,120,290,310),(730,210,290,260)]:
+            d.rounded_rectangle((x,y,x+w,y+h),radius=22,fill=(17,24,45,245),outline=(130,111,178,230),width=12)
+            for k in range(4): d.line((x+25,y+65+k*42,x+w-25,y+65+k*42),fill=(105,129,174,145),width=4)
+    elif i==12:  # long corridor and vanishing point
+        d.polygon([(0,500),(1080,500),(1080,1920),(0,1920)],fill=(30,27,53,170))
+        for x in range(-400,1500,220): d.line((540,500,x,1920),fill=(130,104,167,160),width=10)
+        for y in range(650,1900,210): d.line((0,y,1080,y),fill=(98,76,129,140),width=7)
+    elif i==13:  # rooftop terrace and skyline
+        d.rectangle((0,760,1080,1240),fill=(37,39,68,160))
+        for x,w,h in [(20,150,350),(195,190,500),(410,135,300),(575,180,570),(790,130,390),(940,150,470)]:
+            d.rectangle((x,1080-h,x+w,1080),fill=(27,32,59,240),outline=(104,98,137,180),width=5)
+        d.polygon([(0,1220),(1080,1140),(1080,1920),(0,1920)],fill=(48,40,64,220))
+    elif i==14:  # forest clearing, branching canopy
+        for x in (40,930):
+            d.polygon([(x,0),(x+120,0),(x+65,1280),(x-20,1280)],fill=(40,53,58,220))
+            for k in range(5):
+                yy=120+k*170
+                d.ellipse((x-110,yy-100,x+210,yy+120),fill=(54,87,75,150))
+        d.polygon([(0,1420),(1080,1260),(1080,1920),(0,1920)],fill=(38,52,55,170))
+    elif i==15:  # stairwell rising into light
+        for n in range(8):
+            y=620+n*145; inset=n*55
+            d.polygon([(inset,y),(1080-inset,y-70),(1080-inset,y+35),(inset,y+105)],fill=(56+n*3,43+n*3,77+n*4,235),outline=trim)
+        d.polygon([(370,0),(710,0),(900,690),(180,690)],fill=(199,160,205,55))
+    else:  # sunset balcony, open horizon
+        d.rectangle((0,100,1080,1120),fill=(175,111,111,105))
+        d.ellipse((390,260,690,560),fill=(255,202,145,175))
+        d.rectangle((0,1060,1080,1140),fill=(43,35,57,240))
+        d.line((0,1180,1080,1180),fill=(174,130,128,220),width=20)
+        for x in (80,980): d.rectangle((x,1050,x+28,1580),fill=(51,40,62,240))
+    return Image.alpha_composite(base,layer)
+
 # Tiny pixel-art props that alter the foreground composition at every question.
 def prop(d, i):
     x=90+(i*137)%820
@@ -97,9 +189,14 @@ def expression(sprite, full_size, crop_box, mood):
 for i in range(17):
     chapter=CHAPTERS[i]
     base=Image.open(OUT/f"cadence_scene_{chapter}.jpg").convert("RGB")
-    # Cohesive, chunky pixel-art finish; preserve the detailed lighting and palette.
+    # Vary camera crop and framing before drawing a unique architectural environment.
+    if i%3==1: base=base.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    elif i%3==2:
+        crop=base.crop((35,70,1045,1850))
+        base=crop.resize((W,H),Image.Resampling.LANCZOS)
     base=base.resize((540,960),Image.Resampling.BILINEAR).quantize(colors=144).convert("RGB")
     base=base.resize((W,H),Image.Resampling.NEAREST).convert("RGBA")
+    base=environment(base,i)
     # A distinct environmental prop and a restrained colour wash create a different composition per question.
     prop_layer=Image.new("RGBA",(W,H),(0,0,0,0)); pd=ImageDraw.Draw(prop_layer)
     prop(pd,i)
