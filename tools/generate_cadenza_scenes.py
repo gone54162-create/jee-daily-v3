@@ -18,7 +18,7 @@ MOODS=["welcome","wave","curious","thoughtful","explaining","concerned","guiding
 CHAPTERS=[0 if i<=3 else 1 if i<=7 else 2 if i<=10 else 3 if i<=13 else 4 for i in range(17)]
 CENTERS=[690,735,350,760,335,690,760,360,700,350,730,340,740,360,710,365,700]
 GROUNDS=[1515,1530,1500,1520,1510,1540,1510,1530,1510,1540,1520,1530,1510,1535,1510,1530,1510]
-HEIGHTS=[410,420,400,415,405,425,415,405,420,410,400,425,415,430,410,420,430]
+HEIGHTS=[560,570,550,560,550,580,570,550,580,570,550,590,580,600,560,580,600]
 
 # Each step receives a different large-scale environment layout, not merely a
 # prop or tint. These pixel-art architectural layers change the room geometry,
