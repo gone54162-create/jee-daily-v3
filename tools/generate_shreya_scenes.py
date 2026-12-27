@@ -279,3 +279,35 @@ for i,im in enumerate(scenes):
         if check.size!=(W,H) or check.mode!="RGB": raise SystemExit(f"Bad scene output: {path} {check.size} {check.mode}")
     print(f"{path}: {W}x{H}, {path.stat().st_size} bytes")
 print("PASS: five distinct 1080x1920 scenes generated and validated.")
+
+
+# Render a dedicated environment composite for every onboarding question.
+from PIL import Image as _I, ImageDraw as _D, ImageFilter as _F
+_moods = ['welcome','wave','curious','thinking','explain','thinking','guide','curious','point','listen','thinking','guide','explain','celebrate','curious','explain','celebrate']
+_pose = {'welcome':0,'wave':3,'curious':1,'thinking':1,'explain':4,'guide':5,'point':6,'listen':2,'celebrate':8}
+_chapters = [0 if i<=3 else 1 if i<=7 else 2 if i<=10 else 3 if i<=13 else 4 for i in range(17)]
+_places = [(650,1530,340),(700,1530,340),(660,1530,340),(700,1530,340),(700,1530,330),(700,1530,330),(680,1530,330),(700,1530,330),(530,1530,330),(530,1530,330),(530,1530,330),(710,1530,325),(710,1530,325),(710,1530,325),(530,1530,330),(530,1530,330),(530,1530,330)]
+for step in range(17):
+    chapter = _chapters[step]
+    base = _I.open(OUT / f'cadence_scene_{chapter}.jpg').convert('RGBA')
+    sprite = _I.open(OUT / f"shreya_pose_{_pose[_moods[step]]}.png").convert('RGBA')
+    bbox = sprite.getchannel('A').getbbox()
+    if not bbox: raise SystemExit(f'Empty Shreya pose at step {step}')
+    sprite = sprite.crop(bbox)
+    center_x, ground_y, target_h = _places[step]
+    target_w = max(1, round(sprite.width * target_h / sprite.height))
+    sprite = sprite.resize((target_w,target_h), _I.Resampling.NEAREST)
+    left = max(0,min(W-target_w,center_x-target_w//2))
+    shadow = _I.new('RGBA',(W,H),(0,0,0,0))
+    sd = _D.Draw(shadow)
+    sd.ellipse((left+target_w*.16,ground_y-17,left+target_w*.86,ground_y+8),fill=(6,4,12,165))
+    shadow = shadow.filter(_F.GaussianBlur(12))
+    base = _I.alpha_composite(base,shadow)
+    tint = _I.new('RGBA',sprite.size,(255,207,164,12) if chapter in (0,4) else (145,132,196,10))
+    sprite = _I.alpha_composite(sprite,tint)
+    base.alpha_composite(sprite,(left,ground_y-target_h))
+    target = OUT / f'cadence_scene_step_{step}.jpg'
+    base.convert('RGB').save(target,'JPEG',quality=97,subsampling=0,optimize=True)
+    with _I.open(target) as check:
+        if check.size != (W,H): raise SystemExit(f'Invalid composite: {target}')
+    print(f'PASS integrated scene {step+1}/17: {target.name}')

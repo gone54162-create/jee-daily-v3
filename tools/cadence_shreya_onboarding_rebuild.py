@@ -43,7 +43,7 @@ new_method = r'''
         stage.setBackgroundColor(0xff08070d);
         ImageView backdrop=new ImageView(this);
         backdrop.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        int rid=getResources().getIdentifier("cadence_scene_"+sceneIds[chapter],"drawable",getPackageName());
+        int rid=getResources().getIdentifier("cadence_scene_step_"+step,"drawable",getPackageName());
         if(rid!=0)backdrop.setImageResource(rid);
         backdrop.setScaleX(1.08f);backdrop.setScaleY(1.08f);
         stage.addView(backdrop,new FrameLayout.LayoutParams(-1,-1));
@@ -62,11 +62,7 @@ new_method = r'''
         top.addView(chapterLabel);
         stage.addView(top,new FrameLayout.LayoutParams(-1,-2,Gravity.TOP));
 
-        FrameLayout actor=shreyaAvatarFrame(moods[step],230,260);
-        FrameLayout.LayoutParams actorLp=new FrameLayout.LayoutParams(dp(230),dp(260),Gravity.TOP|Gravity.CENTER_HORIZONTAL);
-        actorLp.topMargin=dp(66);
-        stage.addView(actor,actorLp);
-        // Shreya stays grounded and still. Expression changes carry the acting; no floating loop.
+        // Shreya is composited into the scene artwork at the room's floor plane.
 
         TextView line=txt(step==0?"Hey, you're here. Let's begin by understanding what your days actually look like.":shreyaOnboardingPrompt(step,p),12,0xfffff7ff,false);
         line.setGravity(Gravity.CENTER);
@@ -74,7 +70,7 @@ new_method = r'''
         line.setPadding(dp(5),dp(3),dp(5),dp(3));
         line.setShadowLayer(dp(7),0f,dp(2),0xe6000000);
         FrameLayout.LayoutParams questionLp=new FrameLayout.LayoutParams(dp(286),-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL);
-        questionLp.topMargin=dp(334);
+        questionLp.topMargin=dp(292);
         stage.addView(line,questionLp);
         // Dialogue is anchored in the scene, not animated like a floating HUD.
 
@@ -200,14 +196,14 @@ single = r'''
                 active?0xfff4e7ff:0xffe1d9e9,active);
             option.setGravity(Gravity.CENTER_VERTICAL);
             option.setPadding(dp(8),0,dp(8),0);
-            option.setBackgroundColor(android.graphics.Color.TRANSPARENT);
-            option.setMinimumHeight(dp(38));
+            option.setBackground(bg(active?0x995b3d78:0x88302a3b,7));
+            option.setMinimumHeight(dp(34));
             option.setOnClickListener(v->{
                 p.edit().putString(key,choice).apply();
                 CadenceUiSounds.play(this,"select");
                 show("shreya_onboarding");
             });
-            box.addView(option,m(-1,dp(38),0,0,0,1));
+            box.addView(option,m(-1,dp(34),0,0,0,2));
             View rule=new View(this);
             rule.setBackgroundColor(0x334f435e);
             box.addView(rule,m(-1,dp(1),dp(8),0,dp(8),0));
@@ -228,7 +224,7 @@ multi = r'''
             option.setGravity(Gravity.CENTER_VERTICAL);
             option.setPadding(dp(8),0,dp(8),0);
             option.setBackgroundColor(android.graphics.Color.TRANSPARENT);
-            option.setMinimumHeight(dp(36));
+            option.setMinimumHeight(dp(32));
             option.setOnClickListener(v->{
                 try{
                     org.json.JSONArray old=new org.json.JSONArray(p.getString(key,"[]"));
@@ -245,7 +241,7 @@ multi = r'''
                     show("shreya_onboarding");
                 }catch(Exception ignored){}
             });
-            box.addView(option,m(-1,dp(36),0,0,0,1));
+            box.addView(option,m(-1,dp(32),0,0,0,2));
             View rule=new View(this);
             rule.setBackgroundColor(0x334f435e);
             box.addView(rule,m(-1,dp(1),dp(8),0,dp(8),0));
@@ -256,23 +252,10 @@ s = replace_method(s, "    private void shreyaMultiChoices(", multi);
 
 # Native-resolution scenes are center-cropped without the previous 8% artificial zoom.
 s = s.replace('backdrop.setScaleX(1.08f);backdrop.setScaleY(1.08f);','backdrop.setScaleX(1f);backdrop.setScaleY(1f);');
-s = s.replace('FrameLayout actor=shreyaAvatarFrame(moods[step],230,260);\n        FrameLayout.LayoutParams actorLp=new FrameLayout.LayoutParams(dp(230),dp(260),Gravity.TOP|Gravity.CENTER_HORIZONTAL);\n        actorLp.topMargin=dp(66);\n        stage.addView(actor,actorLp);',
-'''FrameLayout actor=shreyaAvatarFrame(moods[step],178,202);
-        FrameLayout.LayoutParams actorLp=new FrameLayout.LayoutParams(dp(178),dp(202),Gravity.BOTTOM|Gravity.RIGHT);
-        actorLp.rightMargin=dp(8);
-        actorLp.bottomMargin=dp(330);
-        stage.addView(actor,actorLp);''');
 
 s = s.replace('FrameLayout.LayoutParams questionLp=new FrameLayout.LayoutParams(dp(286),-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL);\n        questionLp.topMargin=dp(334);',
 '''FrameLayout.LayoutParams questionLp=new FrameLayout.LayoutParams(dp(292),-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL);
         questionLp.topMargin=dp(292);''');
-s = s.replace('root.addView(lower,lowerLp);',
-'''root.addView(lower,lowerLp);
-        // Keep Shreya planted immediately above the answer area on every screen size.
-        lower.post(()->{
-            actorLp.bottomMargin=lower.getHeight()+dp(8);
-            actor.setLayoutParams(actorLp);
-        });''');
 # Remove any remaining scale/translation animation on the character in this renderer.
 
 java.write_text(s)

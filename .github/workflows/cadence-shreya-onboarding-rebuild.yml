@@ -68,9 +68,9 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           from PIL import Image
-          for i in range(5):
-              p=Path(f"android-project/app/src/main/res/drawable-nodpi/cadence_scene_{i}.jpg")
-              assert p.is_file() and p.stat().st_size > 180000, f"Missing/low-detail scene: {p}"
+          for i in range(17):
+              p=Path(f"android-project/app/src/main/res/drawable-nodpi/cadence_scene_step_{i}.jpg")
+              assert p.is_file() and p.stat().st_size > 180000, f"Missing/low-detail composited scene: {p}"
               with Image.open(p) as im:
                   assert im.size == (1080, 1920), f"Wrong dimensions: {p} {im.size}"
                   im.verify()
@@ -83,8 +83,8 @@ jobs:
           import re
           p=Path('android-project/app/build.gradle')
           s=p.read_text()
-          s=re.sub(r'versionCode\s+\d+', 'versionCode 62', s, count=1)
-          s=re.sub(r"versionName\s+['\"][^'\"]+['\"]", "versionName '1.62'", s, count=1)
+          s=re.sub(r'versionCode\s+\d+', 'versionCode 63', s, count=1)
+          s=re.sub(r"versionName\s+['\"][^'\"]+['\"]", "versionName '1.63'", s, count=1)
           p.write_text(s)
           PY
       - name: Set up Gradle
@@ -104,7 +104,7 @@ jobs:
       - name: Upload rebuilt APK (independent of emulator QA)
         uses: actions/upload-artifact@v4
         with:
-          name: cadence-shreya-clean-onboarding-v62
+          name: cadence-shreya-integrated-scenes-v63
           path: android-project/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
       - name: Inspect first-launch and first-question UI on Android emulator
@@ -121,7 +121,7 @@ jobs:
       - name: Upload emulator screenshots for visual review
         uses: actions/upload-artifact@v4
         with:
-          name: cadence-shreya-visual-checks-v62
+          name: cadence-shreya-visual-checks-v63
           path: visual-checks/
           retention-days: 14
       - name: Upload rebuilt APK
