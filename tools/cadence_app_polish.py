@@ -235,7 +235,11 @@ if speech_branch >= 0:
 # Fail closed if a playback/input path or old schedule picker remains.
 for forbidden in ("speakShreya(", "SpeechRecognizer", "RecognizerIntent", "SHREYA_AUDIO_PERMISSION", "shreya-voice-service.onrender.com", 'button("Speak")', "PLAY SHREYA'S INTRO"):
     if forbidden in s:
-        matches = [line.strip() for line in s.splitlines() if forbidden in line]
+        matches = []
+        lines = s.splitlines()
+        for i, line in enumerate(lines):
+            if forbidden in line:
+                matches.append(" / ".join(x.strip() for x in lines[max(0,i-3):min(len(lines),i+2)]))
         raise RuntimeError("Voice path remains: " + forbidden + " :: " + " | ".join(matches[:8]))
 if 'new TimePickerDialog(this' in s[s.find("private void renderCreateSchedule"):]:
     raise RuntimeError("Default schedule TimePickerDialog remains")
