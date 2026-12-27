@@ -64,17 +64,17 @@ new_method = r'''
 
         // Shreya is composited into the scene artwork at the room's floor plane.
 
-        TextView line=txt(step==0?"Hey, you're here. Let's begin by understanding what your days actually look like.":shreyaOnboardingPrompt(step,p),12,0xfffff7ff,false);
+        TextView line=txt(step==0?"Hey, you're here. Let's begin by understanding what your days actually look like.":shreyaOnboardingPrompt(step,p),11,0xfffff7ff,false);
         line.setGravity(Gravity.CENTER);
         line.setLineSpacing(dp(2),1.0f);
-        line.setPadding(dp(14),dp(9),dp(14),dp(9));
+        line.setPadding(dp(12),dp(7),dp(12),dp(7));
         android.graphics.drawable.GradientDrawable dialogue=new android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
             new int[]{0xee211a2d,0xf5100e18});
         dialogue.setCornerRadius(dp(22));dialogue.setStroke(dp(1),0xff9874bd);
         line.setBackground(dialogue);line.setShadowLayer(dp(14),0f,dp(5),0xb8000000);line.setElevation(dp(8));
         FrameLayout.LayoutParams questionLp=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL);
-        questionLp.setMargins(dp(18),dp(132),dp(18),0);
+        questionLp.setMargins(dp(24),dp(112),dp(24),0);
         stage.addView(line,questionLp);
         // Dialogue is anchored in the scene, not animated like a floating HUD.
 
@@ -141,7 +141,7 @@ new_method = r'''
 
         FrameLayout root=new FrameLayout(this);
         root.addView(stage,new FrameLayout.LayoutParams(-1,-1));
-        FrameLayout.LayoutParams lowerLp=new FrameLayout.LayoutParams(-1,(int)(getResources().getDisplayMetrics().heightPixels*0.47f),Gravity.BOTTOM);
+        FrameLayout.LayoutParams lowerLp=new FrameLayout.LayoutParams(-1,(int)(getResources().getDisplayMetrics().heightPixels*0.42f),Gravity.BOTTOM);
         lowerLp.setMargins(dp(8),0,dp(8),dp(8));
         android.widget.ScrollView answerScroll=new android.widget.ScrollView(this);
         answerScroll.setFillViewport(false);
@@ -211,18 +211,18 @@ single = r'''
             final boolean chosen=active;
             LinearLayout tile=new LinearLayout(this);
             tile.setOrientation(LinearLayout.VERTICAL);tile.setGravity(Gravity.CENTER);
-            tile.setPadding(dp(7),dp(5),dp(7),dp(5));
+            tile.setPadding(dp(6),dp(3),dp(6),dp(3));
             android.graphics.drawable.GradientDrawable shape=new android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                 new int[]{chosen?0xff49345f:0xff25202e,chosen?0xff30213f:0xff191620});
             shape.setCornerRadius(dp(13));shape.setStroke(dp(chosen?2:1),chosen?0xffc7a0f2:0xff51465d);
             tile.setBackground(shape);
             TextView marker=txt(chosen?"✓":(multi?"＋":"✦"),10,chosen?0xffffffff:0xffbda7d7,true);
-            marker.setGravity(Gravity.CENTER);tile.addView(marker,m(-1,dp(16),0,0,0,1));
-            TextView label=txt(choice,11,chosen?0xffffffff:0xffe8e0ef,true);
+            marker.setGravity(Gravity.CENTER);tile.addView(marker,m(-1,dp(13),0,0,0,1));
+            TextView label=txt(choice,10,chosen?0xffffffff:0xffe8e0ef,true);
             label.setGravity(Gravity.CENTER);label.setMaxLines(2);
             tile.addView(label,new LinearLayout.LayoutParams(-1,0,1f));
-            tile.setClickable(true);tile.setFocusable(true);
+            tile.setClickable(true);tile.setFocusable(true);tile.setAlpha(0f);tile.setTranslationY(dp(4));tile.animate().alpha(1f).translationY(0f).setStartDelay(i*24L).setDuration(170).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
             tile.setOnClickListener(v->{
                 CadenceUiSounds.play(this,"select");
                 if(!multi){p.edit().putString(key,choice).apply();show("shreya_onboarding");}
@@ -234,9 +234,9 @@ single = r'''
             });
             android.widget.GridLayout.LayoutParams lp=new android.widget.GridLayout.LayoutParams(
                 android.widget.GridLayout.spec(i/2,1f),android.widget.GridLayout.spec(i%2,1f));
-            lp.width=0;lp.height=dp(58);lp.setMargins(dp(3),dp(3),dp(3),dp(3));grid.addView(tile,lp);
+            lp.width=0;lp.height=dp(48);lp.setMargins(dp(2),dp(2),dp(2),dp(2));grid.addView(tile,lp);
         }
-        box.addView(grid,m(-1,-2,0,0,0,4));
+        box.addView(grid,m(-1,-2,0,0,0,3));
     }
     private void shreyaSingleChoices(LinearLayout box,android.content.SharedPreferences p,String key,String[] choices){
         box.addView(txt("CHOOSE ONE",9,0xffc7b2e2,true),m(-1,-2,0,0,0,3));
