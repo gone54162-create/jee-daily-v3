@@ -67,8 +67,15 @@ new_method = r'''
         TextView line=txt(step==0?"Hey, you're here. Let's begin by understanding what your days actually look like.":shreyaOnboardingPrompt(step,p),12,0xfffff7ff,false);
         line.setGravity(Gravity.CENTER);
         line.setLineSpacing(dp(2),1.0f);
-        line.setPadding(dp(5),dp(3),dp(5),dp(3));
-        line.setShadowLayer(dp(7),0f,dp(2),0xe6000000);
+        line.setPadding(dp(12),dp(8),dp(12),dp(8));
+        android.graphics.drawable.GradientDrawable dialogueSurface=new android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            new int[]{0xd91a1424,0xc90b0a12});
+        dialogueSurface.setCornerRadius(dp(13));
+        dialogueSurface.setStroke(dp(1),0x668e6db5);
+        line.setBackground(dialogueSurface);
+        line.setShadowLayer(dp(9),0f,dp(3),0xee05040a);
+        line.setElevation(dp(5));
         FrameLayout.LayoutParams questionLp=new FrameLayout.LayoutParams(dp(286),-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL);
         questionLp.topMargin=dp(292);
         stage.addView(line,questionLp);
@@ -77,8 +84,13 @@ new_method = r'''
         LinearLayout lower=new LinearLayout(this);
         lower.setOrientation(LinearLayout.VERTICAL);
         lower.setPadding(dp(16),dp(6),dp(16),dp(8));
-        lower.setBackgroundColor(android.graphics.Color.TRANSPARENT);
-        lower.setElevation(0f);
+        android.graphics.drawable.GradientDrawable answerSurface=new android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            new int[]{0xd915111f,0xf2080710});
+        answerSurface.setCornerRadii(new float[]{dp(18),dp(18),dp(18),dp(18),dp(5),dp(5),dp(5),dp(5)});
+        answerSurface.setStroke(dp(1),0x446f588f);
+        lower.setBackground(answerSurface);
+        lower.setElevation(dp(8));
         LinearLayout progressHead=new LinearLayout(this);
         progressHead.setGravity(Gravity.CENTER_VERTICAL);
         TextView progress=txt("QUESTION "+(step+1)+" OF "+total,9,0xffcdb7e6,true);
@@ -136,7 +148,12 @@ new_method = r'''
         root.addView(stage,new FrameLayout.LayoutParams(-1,-1));
         FrameLayout.LayoutParams lowerLp=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);
         lowerLp.setMargins(dp(10),0,dp(10),dp(10));
-        root.addView(lower,lowerLp);
+        android.widget.ScrollView answerScroll=new android.widget.ScrollView(this);
+        answerScroll.setFillViewport(false);
+        answerScroll.setClipToPadding(false);
+        answerScroll.setVerticalScrollBarEnabled(false);
+        answerScroll.addView(lower,new android.widget.ScrollView.LayoutParams(-1,-2));
+        root.addView(answerScroll,lowerLp);
         content.addView(root,m(-1,Math.max(dp(620),getResources().getDisplayMetrics().heightPixels),0,0,0,0));
         speakShreya(step==0?"Hey, you're here. Let's begin by understanding what your days actually look like.":shreyaOnboardingPrompt(step,p));
     }
