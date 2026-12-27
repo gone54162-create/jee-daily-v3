@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - v4/shreya-onboarding-rebuild
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
