@@ -77,6 +77,15 @@ jobs:
           grep -q 'syncExtraOptions' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           ! grep -Eq 'speakShreya\\(|SpeechRecognizer|RecognizerIntent|shreya-voice-service' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           ! grep -q 'new TimePickerDialog(this' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+      - name: Repair Focus, Blocks and protection enforcement
+        working-directory: android-project
+        run: |
+          set -euo pipefail
+          python3 ../tools/cadence_ui_repair_v76.py
+          grep -q 'SESSION SETTINGS' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'blockActionCard(' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'isHomeLauncher(' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
+          grep -q 'ACCESSIBILITY REQUIRED' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
       - name: Install the approved full-colour Cadenza base atlas
         run: |
           python3 -m pip install --quiet pillow
@@ -112,7 +121,7 @@ jobs:
           import re
           p=Path('android-project/app/build.gradle')
           s=p.read_text()
-          s=re.sub(r'versionCode\s+\d+', 'versionCode 75', s, count=1)
+          s=re.sub(r'versionCode\s+\d+', 'versionCode 76', s, count=1)
           s=re.sub(r"versionName\s+['\"][^'\"]+['\"]", "versionName '1.75'", s, count=1)
           p.write_text(s)
           PY
@@ -142,6 +151,6 @@ jobs:
       - name: Upload rebuilt APK
         uses: actions/upload-artifact@v4
         with:
-          name: cadence-cadenza-final-v75
+          name: cadence-cadenza-final-v76
           path: android-project/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
