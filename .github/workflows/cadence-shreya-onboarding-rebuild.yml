@@ -212,6 +212,9 @@ jobs:
               end=source.index('# --- Checklist widget: four compact completion markers, no full checklist page. ---',start)
               source=source[:start]+source[end:]
           source=source.replace("assert 'cadence_widget_start_focus' in activity.read_text(encoding='utf-8')", "# widget entry point is patched in the validation block below")
+          # The generated Pomodoro mode tile referenced a nonexistent refresh Runnable.
+          # Keep the selected mode state and provide immediate press feedback instead.
+          source=source.replace('mode[0]=ix;refresh[0].run();','mode[0]=ix;tile.setAlpha(0.82f);')
           exec(compile(source,'../tools/cadence_widgets_ui_upgrade.py','exec'))
           PY
           python3 - <<'PY'
