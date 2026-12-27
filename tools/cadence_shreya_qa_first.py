@@ -18,6 +18,23 @@ if old_guard not in s:
 s=s.replace(old_guard,new_guard,1)
 if '&& !target.startsWith("shreya_")' not in s:
     raise SystemExit("Onboarding session exemption failed")
+# Android may call onResume while the first-run journey is visible. Rebuilding
+# a Shreya page here is unsafe: the old page can be replaced by a stale Focus
+# route while an existing focus session is still marked active.
+resume_old = '        if(content!=null){suppressShreyaGuideOnce=true;show(page);}'
+resume_new = '        if(content!=null&&(page==null||!page.startsWith("shreya_"))){suppressShreyaGuideOnce=true;show(page);}'
+if resume_old in s:
+    s=s.replace(resume_old,resume_new,1)
+elif resume_new not in s:
+    raise SystemExit("onResume lifecycle redirect anchor not found")
+
+# A new intent may restore Focus only after Shreya has completed onboarding.
+intent_old = '        if(CadenceStore.sessionRunning(this))show("active_focus");}'
+intent_new = '        android.content.SharedPreferences journey=getSharedPreferences("cadence_shreya",MODE_PRIVATE);if(CadenceStore.sessionRunning(this)&&journey.getBoolean("completed",false))show("active_focus");}'
+if intent_old in s:
+    s=s.replace(intent_old,intent_new,1)
+elif intent_new not in s:
+    raise SystemExit("onNewIntent redirect anchor not found")
 # Onboarding is a navigation lock until Shreya explicitly completes all 17 steps.
 # This is intentionally enforced inside show(), so lifecycle callbacks, splash
 # recovery, session redirects and stale Focus routes cannot bypass the journey.
