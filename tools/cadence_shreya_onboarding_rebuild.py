@@ -71,11 +71,8 @@ new_method = r'''
         android.graphics.drawable.GradientDrawable dialogue=new android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
             new int[]{0xee211a2d,0xf5100e18});
-        dialogue.setCornerRadius(dp(22));
-        dialogue.setStroke(dp(1),0xff9874bd);
-        line.setBackground(dialogue);
-        line.setShadowLayer(dp(14),0f,dp(5),0xb8000000);
-        line.setElevation(dp(8));
+        dialogue.setCornerRadius(dp(22));dialogue.setStroke(dp(1),0xff9874bd);
+        line.setBackground(dialogue);line.setShadowLayer(dp(14),0f,dp(5),0xb8000000);line.setElevation(dp(8));
         FrameLayout.LayoutParams questionLp=new FrameLayout.LayoutParams(dp(340),-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL);
         questionLp.topMargin=dp(270);
         stage.addView(line,questionLp);
@@ -230,7 +227,8 @@ single = r'''
             shreyaChoiceCard(box,choice,index,choice.equals(selected),false,()->{
                 p.edit().putString(key,choice).apply();show("shreya_onboarding");shreyaScrollToQuestion();});
         }
-    }
+    }'''
+multi = r'''
     private void shreyaMultiChoices(LinearLayout box,android.content.SharedPreferences p,String key,String[] choices){
         box.addView(txt("SELECT ALL THAT APPLY",9,0xffc7b2e2,true),m(-1,-2,0,0,0,8));
         org.json.JSONArray selected;try{selected=new org.json.JSONArray(p.getString(key,"[]"));}catch(Exception e){selected=new org.json.JSONArray();}
@@ -244,7 +242,15 @@ single = r'''
                 show("shreya_onboarding");shreyaScrollToQuestion();
             }catch(Exception ignored){}});
         }
-    }FrameLayout.LayoutParams questionLp=new FrameLayout.LayoutParams(dp(292),-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL);
+    }'''
+s = replace_method(s, "    private void shreyaSingleChoices(", single);
+s = replace_method(s, "    private void shreyaMultiChoices(", multi);
+
+# Native-resolution scenes are center-cropped without the previous 8% artificial zoom.
+s = s.replace('backdrop.setScaleX(1.08f);backdrop.setScaleY(1.08f);','backdrop.setScaleX(1f);backdrop.setScaleY(1f);');
+
+s = s.replace('FrameLayout.LayoutParams questionLp=new FrameLayout.LayoutParams(dp(286),-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL);\n        questionLp.topMargin=dp(334);',
+'''FrameLayout.LayoutParams questionLp=new FrameLayout.LayoutParams(dp(292),-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL);
         questionLp.topMargin=dp(292);''');
 # Remove any remaining scale/translation animation on the character in this renderer.
 
