@@ -105,5 +105,13 @@ if old_guide in s:
 elif new_guide not in s:
     raise SystemExit('Could not isolate Shreya intro from generic page-guide injection')
 
+# Keep lifecycle resume from rebuilding a Shreya route while its cinematic handoff is active.
+resume_old='if(content!=null){suppressShreyaGuideOnce=true;show(page);}'
+resume_new='if(content!=null&&(page==null||!page.startsWith("shreya_"))){suppressShreyaGuideOnce=true;show(page);}'
+if resume_old in s:
+    s=s.replace(resume_old,resume_new,1)
+elif resume_new not in s:
+    raise SystemExit('Could not protect Shreya routes from onResume rebuild')
+
 java.write_text(s)
 print('Startup watchdog and native emergency recovery applied.')
