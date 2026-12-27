@@ -5,6 +5,11 @@ ROOT = Path("app/src/main/java/com/jeedaily/v3")
 activity_path = ROOT / "CadenceActivity.java"
 service_path = ROOT / "CadenceAccessibilityService.java"
 s = activity_path.read_text(encoding="utf-8")
+s=s.replace("    private FocusProgressView focusProgress;","    private FocusProgressView focusProgress;\n    private PenroseProgressView activeSessionPenrose;",1)
+s=s.replace("        PenroseProgressView(Context c, float value) {","        void setProgress(float value){progress=Math.max(0f,Math.min(1f,value));invalidate();}\n\n        PenroseProgressView(Context c, float value) {",1)
+s=s.replace("    private void startActiveTicker(TextView clock) {","    private void updateActivePenroseProgress(){\n        if(activeSessionPenrose==null)return;\n        String mode=CadenceStore.sessionMode(this);float fraction;\n        if(\"stopwatch\".equals(mode))fraction=Math.max(0f,Math.min(1f,(System.currentTimeMillis()-CadenceStore.sessionStarted(this))/(6f*60f*60f*1000f)));\n        else{long total=Math.max(1L,CadenceStore.focusEnd(this)-CadenceStore.sessionStarted(this));long left=Math.max(0L,CadenceStore.focusEnd(this)-System.currentTimeMillis());fraction=Math.max(0f,Math.min(1f,1f-left/(float)total));}\n        activeSessionPenrose.setProgress(fraction);\n    }\n    private void startActiveTicker(TextView clock) {",1)
+s=s.replace("if(!next.equals(last)){last=next;clock.animate()","updateActivePenroseProgress();if(!next.equals(last)){last=next;clock.animate()")
+
 
 def replace_method(src, signature, replacement):
     start = src.find(signature)
@@ -54,15 +59,19 @@ active = r'''    private void renderActiveFocus() {
         settingsControl.setOnClickListener(v->{wobbleFocusControl(settingsControl);showActiveFocusSettings(settingsControl);});
 
         android.widget.FrameLayout dial=new android.widget.FrameLayout(this);
-        FocusProgressView ring=new FocusProgressView(this);float fraction=.18f;
+        float fraction=.18f;
         if(!"stopwatch".equals(mode)){
             long total=Math.max(1L,CadenceStore.focusEnd(this)-CadenceStore.sessionStarted(this));
             long left=Math.max(0L,CadenceStore.focusEnd(this)-System.currentTimeMillis());
             fraction=Math.max(0f,Math.min(1f,1f-left/(float)total));
+        }else{
+            fraction=Math.max(0f,Math.min(1f,(System.currentTimeMillis()-CadenceStore.sessionStarted(this))/(6f*60f*60f*1000f)));
         }
-        ring.setProgress(fraction);dial.addView(ring,new android.widget.FrameLayout.LayoutParams(dp(248),dp(248),Gravity.CENTER));
+        PenroseProgressView penrose=new PenroseProgressView(this,fraction);activeSessionPenrose=penrose;
+        dial.setClipChildren(false);dial.setClipToPadding(false);
+        dial.addView(penrose,new android.widget.FrameLayout.LayoutParams(dp(260),dp(218),Gravity.CENTER));
         LinearLayout centre=new LinearLayout(this);centre.setOrientation(LinearLayout.VERTICAL);centre.setGravity(Gravity.CENTER);
-        centre.setPadding(dp(5),dp(2),dp(5),dp(2));
+        centre.setPadding(dp(3),dp(2),dp(3),dp(2));
         TextView clock=txt(CadenceStore.sessionPaused(this)?"PAUSED":remaining(),29,WHITE,true);
         clock.setGravity(Gravity.CENTER);clock.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);clock.setSingleLine(true);
         clock.setMaxLines(1);clock.setIncludeFontPadding(false);
@@ -72,8 +81,8 @@ active = r'''    private void renderActiveFocus() {
         caption.setGravity(Gravity.CENTER);caption.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);caption.setSingleLine(true);
         caption.setMaxLines(1);caption.setIncludeFontPadding(false);
         centre.addView(caption,new LinearLayout.LayoutParams(-1,dp(16)));
-        dial.addView(centre,new android.widget.FrameLayout.LayoutParams(dp(184),dp(62),Gravity.CENTER));
-        content.addView(dial,m(-1,dp(258),0,0,0,8));
+        dial.addView(centre,new android.widget.FrameLayout.LayoutParams(dp(142),dp(86),Gravity.CENTER));
+        content.addView(dial,m(-1,dp(226),0,0,0,8));
         dial.setAlpha(0f);dial.setScaleX(.95f);dial.setScaleY(.95f);dial.setTranslationY(dp(9));
         dial.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f).setStartDelay(70).setDuration(390)
             .setInterpolator(new android.view.animation.OvershootInterpolator(.48f)).start();
