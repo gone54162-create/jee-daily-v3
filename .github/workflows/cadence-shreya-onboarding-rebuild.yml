@@ -196,6 +196,33 @@ jobs:
           grep -q 'youtube_limit_minutes' app/src/main/java/com/jeedaily/v3/CadenceEnforcement.java
           grep -q 'advanceExpiredPomodoro(this)' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
 
+      - name: Redesign app picker, Pomodoro and add three home-screen widgets
+        working-directory: android-project
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64, zlib
+          from pathlib import Path
+          encoded=Path('../tools/cadence_widgets_ui_upgrade.py.zlib.b64').read_text().strip()
+          source=zlib.decompress(base64.b64decode(encoded))
+          exec(compile(source,'../tools/cadence_widgets_ui_upgrade.py','exec'))
+          PY
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          root=Path('app/src/main')
+          for path in root.rglob('*.xml'):
+              ET.parse(path)
+          gradle=Path('app/build.gradle').read_text()
+          assert 'versionCode 80' in gradle and "versionName '1.80'" in gradle
+          activity=Path('app/src/main/java/com/jeedaily/v3/CadenceActivity.java').read_text()
+          assert 'Choose Apps to Block' in activity and 'LONG BREAK AFTER' in activity
+          assert 'CadenceStore.startPomodoro(this,focus[0],shortBreak[0],longBreak[0],cycles[0])' in activity
+          manifest=Path('app/src/main/AndroidManifest.xml').read_text()
+          for provider in ('CadenceChecklistWidgetProvider','CadenceScreenTimeWidgetProvider','CadenceStartFocusWidgetProvider'):
+              assert provider in manifest
+          print('PASS: app picker, Pomodoro settings, three widget providers and XML resources')
+          PY
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -222,6 +249,6 @@ jobs:
       - name: Upload rebuilt APK
         uses: actions/upload-artifact@v4
         with:
-          name: cadence-cadenza-final-v79
+          name: cadence-cadenza-final-v80
           path: android-project/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
