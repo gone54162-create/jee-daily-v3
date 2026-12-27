@@ -249,6 +249,9 @@ for audio_permission in ("SHREYA_AUDIO_PERMISSION", "CADENZA_AUDIO_PERMISSION"):
             raise RuntimeError("Could not isolate obsolete speech result branch")
         s = s[:speech_branch] + s[branch_end:]
 
+# Remove any orphaned microphone click listener after the assistant UI is made text-only.
+s = "\n".join(line for line in s.splitlines() if "startCadenzaListening(" not in line and "startShreyaListening(" not in line)
+
 # Fail closed if a playback/input path or old schedule picker remains.
 for forbidden in ("speakShreya(", "speakCadenza(", "SpeechRecognizer", "RecognizerIntent", "SHREYA_AUDIO_PERMISSION", "CADENZA_AUDIO_PERMISSION", "CADENZA_VOICE_ENDPOINT", "shreya-voice-service.onrender.com", 'button("Speak")', "PLAY SHREYA'S INTRO", "PLAY CADENZA'S INTRO"):
     if forbidden in s:
