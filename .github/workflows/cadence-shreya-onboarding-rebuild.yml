@@ -2,6 +2,7 @@ name: Cadence Cadenza Onboarding Rebuild
 
 on:
   # Build this isolated onboarding branch after each renderer change.
+  # Rebuild APK on the direct-upload pipeline revision.
   push:
     branches:
       - v4/shreya-onboarding-rebuild
