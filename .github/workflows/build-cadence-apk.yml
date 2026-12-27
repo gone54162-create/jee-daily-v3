@@ -587,6 +587,9 @@ jobs:
           python3 -m py_compile tools/cadence_story_actor_upgrade.py
           python3 tools/cadence_story_actor_upgrade.py
 
+      - name: Enlarge Cadenza and remove idle drift/rotation
+        run: python3 tools/cadence_cadenza_actor_scale.py
+
       - name: Apply immersive full-screen Shreya cinematic presentation
         run: |
           python3 -m py_compile tools/cadence_shreya_cinematic_immersion.py
