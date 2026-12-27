@@ -198,7 +198,7 @@ s = replace_method(s, "    private android.widget.FrameLayout shreyaAvatarFrame(
 
 # Answer options are scene dialogue choices, not rounded app cards or a boxed QA widget.
 single = r'''
-    private void shreyaChoiceCard(LinearLayout box,String label,int index,boolean active,boolean multi,Runnable action){
+    private void cadenzaAnswerCard(LinearLayout box,String label,int index,boolean active,boolean multi,Runnable action){
         LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.HORIZONTAL);row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(13),dp(8),dp(13),dp(8));
         android.graphics.drawable.GradientDrawable shape=new android.graphics.drawable.GradientDrawable(
@@ -224,7 +224,7 @@ single = r'''
         box.addView(txt("CHOOSE ONE",9,0xffc7b2e2,true),m(-1,-2,0,0,0,8));
         String selected=p.getString(key,"");
         for(int i=0;i<choices.length;i++){final String choice=choices[i];final int index=i;
-            shreyaChoiceCard(box,choice,index,choice.equals(selected),false,()->{
+            cadenzaAnswerCard(box,choice,index,choice.equals(selected),false,()->{
                 p.edit().putString(key,choice).apply();show("shreya_onboarding");});
         }
     }'''
@@ -235,11 +235,11 @@ multi = r'''
         for(int i=0;i<choices.length;i++){final String choice=choices[i];final int index=i;boolean active=false;
             for(int j=0;j<selected.length();j++)if(choice.equals(selected.optString(j)))active=true;
             final boolean chosen=active;
-            shreyaChoiceCard(box,choice,index,chosen,true,()->{try{
+            cadenzaAnswerCard(box,choice,index,chosen,true,()->{try{
                 org.json.JSONArray old=new org.json.JSONArray(p.getString(key,"[]")),next=new org.json.JSONArray();boolean removed=false;
                 for(int j=0;j<old.length();j++){String item=old.optString(j);if(item.equals(choice)){removed=true;continue;}next.put(item);}
                 if(!removed)next.put(choice);p.edit().putString(key,next.toString()).apply();
-                show("shreya_onboarding");shreyaScrollToQuestion();
+                show("shreya_onboarding");
             }catch(Exception ignored){}});
         }
     }'''
