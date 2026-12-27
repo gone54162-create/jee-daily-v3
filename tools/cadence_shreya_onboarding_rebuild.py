@@ -68,29 +68,23 @@ new_method = r'''
         line.setGravity(Gravity.CENTER);
         line.setLineSpacing(dp(2),1.0f);
         line.setPadding(dp(12),dp(8),dp(12),dp(8));
-        android.graphics.drawable.GradientDrawable dialogueSurface=new android.graphics.drawable.GradientDrawable(
-            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-            new int[]{0xd91a1424,0xc90b0a12});
-        dialogueSurface.setCornerRadius(dp(13));
-        dialogueSurface.setStroke(dp(1),0x668e6db5);
-        line.setBackground(dialogueSurface);
-        line.setShadowLayer(dp(9),0f,dp(3),0xee05040a);
-        line.setElevation(dp(5));
-        FrameLayout.LayoutParams questionLp=new FrameLayout.LayoutParams(dp(286),-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL);
-        questionLp.topMargin=dp(292);
+        // Scene-integrated dialogue: no opaque QA card or floating HUD panel.
+        line.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+        line.setShadowLayer(dp(7),0f,dp(2),0xee05040a);
+        line.setElevation(dp(2));
+        FrameLayout.LayoutParams questionLp=new FrameLayout.LayoutParams(dp(300),-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL);
+        questionLp.topMargin=dp(300);
         stage.addView(line,questionLp);
         // Dialogue is anchored in the scene, not animated like a floating HUD.
 
         LinearLayout lower=new LinearLayout(this);
         lower.setOrientation(LinearLayout.VERTICAL);
         lower.setPadding(dp(16),dp(6),dp(16),dp(8));
-        android.graphics.drawable.GradientDrawable answerSurface=new android.graphics.drawable.GradientDrawable(
+        // Keep the choices over the scene; only a restrained bottom scrim preserves contrast.
+        lower.setBackground(new android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-            new int[]{0xd915111f,0xf2080710});
-        answerSurface.setCornerRadii(new float[]{dp(18),dp(18),dp(18),dp(18),dp(5),dp(5),dp(5),dp(5)});
-        answerSurface.setStroke(dp(1),0x446f588f);
-        lower.setBackground(answerSurface);
-        lower.setElevation(dp(8));
+            new int[]{0x00100c18,0x99100c18,0xe6080710}));
+        lower.setElevation(dp(2));
         LinearLayout progressHead=new LinearLayout(this);
         progressHead.setGravity(Gravity.CENTER_VERTICAL);
         TextView progress=txt("QUESTION "+(step+1)+" OF "+total,9,0xffcdb7e6,true);
@@ -213,14 +207,14 @@ single = r'''
                 active?0xfff4e7ff:0xffe1d9e9,active);
             option.setGravity(Gravity.CENTER_VERTICAL);
             option.setPadding(dp(8),0,dp(8),0);
-            option.setBackground(bg(active?0x995b3d78:0x88302a3b,7));
-            option.setMinimumHeight(dp(34));
+            option.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+            option.setMinimumHeight(dp(32));
             option.setOnClickListener(v->{
                 p.edit().putString(key,choice).apply();
                 CadenceUiSounds.play(this,"select");
                 show("shreya_onboarding");
             });
-            box.addView(option,m(-1,dp(34),0,0,0,2));
+            box.addView(option,m(-1,dp(32),0,0,0,1));
             View rule=new View(this);
             rule.setBackgroundColor(0x334f435e);
             box.addView(rule,m(-1,dp(1),dp(8),0,dp(8),0));
