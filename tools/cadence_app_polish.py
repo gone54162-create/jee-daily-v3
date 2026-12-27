@@ -216,7 +216,8 @@ if "android.speech.SpeechRecognizer" in s:
 
 # Remove the obsolete speech-recognition result branch from Activity callbacks.
 for audio_permission in ("SHREYA_AUDIO_PERMISSION", "CADENZA_AUDIO_PERMISSION"):
-    audio_index = s.find(audio_permission)
+    activity_result = s.find("protected void onActivityResult")
+    audio_index = s.find(audio_permission, activity_result if activity_result >= 0 else 0)
     if audio_index >= 0:
         speech_branch = s.rfind("if", 0, audio_index)
         open_brace = s.find("{", audio_index)
