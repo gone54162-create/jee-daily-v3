@@ -281,3 +281,37 @@ helper = r'''
 java = java[:start] + helper + "\n" + java[end:]
 JAVA.write_text(java)
 print("Replaced invalid atlas slicing with the existing mood-aware animated Shreya character.")
+
+
+# Cinematic composition repair: reserve the upper stage for the narrative set-piece
+# and let Shreya anchor the lower edge without covering the visual metaphor.
+java = JAVA.read_text()
+old_center = "float t=(System.currentTimeMillis()-start)/1000f, cx=w*.5f, cy=h*.46f;"
+new_center = "float t=(System.currentTimeMillis()-start)/1000f, cx=w*.5f, cy=h*.34f;"
+if old_center not in java:
+    raise SystemExit("OnboardingVisual center anchor missing; refusing unsafe composition edit")
+java = java.replace(old_center, new_center, 1)
+old_mascot = "new android.widget.FrameLayout.LayoutParams(dp(250),dp(300),mascotGravity)"
+new_mascot = "new android.widget.FrameLayout.LayoutParams(dp(166),dp(188),mascotGravity)"
+if old_mascot not in java:
+    raise SystemExit("Cinematic Shreya size anchor missing")
+java = java.replace(old_mascot, new_mascot, 1)
+
+# Scene 10: reveal the silhouette from particles upward instead of showing a
+# complete static profile immediately. Orbiting distraction glyphs remain clear.
+scene_anchor = "}else if(scene==1){"
+scene_start = java.find(scene_anchor)
+head_anchor = "android.graphics.Path head=new android.graphics.Path();"
+head_pos = java.find(head_anchor, scene_start)
+glyph_anchor = 'String[] glyphs={"▶","◎","✦","⌁","▣"};'
+glyph_pos = java.find(glyph_anchor, head_pos)
+if scene_start < 0 or head_pos < 0 or glyph_pos < 0:
+    raise SystemExit("Distraction-scene animation anchors missing")
+reveal = """float buildProgress=Math.max(0f,Math.min(1f,t/1.8f));
+                c.save();
+                c.clipRect(cx-dp(76),cy+dp(78)-dp(156)*buildProgress,cx+dp(76),cy+dp(80));
+                """
+java = java[:head_pos] + reveal + java[head_pos:glyph_pos] + "c.restore();\n                " + java[glyph_pos:]
+
+JAVA.write_text(java)
+print("Raised cinematic artwork, reduced Shreya's overlay footprint, and added an upward particle-build reveal.")
