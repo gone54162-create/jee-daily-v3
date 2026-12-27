@@ -64,30 +64,47 @@ new_method = r'''
 
         // Shreya is composited into the scene artwork at the room's floor plane.
 
-        TextView line=txt(step==0?"Hey, you're here. Let's begin by understanding what your days actually look like.":shreyaOnboardingPrompt(step,p),11,0xfffff7ff,false);
+        // Small floating speech bubble: keep the illustrated scene and Cadenza visible.
+        FrameLayout questionBubble=new FrameLayout(this);
+        questionBubble.setClipChildren(false);
+        android.graphics.drawable.GradientDrawable bubbleSkin=new android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            new int[]{0xe62b2037,0xd9161221});
+        bubbleSkin.setCornerRadius(dp(25));
+        bubbleSkin.setStroke(dp(1),0x9fc6a5ed);
+        questionBubble.setBackground(bubbleSkin);
+        questionBubble.setElevation(dp(7));
+        TextView line=txt(step==0?"Hey, you're here. Let's begin by understanding what your days actually look like.":shreyaOnboardingPrompt(step,p),14,0xfffff8ff,false);
         line.setGravity(Gravity.CENTER);
         line.setLineSpacing(dp(2),1.0f);
-        line.setPadding(dp(12),dp(7),dp(12),dp(7));
-        android.graphics.drawable.GradientDrawable dialogue=new android.graphics.drawable.GradientDrawable(
-            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-            new int[]{0xee211a2d,0xf5100e18});
-        dialogue.setCornerRadius(dp(22));dialogue.setStroke(dp(1),0xff9874bd);
-        line.setBackground(dialogue);line.setShadowLayer(dp(14),0f,dp(5),0xb8000000);line.setElevation(dp(8));
-        FrameLayout.LayoutParams questionLp=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL);
-        questionLp.setMargins(dp(24),dp(112),dp(24),0);
-        stage.addView(line,questionLp);
-        line.setAlpha(0f);line.setTranslationY(dp(14));line.setScaleX(.965f);line.setScaleY(.965f);
-        line.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f).setStartDelay(90).setDuration(540).setInterpolator(new android.view.animation.OvershootInterpolator(1.18f)).start();
-        // Dialogue is anchored in the scene, not animated like a floating HUD.
+        line.setPadding(dp(15),dp(11),dp(15),dp(11));
+        line.setMaxWidth(dp(252));
+        questionBubble.addView(line,new FrameLayout.LayoutParams(-1,-2));
+        FrameLayout.LayoutParams questionLp=new FrameLayout.LayoutParams(dp(280),-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL);
+        questionLp.setMargins(dp(18),dp(150),dp(18),0);
+        stage.addView(questionBubble,questionLp);
+        questionBubble.setAlpha(0f);questionBubble.setTranslationY(dp(16));questionBubble.setScaleX(.88f);questionBubble.setScaleY(.88f);
+        questionBubble.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
+            .setStartDelay(100).setDuration(520)
+            .setInterpolator(new android.view.animation.OvershootInterpolator(1.25f)).start();
+        android.animation.ObjectAnimator bubbleTilt=android.animation.ObjectAnimator.ofFloat(questionBubble,"rotation",-1.1f,1.1f);
+        bubbleTilt.setDuration(2800);bubbleTilt.setRepeatCount(-1);bubbleTilt.setRepeatMode(android.animation.ValueAnimator.REVERSE);
+        bubbleTilt.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());bubbleTilt.start();
+        android.animation.ObjectAnimator bubbleFloat=android.animation.ObjectAnimator.ofFloat(questionBubble,"translationY",dp(-2),dp(3));
+        bubbleFloat.setDuration(2100);bubbleFloat.setRepeatCount(-1);bubbleFloat.setRepeatMode(android.animation.ValueAnimator.REVERSE);
+        bubbleFloat.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());bubbleFloat.start();
 
         LinearLayout lower=new LinearLayout(this);
         lower.setOrientation(LinearLayout.VERTICAL);
-        lower.setPadding(dp(12),dp(5),dp(12),dp(6));
-        // Keep the choices over the scene; only a restrained bottom scrim preserves contrast.
-        lower.setBackground(new android.graphics.drawable.GradientDrawable(
+        lower.setPadding(dp(12),dp(9),dp(12),dp(8));
+        // A compact translucent answer dock, not a full-screen purple slab.
+        android.graphics.drawable.GradientDrawable answerSkin=new android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-            new int[]{0x00100c18,0x99100c18,0xe6080710}));
-        lower.setElevation(dp(2));
+            new int[]{0xe51c1725,0xe00e0c14});
+        answerSkin.setCornerRadius(dp(22));
+        answerSkin.setStroke(dp(1),0x805e4c70);
+        lower.setBackground(answerSkin);
+        lower.setElevation(dp(10));
         LinearLayout progressHead=new LinearLayout(this);
         progressHead.setGravity(Gravity.CENTER_VERTICAL);
         TextView progress=txt("QUESTION "+(step+1)+" OF "+total,9,0xffcdb7e6,true);
@@ -143,14 +160,18 @@ new_method = r'''
 
         FrameLayout root=new FrameLayout(this);
         root.addView(stage,new FrameLayout.LayoutParams(-1,-1));
-        FrameLayout.LayoutParams lowerLp=new FrameLayout.LayoutParams(-1,(int)(getResources().getDisplayMetrics().heightPixels*0.42f),Gravity.BOTTOM);
-        lowerLp.setMargins(dp(8),0,dp(8),dp(8));
+        FrameLayout.LayoutParams lowerLp=new FrameLayout.LayoutParams(-1,(int)(getResources().getDisplayMetrics().heightPixels*0.27f),Gravity.BOTTOM);
+        lowerLp.setMargins(dp(10),0,dp(10),dp(9));
         android.widget.ScrollView answerScroll=new android.widget.ScrollView(this);
         answerScroll.setFillViewport(false);
         answerScroll.setClipToPadding(false);
         answerScroll.setVerticalScrollBarEnabled(false);
         answerScroll.addView(lower,new android.widget.ScrollView.LayoutParams(-1,-2));
         root.addView(answerScroll,lowerLp);
+        answerScroll.setAlpha(0f);answerScroll.setTranslationY(dp(22));answerScroll.setScaleX(.985f);
+        answerScroll.animate().alpha(1f).translationY(0f).scaleX(1f)
+            .setStartDelay(180).setDuration(430)
+            .setInterpolator(new android.view.animation.DecelerateInterpolator(1.4f)).start();
         content.addView(root,m(-1,getResources().getDisplayMetrics().heightPixels,0,0,0,0));
         speakShreya(step==0?"Hey, you're here. Let's begin by understanding what your days actually look like.":shreyaOnboardingPrompt(step,p));
     }
@@ -262,4 +283,4 @@ s = s.replace('FrameLayout.LayoutParams questionLp=new FrameLayout.LayoutParams(
         questionLp.setMargins(dp(18),dp(132),dp(18),0);''')
 java.write_text(s)
 java.write_text(s)
-print("Applied compact dialogue and two-column answer layout.")
+print("Applied compact floating dialogue bubble, animated answer dock, and staggered choice cards.")
