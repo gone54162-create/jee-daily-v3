@@ -145,6 +145,25 @@ jobs:
           s=re.sub(r"versionName\s+['\"][^'\"]+['\"]", "versionName '1.78'", s, count=1)
           p.write_text(s)
           PY
+      - name: Apply YouTube allowance, Pomodoro cycles and app chooser repair
+        working-directory: android-project
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64, zlib
+          from pathlib import Path
+          encoded=Path('../tools/cadence_precision_feature_upgrade.py.zlib.b64').read_text().strip()
+          source=zlib.decompress(base64.b64decode(encoded))
+          exec(compile(source,'../tools/cadence_precision_feature_upgrade.py','exec'))
+          PY
+          grep -q 'versionCode 79' app/build.gradle
+          grep -q 'Choose Apps to Block' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'INSTALLED APP GALLERY' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'pomodoro_cycles_before_long' app/src/main/java/com/jeedaily/v3/CadenceStore.java
+          grep -q 'pomodoroBreakAllowsApps' app/src/main/java/com/jeedaily/v3/CadenceEnforcement.java
+          grep -q 'youtube_limit_minutes' app/src/main/java/com/jeedaily/v3/CadenceEnforcement.java
+          grep -q 'advanceExpiredPomodoro(this)' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -171,6 +190,6 @@ jobs:
       - name: Upload rebuilt APK
         uses: actions/upload-artifact@v4
         with:
-          name: cadence-cadenza-final-v78
+          name: cadence-cadenza-final-v79
           path: android-project/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
