@@ -11,7 +11,7 @@ if len(sys.argv) != 2:
     raise SystemExit("usage: install_approved_shreya_art.py <android-project-root>")
 
 ROOT = Path(sys.argv[1])
-RES = ROOT / "app/src/main/res/drawable-nodpi-v4"
+RES = ROOT / "app/src/main/res/drawable-nodpi"
 RES.mkdir(parents=True, exist_ok=True)
 URL = "https://github.com/user-attachments/assets/51c2a1dc-255b-40bb-ac0e-3d2d788e2d27"
 request = Request(URL, headers={"User-Agent": "Cadence-asset-build/1.0"})

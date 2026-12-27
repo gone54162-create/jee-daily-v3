@@ -55,8 +55,8 @@ jobs:
         run: |
           python3 -m pip install --quiet pillow
           python3 tools/install_approved_shreya_art.py android-project
-          test -s android-project/app/src/main/res/drawable-nodpi-v4/shreya_pose_0.png
-          test -s android-project/app/src/main/res/drawable-nodpi-v4/shreya_pose_8.png
+          test -s android-project/app/src/main/res/drawable-nodpi/shreya_pose_0.png
+          test -s android-project/app/src/main/res/drawable-nodpi/shreya_pose_8.png
       - name: Set rebuild version
         run: |
           python3 - <<'PY'

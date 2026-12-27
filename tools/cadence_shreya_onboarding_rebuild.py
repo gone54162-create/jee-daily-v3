@@ -65,9 +65,9 @@ new_method = r'''
         top.addView(chapterLabel);
         stage.addView(top,new FrameLayout.LayoutParams(-1,-2,Gravity.TOP));
 
-        FrameLayout actor=shreyaAvatarFrame(moods[step],164,184);
-        FrameLayout.LayoutParams actorLp=new FrameLayout.LayoutParams(dp(164),dp(184),Gravity.TOP|Gravity.CENTER_HORIZONTAL);
-        actorLp.topMargin=dp(70);
+        FrameLayout actor=shreyaAvatarFrame(moods[step],230,260);
+        FrameLayout.LayoutParams actorLp=new FrameLayout.LayoutParams(dp(230),dp(260),Gravity.TOP|Gravity.CENTER_HORIZONTAL);
+        actorLp.topMargin=dp(66);
         stage.addView(actor,actorLp);
         actor.setAlpha(0f);actor.setScaleX(.88f);actor.setScaleY(.88f);actor.setTranslationY(dp(12));
         actor.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0).setDuration(650).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
@@ -76,16 +76,20 @@ new_method = r'''
 
         LinearLayout dialogue=new LinearLayout(this);
         dialogue.setOrientation(LinearLayout.VERTICAL);
-        dialogue.setPadding(dp(16),dp(12),dp(16),dp(13));
+        dialogue.setPadding(dp(13),dp(8),dp(13),dp(9));
         android.graphics.drawable.GradientDrawable dialogueBg=new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xee191322,0xf5080710});
-        dialogueBg.setCornerRadius(dp(18));dialogueBg.setStroke(dp(1),0xaa8759bb);
+        dialogueBg.setCornerRadius(dp(14));dialogueBg.setStroke(dp(1),0x668759bb);
         dialogue.setBackground(dialogueBg);dialogue.setElevation(dp(10));
-        TextView speaker=txt("✦  SHREYA",9,0xffd9b7fa,true);dialogue.addView(speaker);
-        TextView line=txt(step==0?"Hey, you're here. Let's begin by understanding what your days actually look like.":shreyaOnboardingPrompt(step,p),14,0xfff2edf8,false);
-        line.setLineSpacing(dp(3),1.02f);line.setPadding(0,dp(7),0,0);dialogue.addView(line);
-        FrameLayout.LayoutParams dialogueLp=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);
-        dialogueLp.setMargins(dp(14),0,dp(14),dp(12));
+        
+        TextView line=txt(step==0?"Hey, you're here. Let's begin by understanding what your days actually look like.":shreyaOnboardingPrompt(step,p),12,0xfff2edf8,false);
+        line.setLineSpacing(dp(2),1.0f);dialogue.addView(line);
+        FrameLayout.LayoutParams dialogueLp=new FrameLayout.LayoutParams(dp(310),-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL);
+        dialogueLp.topMargin=dp(338);
         stage.addView(dialogue,dialogueLp);
+        ObjectAnimator questionFloat=ObjectAnimator.ofFloat(dialogue,"translationY",0f,-dp(4));
+        questionFloat.setDuration(1900);questionFloat.setRepeatCount(-1);questionFloat.setRepeatMode(android.animation.ValueAnimator.REVERSE);questionFloat.setInterpolator(new AccelerateDecelerateInterpolator());questionFloat.start();
+        ObjectAnimator questionWobble=ObjectAnimator.ofFloat(dialogue,"rotation",-0.65f,0.65f);
+        questionWobble.setDuration(2700);questionWobble.setRepeatCount(-1);questionWobble.setRepeatMode(android.animation.ValueAnimator.REVERSE);questionWobble.setInterpolator(new AccelerateDecelerateInterpolator());questionWobble.start();
 
         LinearLayout lower=new LinearLayout(this);
         lower.setOrientation(LinearLayout.VERTICAL);
