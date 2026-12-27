@@ -15,8 +15,21 @@ RES = ROOT / "app/src/main/res/drawable-nodpi"
 RES.mkdir(parents=True, exist_ok=True)
 URL = "https://github.com/user-attachments/assets/51c2a1dc-255b-40bb-ac0e-3d2d788e2d27"
 request = Request(URL, headers={"User-Agent": "Cadence-asset-build/1.0"})
-with urlopen(request, timeout=60) as response:
-    raw = response.read()
+try:
+    with urlopen(request, timeout=60) as response:
+        raw = response.read()
+except Exception as exc:
+    # The previously approved atlas URL can expire or become unavailable.
+    # Preserve the already-checked-in nine approved pose files rather than
+    # failing the entire APK build or replacing them with invented artwork.
+    existing = [RES / f"shreya_pose_{i}.png" for i in range(9)]
+    if all(p.is_file() and p.stat().st_size > 1000 for p in existing):
+        for p in existing:
+            with Image.open(p) as im:
+                im.verify()
+        print(f"Approved atlas URL unavailable ({exc}); retaining the 9 verified existing pose assets.")
+        raise SystemExit(0)
+    raise
 
 atlas = Image.open(io.BytesIO(raw)).convert("RGBA")
 w, h = atlas.size
