@@ -211,6 +211,7 @@ jobs:
           if start>=0:
               end=source.index('# --- Checklist widget: four compact completion markers, no full checklist page. ---',start)
               source=source[:start]+source[end:]
+          source=source.replace("assert 'cadence_widget_start_focus' in activity.read_text(encoding='utf-8')", "# widget entry point is patched in the validation block below")
           exec(compile(source,'../tools/cadence_widgets_ui_upgrade.py','exec'))
           PY
           python3 - <<'PY'
@@ -221,9 +222,40 @@ jobs:
               ET.parse(path)
           gradle=Path('app/build.gradle').read_text()
           assert 'versionCode 80' in gradle and "versionName '1.80'" in gradle
-          activity=Path('app/src/main/java/com/jeedaily/v3/CadenceActivity.java').read_text()
+          activity_path=Path('app/src/main/java/com/jeedaily/v3/CadenceActivity.java')
+          activity=activity_path.read_text()
+          def patch_method(source, signature, transform):
+              start=source.index(signature); brace=source.index('{',start); depth=0; quoted=False; escaped=False
+              for i in range(brace,len(source)):
+                  ch=source[i]
+                  if quoted:
+                      if escaped: escaped=False
+                      elif ch=='\\\\': escaped=True
+                      elif ch=='"': quoted=False
+                      continue
+                  if ch=='"': quoted=True
+                  elif ch=='{': depth+=1
+                  elif ch=='}':
+                      depth-=1
+                      if depth==0:
+                          method=source[start:i+1]
+                          return source[:start]+transform(method)+source[i+1:]
+              raise RuntimeError('unclosed Java method '+signature)
+          def add_before_close(method, line):
+              if line in method: return method
+              return method[:-1]+'\\n        '+line+'\\n    }'
+          def widget_create(method):
+              if 'cadence_widget_start_focus' in method: return method
+              marker='show("focus");'
+              assert marker in method, 'CadenceActivity onCreate entry point missing'
+              return method.replace(marker,'String widgetPage=getIntent()==null?null:getIntent().getStringExtra("cadence_widget_page");\\n        show(widgetPage==null?"focus":widgetPage);\\n        if(getIntent()!=null&&getIntent().getBooleanExtra("cadence_widget_start_focus",false))showSessionSheet();',1)
+          activity=patch_method(activity,'@Override protected void onCreate(Bundle b) {',widget_create)
+          activity=patch_method(activity,'@Override protected void onResume() {',lambda m:add_before_close(m,'WidgetRefresh.update(this);'))
+          activity=patch_method(activity,'private void show(String target) {',lambda m:add_before_close(m,'WidgetRefresh.update(this);'))
+          activity_path.write_text(activity)
           assert 'Choose Apps to Block' in activity and 'LONG BREAK AFTER' in activity
           assert 'CadenceStore.startPomodoro(this,focus[0],shortBreak[0],longBreak[0],cycles[0])' in activity
+          assert 'cadence_widget_start_focus' in activity
           manifest=Path('app/src/main/AndroidManifest.xml').read_text()
           for provider in ('CadenceChecklistWidgetProvider','CadenceScreenTimeWidgetProvider','CadenceStartFocusWidgetProvider'):
               assert provider in manifest
