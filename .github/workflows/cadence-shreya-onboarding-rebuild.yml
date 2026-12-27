@@ -49,7 +49,7 @@ jobs:
           test -f android-project/app/build.gradle
       - name: Validate and apply the new onboarding implementation
         run: |
-          python3 -m py_compile tools/cadence_shreya_onboarding_rebuild.py tools/cadence_cinematic_transition_repair.py tools/generate_shreya_scenes.py tools/generate_cadenza_scenes.py tools/cadence_cadenza_identity.py tools/cadence_cadenza_actor_scale.py
+          python3 -m py_compile tools/cadence_shreya_onboarding_rebuild.py tools/cadence_cinematic_transition_repair.py tools/generate_shreya_scenes.py tools/generate_cadenza_scenes.py tools/cadence_cadenza_identity.py tools/cadence_cadenza_actor_scale.py tools/cadence_app_polish.py
           python3 tools/cadence_shreya_onboarding_rebuild.py android-project
           grep -q 'questionBubble' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'bubbleTilt' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
@@ -64,6 +64,16 @@ jobs:
           grep -q 'Cadenza' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'shreyaAvatarFrame(moods\[scene\[0\]\],300,360)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           ! grep -q 'shreyaAvatarFrame(moods\[scene\[0\]\],196,218)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+      - name: Remove all voice paths and polish Schedule and Focus interactions
+        working-directory: android-project
+        run: |
+          set -euo pipefail
+          python3 ../tools/cadence_app_polish.py
+          grep -q 'scheduleTimeRow' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'showScheduleTimePicker' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'syncExtraOptions' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          ! grep -Eq 'speakShreya\\(|SpeechRecognizer|RecognizerIntent|shreya-voice-service' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          ! grep -q 'new TimePickerDialog(this' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
       - name: Install the approved full-colour Cadenza base atlas
         run: |
           python3 -m pip install --quiet pillow
@@ -99,8 +109,8 @@ jobs:
           import re
           p=Path('android-project/app/build.gradle')
           s=p.read_text()
-          s=re.sub(r'versionCode\s+\d+', 'versionCode 73', s, count=1)
-          s=re.sub(r"versionName\s+['\"][^'\"]+['\"]", "versionName '1.73'", s, count=1)
+          s=re.sub(r'versionCode\s+\d+', 'versionCode 74', s, count=1)
+          s=re.sub(r"versionName\s+['\"][^'\"]+['\"]", "versionName '1.74'", s, count=1)
           p.write_text(s)
           PY
       - name: Set up Gradle
@@ -129,6 +139,6 @@ jobs:
       - name: Upload rebuilt APK
         uses: actions/upload-artifact@v4
         with:
-          name: cadence-cadenza-final-v73
+          name: cadence-cadenza-final-v74
           path: android-project/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
