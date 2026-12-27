@@ -390,6 +390,8 @@ choice_methods = r'''
         box.addView(txt("SELECT ALL THAT APPLY",8,0xffc7b2e2,true),m(-1,-2,0,0,0,2));
         cadenzaCompactChoiceGrid(box,p,key,choices,true);
     }'''
+# Remove the original multi-select helper before inserting its replacement.
+s = replace_method(s, "    private void shreyaMultiChoices(", "")
 s = replace_method(s, "    private void shreyaSingleChoices(", choice_methods)
 
 # Remove the overlong opening copy; the bubble already introduces the experience.
