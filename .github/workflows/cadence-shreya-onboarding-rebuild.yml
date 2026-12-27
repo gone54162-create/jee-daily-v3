@@ -157,6 +157,11 @@ jobs:
           source=zlib.decompress(base64.b64decode(encoded))
           # Emit the exact failed patch anchor and nearby generated Java context for repair.
           decoded=source.decode('utf-8')
+          old_pattern = "pattern = r'(?m)^(\\s*)if\\s*\\(\\s*selected.*CadenceStore\\.focusActive\\(c\\).*isBlockingEnabled\\(c\\).*return\\s+\"([^\"]+)\";'"
+          new_pattern = "pattern = r'(?m)^(\\s*)if\\s*\\(\\s*selected\\s*&&\\s*isBlockingEnabled\\(c\\)\\s*\\)return\\s+\"([^\"]+)\";'"
+          assert old_pattern in decoded, 'original break-policy regex not found in patch payload'
+          decoded = decoded.replace(old_pattern, new_pattern, 1)
+          source = decoded.encode('utf-8')
           for marker in ('selected app break-policy anchor missing','dailyLimitMinutes','selectedPackages'):
               pos=decoded.find(marker)
               print(f'PATCH DIAGNOSTIC {marker}:')
