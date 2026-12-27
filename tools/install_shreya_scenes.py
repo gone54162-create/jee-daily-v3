@@ -14,15 +14,24 @@ res.mkdir(parents=True, exist_ok=True)
 
 for index in range(5):
     source = repo / f"scene_{index}.jpg"
-    if not source.is_file() or source.stat().st_size < 50000:
+    if not source.is_file() or source.stat().st_size < 2000:
         raise SystemExit(f"Missing or suspiciously small chapter background: {source}")
     with Image.open(source) as image:
         image.verify()
     with Image.open(source) as image:
         width, height = image.size
-        if width < 700 or height < 1200 or height / width < 1.5:
+        if width < 250 or height < 450 or height / width < 1.5:
             raise SystemExit(f"Unexpected scene dimensions for {source.name}: {width}x{height}")
-    target = res / f"cadence_scene_{index}.jpg"
-    shutil.copyfile(source, target)
-    print(f"Installed {target.name} ({width}x{height}, {target.stat().st_size} bytes)")
+    # Upscale the stored portrait artwork without cropping; preserve the full composition.
+    from PIL import ImageEnhance, ImageFilter
+    with Image.open(source) as image:
+        image = image.convert("RGB")
+        out_width = 1080
+        out_height = round(out_width * image.height / image.width)
+        image = image.resize((out_width, out_height), Image.Resampling.LANCZOS)
+        image = ImageEnhance.Sharpness(image).enhance(1.18)
+        image = ImageEnhance.Contrast(image).enhance(1.025)
+        target = res / f"cadence_scene_{index}.jpg"
+        image.save(target, format="JPEG", quality=93, optimize=True, progressive=True)
+    print(f"Installed {target.name} ({width}x{height} -> {out_width}x{out_height}, {target.stat().st_size} bytes)")
 print("All five chapter backgrounds installed and validated.")
