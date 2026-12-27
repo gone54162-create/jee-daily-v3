@@ -265,6 +265,16 @@ jobs:
               assert provider in manifest
           print('PASS: app picker, Pomodoro settings, three widget providers and XML resources')
           PY
+      - name: Repair Active Focus flow and rebuild Cadence widgets
+        working-directory: android-project
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ../tools/cadence_v81_widget_focus_repair.py
+          python3 ../tools/cadence_v81_widget_focus_repair.py
+          grep -q 'versionCode 81' app/build.gradle
+          ! grep -q 'Choose Apps to Block' <(sed -n '/private void renderActiveFocus()/,/private void startActiveTicker/p' app/src/main/java/com/jeedaily/v3/CadenceActivity.java)
+          grep -q 'cadence_widget_logo' app/src/main/res/layout/cadence_start_focus_widget.xml
+          grep -q 'cadence_widget_background' app/src/main/res/layout/cadence_screen_time_widget.xml
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
