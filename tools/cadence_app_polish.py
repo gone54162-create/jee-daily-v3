@@ -423,6 +423,39 @@ if "private void addAdvancedProtectionTile(" in s:
     s=replace_method(s,"    private void addAdvancedProtectionTile(",tile)
 
 
+
+# Keep the two Advanced Protection controls concise and visible in every source revision.
+s=re.sub(r'"Block [^"]*floating windows[^"]*"','"Block floating windows for blocked apps"',s,flags=re.I)
+s=re.sub(r'"Block [^"]*split screen[^"]*"','"Block split screen for blocked apps"',s,flags=re.I)
+s="\n".join(line for line in s.splitlines() if "Advanced system restrictions require Cadence" not in line and "These restrictions apply only during a timed Focus session" not in line)
+if "Block split screen for blocked apps" not in s:
+    block_start=s.find("    private void renderBlocks() {")
+    block_end=s.find("    private void renderApps() {",block_start)
+    if block_start<0 or block_end<0: raise RuntimeError("Blocks page boundaries missing for Advanced Protection")
+    chunk=s[block_start:block_end]
+    insert='''        content.addView(section("ADVANCED PROTECTION"),m(-1,-2,0,14,0,7));
+        boolean managed=CadenceDevicePolicy.isDeviceOwner(this);
+        addAdvancedProtectionTile("Block floating windows for blocked apps","","advanced_block_windows",managed);
+        addAdvancedProtectionTile("Block split screen for blocked apps","","advanced_block_split",managed);
+'''
+    anchor='        content.addView(navCard("Permissions'
+    pos=chunk.find(anchor)
+    if pos<0: pos=chunk.rfind("    }")
+    if pos<0: raise RuntimeError("Advanced Protection insertion point missing")
+    chunk=chunk[:pos]+insert+chunk[pos:]
+    s=s[:block_start]+chunk+s[block_end:]
+if "private void addAdvancedProtectionTile(" not in s:
+    tile=r'''    private void addAdvancedProtectionTile(String title,String detail,String key,boolean managed){
+        LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(13),dp(7),dp(12),dp(7));row.setBackground(bg(0xff211e29,15));
+        TextView glyph=txt("◈",16,0xffc7a6ef,true);glyph.setGravity(Gravity.CENTER);row.addView(glyph,m(dp(28),dp(34),0,0,dp(9),0));
+        TextView label=txt(title,12,WHITE,true);label.setGravity(Gravity.CENTER_VERTICAL);row.addView(label,new LinearLayout.LayoutParams(0,-1,1));
+        android.widget.Switch toggle=new android.widget.Switch(this);android.content.SharedPreferences prefs=getSharedPreferences("cadence_v4",MODE_PRIVATE);
+        toggle.setChecked(prefs.getBoolean(key,false));toggle.setEnabled(managed);toggle.setOnCheckedChangeListener((button,on)->prefs.edit().putBoolean(key,on).apply());row.addView(toggle);
+        row.setOnClickListener(v->{if(!managed)new android.app.AlertDialog.Builder(this).setTitle("Protection unavailable").setMessage("This Android restriction needs managed-device access. Standard app blocking remains available.").setPositiveButton("OK",null).show();else toggle.setChecked(!toggle.isChecked());});
+        content.addView(animateBlockCard(row,80),m(-1,dp(54),0,0,0,7));
+    }'''
+    s=s.replace("    private void showScheduleTimePicker(",tile+"\n    private void showScheduleTimePicker(",1)
+
 # Fail closed if a playback/input path or old schedule picker remains.
 for forbidden in ("speakShreya(", "speakCadenza(", "SpeechRecognizer", "RecognizerIntent", "SHREYA_AUDIO_PERMISSION", "CADENZA_AUDIO_PERMISSION", "CADENZA_VOICE_ENDPOINT", "shreya-voice-service.onrender.com", 'button("Speak")', "PLAY SHREYA'S INTRO", "PLAY CADENZA'S INTRO"):
     if forbidden in s:
