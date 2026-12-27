@@ -12,8 +12,7 @@ old_guard='''        if (CadenceStore.sessionRunning(this)
 new_guard='''        if (CadenceStore.sessionRunning(this)
                 && !target.equals("active_focus")
                 && !target.equals("focus_environment") && !target.equals("focus_theme") && !target.equals("focus_sound")
-                && !target.equals("shreya_intro") && !target.equals("shreya_onboarding")
-                && !target.equals("shreya_story") && !target.equals("shreya_assistant")) {'''
+                && !target.startsWith("shreya_")) {'''
 if old_guard not in s:
     raise SystemExit("Session redirect guard not found; refusing to build without onboarding exemption")
 s=s.replace(old_guard,new_guard,1)
@@ -139,7 +138,7 @@ intro_java = '''    private void renderShreyaIntro(){
         FrameLayout.LayoutParams dialogueLp=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP);dialogueLp.setMargins(dp(18),dp(76),dp(18),0);hero.addView(dialogue,dialogueLp);
         LinearLayout bottom=new LinearLayout(this);bottom.setOrientation(LinearLayout.VERTICAL);bottom.setPadding(dp(18),dp(12),dp(18),dp(16));bottom.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0x00080712,0xee080712}));
         bottom.addView(txt("No judgement. Just an honest look at your routines, distractions and goals.",12,0xffd0c6dc,false),m(-1,-2,0,0,0,12));
-        Button begin=button("Let's begin  ›");begin.setOnClickListener(v->{try{getSharedPreferences("cadence_shreya",MODE_PRIVATE).edit().putBoolean("qa_intro_seen_v1",true).putBoolean("completed",false).putInt("step",0).apply();CadenceUiSounds.play(this,"select");show("shreya_onboarding");if(!"shreya_onboarding".equals(page)||content==null||content.getChildCount()==0)throw new IllegalStateException("Canonical Shreya onboarding route produced no content");android.util.Log.i("CadenceStartup","Intro button rendered onboarding directly, step "+getSharedPreferences("cadence_shreya",MODE_PRIVATE).getInt("step",-1));}catch(Throwable error){android.util.Log.e("CadenceStartup","Intro-to-QA transition failed",error);renderCadenceEmergencyScreen(error);}});bottom.addView(begin,m(-1,dp(52),0,0,0,0));
+        Button begin=button("Let's begin  ›");begin.setOnClickListener(v->{try{getSharedPreferences("cadence_shreya",MODE_PRIVATE).edit().putBoolean("qa_intro_seen_v1",true).putBoolean("completed",false).putInt("step",0).commit();CadenceUiSounds.play(this,"select");show("shreya_onboarding");if(!"shreya_onboarding".equals(page)||content==null||content.getChildCount()==0)throw new IllegalStateException("Canonical Shreya onboarding route produced no content");android.util.Log.i("CadenceStartup","Intro button rendered onboarding directly, step "+getSharedPreferences("cadence_shreya",MODE_PRIVATE).getInt("step",-1));}catch(Throwable error){android.util.Log.e("CadenceStartup","Intro-to-QA transition failed",error);renderCadenceEmergencyScreen(error);}});bottom.addView(begin,m(-1,dp(52),0,0,0,0));
         FrameLayout.LayoutParams bottomLp=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);hero.addView(bottom,bottomLp);
         int h=getResources().getDisplayMetrics().heightPixels;content.addView(hero,m(-1,Math.max(dp(620),h),0,0,0,0));
     }'''
