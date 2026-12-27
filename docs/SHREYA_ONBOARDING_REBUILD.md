@@ -1,5 +1,13 @@
-# Clean Shreya onboarding rebuild
+# Shreya onboarding visual correction
 
-The new onboarding renderer is isolated on `v4/shreya-onboarding-rebuild`. It preserves the five approved chapters and the existing 17-step answer schema while replacing the old question-screen composition with a full-screen cinematic scene, animated camera, foreground mascot, dialogue card, progress indicator, and bottom answer panel.
+The isolated onboarding rebuild preserves the existing 17-question answer model, five chapter transitions, saved preferences and all non-onboarding app pages.
 
-The existing app splash and non-onboarding Cadence pages are not modified by the rebuild script.
+Visual acceptance requirements:
+- Five distinct, original 1080x1920 portrait environments generated at native resolution.
+- No artificial background enlargement, camera zoom or pan.
+- Shreya uses one approved pose per question and remains grounded; no looping bob, tilt or floating animation.
+- Questions are small, scene-integrated dialogue with no opaque QA card.
+- Answer choices are transparent text rows with subtle separators, not rounded app cards.
+- Shreya is positioned immediately above the answer area based on its measured height.
+
+The workflow validates image dimensions, file size, image decoding, Java patch anchors and APK integrity before publishing an APK. A successful build is not considered visual sign-off; emulator screenshots must still be inspected.

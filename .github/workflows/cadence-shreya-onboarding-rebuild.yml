@@ -47,20 +47,35 @@ jobs:
           test -f android-project/app/build.gradle
       - name: Validate and apply the new onboarding implementation
         run: |
-          python3 -m py_compile tools/cadence_shreya_onboarding_rebuild.py
+          python3 -m py_compile tools/cadence_shreya_onboarding_rebuild.py tools/generate_shreya_scenes.py
           python3 tools/cadence_shreya_onboarding_rebuild.py android-project
           grep -q 'QUESTION "+(step+1)+" OF "+total' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'THE INTERPRETATION' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'CHOOSE ONE' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'SELECT ALL THAT APPLY' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          ! grep -q 'ObjectAnimator bob=' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          ! grep -q 'setScaleX(1.08f)' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
       - name: Install the exact approved Shreya pixel-art atlas (all nine poses)
         run: |
           python3 -m pip install --quiet pillow
           python3 tools/install_approved_shreya_art.py android-project
           test -s android-project/app/src/main/res/drawable-nodpi/shreya_pose_0.png
           test -s android-project/app/src/main/res/drawable-nodpi/shreya_pose_8.png
-      - name: Install the five cinematic chapter backgrounds
+      - name: Generate five original high-resolution chapter environments
         run: |
-          python3 tools/install_shreya_scenes.py android-project
-          for i in 0 1 2 3 4; do test -s "android-project/app/src/main/res/drawable-nodpi/cadence_scene_${i}.jpg"; done
+          python3 -m pip install --quiet pillow
+          python3 tools/generate_shreya_scenes.py
+          python3 - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          for i in range(5):
+              p=Path(f"android-project/app/src/main/res/drawable-nodpi/cadence_scene_{i}.jpg")
+              assert p.is_file() and p.stat().st_size > 180000, f"Missing/low-detail scene: {p}"
+              with Image.open(p) as im:
+                  assert im.size == (1080, 1920), f"Wrong dimensions: {p} {im.size}"
+                  im.verify()
+              print(f"PASS {p.name}: 1080x1920, {p.stat().st_size} bytes")
+          PY
       - name: Set rebuild version
         run: |
           python3 - <<'PY'
@@ -68,8 +83,8 @@ jobs:
           import re
           p=Path('android-project/app/build.gradle')
           s=p.read_text()
-          s=re.sub(r'versionCode\s+\d+', 'versionCode 61', s, count=1)
-          s=re.sub(r"versionName\s+['\"][^'\"]+['\"]", "versionName '1.61'", s, count=1)
+          s=re.sub(r'versionCode\s+\d+', 'versionCode 62', s, count=1)
+          s=re.sub(r"versionName\s+['\"][^'\"]+['\"]", "versionName '1.62'", s, count=1)
           p.write_text(s)
           PY
       - name: Set up Gradle
@@ -86,6 +101,22 @@ jobs:
           test -s "$APK"
           unzip -t "$APK" >/tmp/apk-zip-test.txt
           tail -n 2 /tmp/apk-zip-test.txt
+      - name: Inspect first-launch and first-question UI on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          script: |
+            python3 -m py_compile tools/cadence_onboarding_visual_smoke.py
+            python3 tools/cadence_onboarding_visual_smoke.py
+      - name: Upload emulator screenshots for visual review
+        uses: actions/upload-artifact@v4
+        with:
+          name: cadence-shreya-visual-checks-v62
+          path: visual-checks/
+          retention-days: 14
       - name: Upload rebuilt APK
         uses: actions/upload-artifact@v4
         with:

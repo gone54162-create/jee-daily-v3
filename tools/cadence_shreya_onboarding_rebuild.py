@@ -164,5 +164,118 @@ if old in s:
 elif '&& !target.startsWith("shreya_")' not in s:
     raise SystemExit("Could not isolate Shreya navigation from active Focus redirect")
 
+
+# Replace the character renderer itself: one expressive pose per question, grounded and still.
+avatar = r'''
+    private android.widget.FrameLayout shreyaAvatarFrame(String mood,int widthDp,int heightDp){
+        android.widget.FrameLayout frame=new android.widget.FrameLayout(this);
+        frame.setClipChildren(false);
+        int pose="welcome".equals(mood)?0:"wave".equals(mood)?3:"listen".equals(mood)?2:
+            "thinking".equals(mood)||"curious".equals(mood)?1:"explain".equals(mood)?4:
+            "guide".equals(mood)?5:"point".equals(mood)?6:"celebrate".equals(mood)?8:7;
+        int[] ids={R.drawable.shreya_pose_0,R.drawable.shreya_pose_1,R.drawable.shreya_pose_2,
+            R.drawable.shreya_pose_3,R.drawable.shreya_pose_4,R.drawable.shreya_pose_5,
+            R.drawable.shreya_pose_6,R.drawable.shreya_pose_7,R.drawable.shreya_pose_8};
+        ImageView character=new ImageView(this);
+        character.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        character.setAdjustViewBounds(true);
+        character.setImageResource(ids[pose]);
+        character.setContentDescription("Shreya "+mood);
+        character.setTranslationY(0f);
+        character.setRotation(0f);
+        frame.addView(character,new android.widget.FrameLayout.LayoutParams(-1,-1));
+        return frame;
+    }'''
+s = replace_method(s, "    private android.widget.FrameLayout shreyaAvatarFrame(", avatar)
+
+# Answer options are scene dialogue choices, not rounded app cards or a boxed QA widget.
+single = r'''
+    private void shreyaSingleChoices(LinearLayout box,android.content.SharedPreferences p,String key,String[] choices){
+        box.addView(txt("CHOOSE ONE",9,0xffbda9d2,true),m(-1,-2,0,0,0,5));
+        String selected=p.getString(key,"");
+        for(String value:choices){
+            final String choice=value;
+            boolean active=value.equals(selected);
+            TextView option=txt((active?"✦   ":"   ")+value,13,
+                active?0xfff4e7ff:0xffe1d9e9,active);
+            option.setGravity(Gravity.CENTER_VERTICAL);
+            option.setPadding(dp(8),0,dp(8),0);
+            option.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+            option.setMinimumHeight(dp(38));
+            option.setOnClickListener(v->{
+                p.edit().putString(key,choice).apply();
+                CadenceUiSounds.play(this,"select");
+                show("shreya_onboarding");
+            });
+            box.addView(option,m(-1,dp(38),0,0,0,1));
+            View rule=new View(this);
+            rule.setBackgroundColor(0x334f435e);
+            box.addView(rule,m(-1,dp(1),dp(8),0,dp(8),0));
+        }
+    }'''
+multi = r'''
+    private void shreyaMultiChoices(LinearLayout box,android.content.SharedPreferences p,String key,String[] choices){
+        box.addView(txt("SELECT ALL THAT APPLY",9,0xffbda9d2,true),m(-1,-2,0,0,0,5));
+        org.json.JSONArray selected;
+        try{selected=new org.json.JSONArray(p.getString(key,"[]"));}
+        catch(Exception e){selected=new org.json.JSONArray();}
+        for(String value:choices){
+            boolean active=false;
+            for(int i=0;i<selected.length();i++)if(value.equals(selected.optString(i)))active=true;
+            final String choice=value;
+            TextView option=txt((active?"✦   ":"   ")+value,12,
+                active?0xfff4e7ff:0xffe1d9e9,active);
+            option.setGravity(Gravity.CENTER_VERTICAL);
+            option.setPadding(dp(8),0,dp(8),0);
+            option.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+            option.setMinimumHeight(dp(36));
+            option.setOnClickListener(v->{
+                try{
+                    org.json.JSONArray old=new org.json.JSONArray(p.getString(key,"[]"));
+                    org.json.JSONArray next=new org.json.JSONArray();
+                    boolean removed=false;
+                    for(int i=0;i<old.length();i++){
+                        String item=old.optString(i);
+                        if(item.equals(choice)){removed=true;continue;}
+                        next.put(item);
+                    }
+                    if(!removed)next.put(choice);
+                    p.edit().putString(key,next.toString()).apply();
+                    CadenceUiSounds.play(this,"select");
+                    show("shreya_onboarding");
+                }catch(Exception ignored){}
+            });
+            box.addView(option,m(-1,dp(36),0,0,0,1));
+            View rule=new View(this);
+            rule.setBackgroundColor(0x334f435e);
+            box.addView(rule,m(-1,dp(1),dp(8),0,dp(8),0));
+        }
+    }'''
+s = replace_method(s, "    private void shreyaSingleChoices(", single);
+s = replace_method(s, "    private void shreyaMultiChoices(", multi);
+
+# Native-resolution scenes are center-cropped without the previous 8% artificial zoom.
+s = s.replace('backdrop.setScaleX(1.08f);backdrop.setScaleY(1.08f);','backdrop.setScaleX(1f);backdrop.setScaleY(1f);');
+s = s.replace('FrameLayout actor=shreyaAvatarFrame(moods[step],230,260);\n        FrameLayout.LayoutParams actorLp=new FrameLayout.LayoutParams(dp(230),dp(260),Gravity.TOP|Gravity.CENTER_HORIZONTAL);\n        actorLp.topMargin=dp(66);\n        stage.addView(actor,actorLp);',
+'''FrameLayout actor=shreyaAvatarFrame(moods[step],178,202);
+        FrameLayout.LayoutParams actorLp=new FrameLayout.LayoutParams(dp(178),dp(202),Gravity.BOTTOM|Gravity.RIGHT);
+        actorLp.rightMargin=dp(8);
+        actorLp.bottomMargin=dp(330);
+        stage.addView(actor,actorLp);''');
+s = s.replace('TextView line=txt(step==0?"Hey, you're here. Let\'s begin by understanding what your days actually look like.":shreyaOnboardingPrompt(step,p),12,0xfffff7ff,false);\n        line.setGravity(Gravity.CENTER);',
+'''TextView line=txt(step==0?"Hey, you're here. Let's begin by understanding what your days actually look like.":shreyaOnboardingPrompt(step,p),13,0xfffff7ff,false);
+        line.setGravity(Gravity.CENTER);''');
+s = s.replace('FrameLayout.LayoutParams questionLp=new FrameLayout.LayoutParams(dp(286),-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL);\n        questionLp.topMargin=dp(334);',
+'''FrameLayout.LayoutParams questionLp=new FrameLayout.LayoutParams(dp(292),-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL);
+        questionLp.topMargin=dp(292);''');
+s = s.replace('root.addView(lower,lowerLp);',
+'''root.addView(lower,lowerLp);
+        // Keep Shreya planted immediately above the answer area on every screen size.
+        lower.post(()->{
+            actorLp.bottomMargin=lower.getHeight()+dp(8);
+            actor.setLayoutParams(actorLp);
+        });''');
+# Remove any remaining scale/translation animation on the character in this renderer.
+
 java.write_text(s)
 print("Rebuilt Shreya onboarding renderer: 17 retained questions, five chapter environments, cinematic character staging, dialogue, adaptive answer controls and non-skippable chapter transitions.")
