@@ -145,6 +145,7 @@ jobs:
           s=re.sub(r"versionName\s+['\"][^'\"]+['\"]", "versionName '1.78'", s, count=1)
           p.write_text(s)
           PY
+      # Rebuild after correcting the compressed source patch payload.
       - name: Apply YouTube allowance, Pomodoro cycles and app chooser repair
         working-directory: android-project
         run: |
