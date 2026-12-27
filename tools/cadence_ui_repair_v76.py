@@ -268,7 +268,7 @@ advanced_method = r'''    private void addAdvancedProtectionTile(String title,St
         row.setOnClickListener(v->{if(!hasAccessibilityAccess()){show("permissions");return;}toggle.setChecked(!toggle.isChecked());});
         content.addView(animateBlockCard(row,90),m(-1,-2,0,0,0,7));
     }'''
-s=replace_method(s,"    private void addAdvancedProtectionTile(String title,String detail,String key,boolean ignoredManaged){",advanced_method)
+s=replace_method(s,"    private void addAdvancedProtectionTile(",advanced_method)
 
 # Make the home-screen setting real: redirect to the active session when the launcher is opened.
 service=service_path.read_text(encoding="utf-8")
