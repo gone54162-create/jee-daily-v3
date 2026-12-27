@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build 17 distinct Cadenza onboarding scene composites from the approved full-colour atlas."""
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFilter, ImageEnhance
+from PIL import Image, ImageDraw, ImageFilter, ImageEnhance, ImageOps
 import runpy, random, math
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -24,6 +24,20 @@ HEIGHTS=[560,570,550,560,550,580,570,550,580,570,550,590,580,600,560,580,600]
 # prop or tint. These pixel-art architectural layers change the room geometry,
 # sightlines and foreground silhouette while retaining the approved palette.
 def environment(base, i):
+    # Start every question from its own colour atmosphere. The chapter art is
+    # retained only as subtle texture, never as the dominant repeated backdrop.
+    palettes=[
+        ((17,19,43),(94,53,75)),((12,27,48),(40,76,99)),((28,17,43),(104,56,82)),
+        ((24,19,35),(111,67,56)),((20,25,43),(79,57,83)),((15,22,39),(57,43,65)),
+        ((19,16,42),(82,56,104)),((31,20,39),(113,67,73)),((13,32,39),(48,86,82)),
+        ((17,20,39),(77,44,65)),((14,27,48),(58,80,106)),((17,15,39),(74,51,105)),
+        ((15,25,43),(47,67,91)),((14,19,42),(58,52,100)),((16,34,35),(56,87,69)),
+        ((31,22,47),(128,77,85)),((49,30,55),(196,112,102))
+    ]
+    top,bottom=palettes[i]
+    ramp=Image.linear_gradient("L").resize((W,H),Image.Resampling.BILINEAR)
+    fresh=ImageOps.colorize(ramp,black=top,white=bottom).convert("RGBA")
+    base=Image.blend(fresh,base.convert("RGBA"),0.18)
     layer=Image.new("RGBA",(W,H),(0,0,0,0)); d=ImageDraw.Draw(layer)
     edge=(36,27,51,235); trim=(151,111,139,220); glass=(73,91,129,115)
     warm=(226,169,129,155); cool=(104,132,178,135)
