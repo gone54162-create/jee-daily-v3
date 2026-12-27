@@ -159,7 +159,7 @@ jobs:
           decoded=source.decode('utf-8')
           import re
           decoded, count = re.subn(r"(?m)^pattern = r'.*CadenceStore.*focusActive.*$",
-              "pattern = r'(?m)^(\\s*)if\\s*\\(\\s*selected\\s*&&\\s*isBlockingEnabled\\(c\\)\\s*\\)return\\s+\"([^\"]+)\";'",
+              lambda m: "pattern = r'(?m)^(\\s*)if\\s*\\(\\s*selected\\s*&&\\s*isBlockingEnabled\\(c\\)\\s*\\)return\\s+\"([^\"]+)\";'",
               decoded, count=1)
           assert count == 1, 'could not replace stale break-policy matcher'
           source = decoded.encode('utf-8')
