@@ -162,7 +162,7 @@ jobs:
               print(f'PATCH DIAGNOSTIC {marker}:')
               print(decoded[max(0,pos-900):pos+1400] if pos >= 0 else 'not found')
           enforcement=Path('app/src/main/java/com/jeedaily/v3/CadenceEnforcement.java').read_text()
-          for marker in ('dailyLimitMinutes','selected_packages','selectedPackages','active_focus_blocked_packages'):
+          for marker in ('static String shouldBlock','shouldBlock(Context','allowanceExceeded','focusSelectedPackages'):
               pos=enforcement.find(marker)
               print(f'JAVA DIAGNOSTIC {marker}:')
               print(enforcement[max(0,pos-500):pos+900] if pos >= 0 else 'not found')
