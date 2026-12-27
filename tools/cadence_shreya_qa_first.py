@@ -18,6 +18,29 @@ if old_guard not in s:
 s=s.replace(old_guard,new_guard,1)
 if '&& !target.startsWith("shreya_")' not in s:
     raise SystemExit("Onboarding session exemption failed")
+# Onboarding is a navigation lock until Shreya explicitly completes all 17 steps.
+# This is intentionally enforced inside show(), so lifecycle callbacks, splash
+# recovery, session redirects and stale Focus routes cannot bypass the journey.
+gate='''        android.content.SharedPreferences shreyaJourney=getSharedPreferences("cadence_shreya",MODE_PRIVATE);
+        boolean shreyaIntroSeen=shreyaJourney.getBoolean("qa_intro_seen_v1",false);
+        boolean shreyaCompleted=shreyaJourney.getBoolean("completed",false);
+        if(shreyaIntroSeen && !shreyaCompleted && !target.startsWith("shreya_")){
+            android.util.Log.w("CadenceStartup","Blocked premature route to "+target+"; onboarding is incomplete");
+            target="shreya_onboarding";
+        }
+'''
+show_anchor='''        if (CadenceStore.sessionRunning(this)
+                && !target.equals("active_focus")
+                && !target.equals("focus_environment") && !target.equals("focus_theme") && !target.equals("focus_sound")
+                && !target.startsWith("shreya_")) {
+            target = "active_focus";
+        }
+'''
+if show_anchor not in s: raise SystemExit("Final show() route guard anchor not found")
+if 'Blocked premature route to ' not in s:
+    s=s.replace(show_anchor,show_anchor+gate,1)
+if 'shreyaIntroSeen && !shreyaCompleted && !target.startsWith("shreya_")' not in s:
+    raise SystemExit("Onboarding navigation lock was not applied")
 # Five original, chapter-specific pixel-art environments.
 def make_scene(index):
     random.seed(140+index); W,H=270,450
