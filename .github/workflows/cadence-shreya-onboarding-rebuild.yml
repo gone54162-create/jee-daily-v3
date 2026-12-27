@@ -71,6 +71,9 @@ jobs:
           python3 ../tools/cadence_app_polish.py
           grep -q 'scheduleTimeRow' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'showScheduleTimePicker' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'showActiveFocusSettings' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'animateBlockCard' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'Block split screen for blocked apps' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'syncExtraOptions' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           ! grep -Eq 'speakShreya\\(|SpeechRecognizer|RecognizerIntent|shreya-voice-service' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           ! grep -q 'new TimePickerDialog(this' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
@@ -109,8 +112,8 @@ jobs:
           import re
           p=Path('android-project/app/build.gradle')
           s=p.read_text()
-          s=re.sub(r'versionCode\s+\d+', 'versionCode 74', s, count=1)
-          s=re.sub(r"versionName\s+['\"][^'\"]+['\"]", "versionName '1.74'", s, count=1)
+          s=re.sub(r'versionCode\s+\d+', 'versionCode 75', s, count=1)
+          s=re.sub(r"versionName\s+['\"][^'\"]+['\"]", "versionName '1.75'", s, count=1)
           p.write_text(s)
           PY
       - name: Set up Gradle
@@ -139,6 +142,6 @@ jobs:
       - name: Upload rebuilt APK
         uses: actions/upload-artifact@v4
         with:
-          name: cadence-cadenza-final-v74
+          name: cadence-cadenza-final-v75
           path: android-project/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
