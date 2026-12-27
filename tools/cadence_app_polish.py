@@ -215,22 +215,24 @@ if "android.speech.SpeechRecognizer" in s:
     s = s[:method_start] + s[method_end + 1:]
 
 # Remove the obsolete speech-recognition result branch from Activity callbacks.
-speech_branch = s.find("if(requestCode==SHREYA_AUDIO_PERMISSION)")
-if speech_branch >= 0:
-    open_brace = s.find("{", speech_branch)
-    depth = 0
-    branch_end = -1
-    for pos in range(open_brace, len(s)):
-        if s[pos] == "{":
-            depth += 1
-        elif s[pos] == "}":
-            depth -= 1
-            if depth == 0:
-                branch_end = pos + 1
-                break
-    if branch_end < 0:
-        raise RuntimeError("Could not isolate obsolete speech result branch")
-    s = s[:speech_branch] + s[branch_end:]
+for audio_permission in ("SHREYA_AUDIO_PERMISSION", "CADENZA_AUDIO_PERMISSION"):
+    audio_index = s.find(audio_permission)
+    if audio_index >= 0:
+        speech_branch = s.rfind("if", 0, audio_index)
+        open_brace = s.find("{", audio_index)
+        depth = 0
+        branch_end = -1
+        for pos in range(open_brace, len(s)):
+            if s[pos] == "{":
+                depth += 1
+            elif s[pos] == "}":
+                depth -= 1
+                if depth == 0:
+                    branch_end = pos + 1
+                    break
+        if speech_branch < 0 or branch_end < 0:
+            raise RuntimeError("Could not isolate obsolete speech result branch")
+        s = s[:speech_branch] + s[branch_end:]
 
 # Fail closed if a playback/input path or old schedule picker remains.
 for forbidden in ("speakShreya(", "SpeechRecognizer", "RecognizerIntent", "SHREYA_AUDIO_PERMISSION", "shreya-voice-service.onrender.com", 'button("Speak")', "PLAY SHREYA'S INTRO"):
