@@ -57,6 +57,10 @@ jobs:
           python3 tools/install_approved_shreya_art.py android-project
           test -s android-project/app/src/main/res/drawable-nodpi/shreya_pose_0.png
           test -s android-project/app/src/main/res/drawable-nodpi/shreya_pose_8.png
+      - name: Install the five cinematic chapter backgrounds
+        run: |
+          python3 tools/install_shreya_scenes.py android-project
+          for i in 0 1 2 3 4; do test -s "android-project/app/src/main/res/drawable-nodpi/cadence_scene_${i}.jpg"; done
       - name: Set rebuild version
         run: |
           python3 - <<'PY'

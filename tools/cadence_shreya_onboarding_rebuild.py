@@ -74,21 +74,17 @@ new_method = r'''
         ObjectAnimator floatY=ObjectAnimator.ofFloat(actor,"translationY",0f,-dp(5));
         floatY.setDuration(2400);floatY.setRepeatCount(-1);floatY.setRepeatMode(android.animation.ValueAnimator.REVERSE);floatY.setInterpolator(new AccelerateDecelerateInterpolator());floatY.start();
 
-        LinearLayout dialogue=new LinearLayout(this);
-        dialogue.setOrientation(LinearLayout.VERTICAL);
-        dialogue.setPadding(dp(13),dp(8),dp(13),dp(9));
-        android.graphics.drawable.GradientDrawable dialogueBg=new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xee191322,0xf5080710});
-        dialogueBg.setCornerRadius(dp(14));dialogueBg.setStroke(dp(1),0x668759bb);
-        dialogue.setBackground(dialogueBg);dialogue.setElevation(dp(10));
-        
-        TextView line=txt(step==0?"Hey, you're here. Let's begin by understanding what your days actually look like.":shreyaOnboardingPrompt(step,p),12,0xfff2edf8,false);
-        line.setLineSpacing(dp(2),1.0f);dialogue.addView(line);
-        FrameLayout.LayoutParams dialogueLp=new FrameLayout.LayoutParams(dp(310),-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL);
-        dialogueLp.topMargin=dp(338);
-        stage.addView(dialogue,dialogueLp);
-        ObjectAnimator questionFloat=ObjectAnimator.ofFloat(dialogue,"translationY",0f,-dp(4));
+        TextView line=txt(step==0?"Hey, you're here. Let's begin by understanding what your days actually look like.":shreyaOnboardingPrompt(step,p),12,0xfffff7ff,false);
+        line.setGravity(Gravity.CENTER);
+        line.setLineSpacing(dp(2),1.0f);
+        line.setPadding(dp(5),dp(3),dp(5),dp(3));
+        line.setShadowLayer(dp(7),0f,dp(2),0xe6000000);
+        FrameLayout.LayoutParams questionLp=new FrameLayout.LayoutParams(dp(286),-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL);
+        questionLp.topMargin=dp(334);
+        stage.addView(line,questionLp);
+        ObjectAnimator questionFloat=ObjectAnimator.ofFloat(line,"translationY",0f,-dp(4));
         questionFloat.setDuration(1900);questionFloat.setRepeatCount(-1);questionFloat.setRepeatMode(android.animation.ValueAnimator.REVERSE);questionFloat.setInterpolator(new AccelerateDecelerateInterpolator());questionFloat.start();
-        ObjectAnimator questionWobble=ObjectAnimator.ofFloat(dialogue,"rotation",-0.65f,0.65f);
+        ObjectAnimator questionWobble=ObjectAnimator.ofFloat(line,"rotation",-0.55f,0.55f);
         questionWobble.setDuration(2700);questionWobble.setRepeatCount(-1);questionWobble.setRepeatMode(android.animation.ValueAnimator.REVERSE);questionWobble.setInterpolator(new AccelerateDecelerateInterpolator());questionWobble.start();
 
         LinearLayout lower=new LinearLayout(this);
