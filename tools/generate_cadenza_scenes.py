@@ -228,18 +228,44 @@ for i in range(17):
     target_w=max(1,round(sprite.width*target_h/sprite.height))
     sprite=sprite.resize((target_w,target_h),Image.Resampling.NEAREST)
     sprite=expression(sprite,full_size,bbox,MOODS[i])
-    # Pixelated ground shadow and warm/cool rim light ground the character in the scene.
+    # Integrate Cadenza with the room's light and floor plane rather than
+    # placing a clean sprite on top of the background.
     cx=CENTERS[i];gy=GROUNDS[i];left=max(0,min(W-target_w,cx-target_w//2))
+    warm_scene=chapter in (0,4)
+    light_rgb=(244,177,132) if warm_scene else (154,151,220)
+    # Local bounce light softly spills onto the wall/floor immediately around her.
+    bounce=Image.new("RGBA",(W,H),(0,0,0,0));bd=ImageDraw.Draw(bounce)
+    bd.ellipse((left-target_w*.30,gy-target_h*.92,left+target_w*1.28,gy+target_h*.10),
+               fill=(*light_rgb,44))
+    bounce=bounce.filter(ImageFilter.GaussianBlur(max(24,target_h//7)))
+    base=Image.alpha_composite(base,bounce)
+    # Directional cast shadow follows the dominant scene light; the contact
+    # shadow remains darkest directly beneath the feet.
     shadow=Image.new("RGBA",(W,H),(0,0,0,0));sd=ImageDraw.Draw(shadow)
-    sd.ellipse((left+target_w*.12,gy-18,left+target_w*.9,gy+10),fill=(5,3,12,190))
-    shadow=shadow.filter(ImageFilter.GaussianBlur(10))
+    direction=1 if i%2==0 else -1
+    reach=target_w*.48
+    sd.polygon([(cx-target_w*.18,gy-5),(cx+target_w*.20,gy-5),
+                (cx+direction*reach+target_w*.25,gy+42),
+                (cx+direction*reach-target_w*.25,gy+42)],fill=(5,3,12,92))
+    sd.ellipse((left+target_w*.10,gy-12,left+target_w*.91,gy+18),fill=(5,3,12,205))
+    shadow=shadow.filter(ImageFilter.GaussianBlur(7))
     base=Image.alpha_composite(base,shadow)
-    tint=Image.new("RGBA",sprite.size,(255,207,164,16) if chapter in (0,4) else (145,132,196,14))
+    # Environmental colour grade: subtle warm/cool bounce affects the full
+    # sprite, not just a bright outline.
+    tint=Image.new("RGBA",sprite.size,(*light_rgb,22))
     sprite=Image.alpha_composite(sprite,tint)
-    # Pixel-art rim light, intentionally subtle.
-    rim=Image.new("RGBA",sprite.size,(0,0,0,0));rd=ImageDraw.Draw(rim)
-    rd.line((2,8,2,target_h-12),fill=(205,169,255,55),width=max(2,target_h//170))
+    # Soft directional rim light is derived from the sprite alpha silhouette.
+    alpha=sprite.getchannel("A")
+    expanded=alpha.filter(ImageFilter.MaxFilter(9))
+    edge=Image.eval(expanded,lambda v:max(0,v-110))
+    rim=Image.new("RGBA",sprite.size,(*light_rgb,0))
+    rim.putalpha(edge.point(lambda v:int(v*.34)))
     sprite=Image.alpha_composite(sprite,rim)
+    # A few pixels of ambient floor haze overlap the feet, creating contact
+    # instead of a hard cutout edge.
+    foot_haze=Image.new("RGBA",sprite.size,(0,0,0,0));fd=ImageDraw.Draw(foot_haze)
+    fd.rectangle((0,max(0,target_h-20),target_w,min(target_h, target_h)),fill=(*light_rgb,16))
+    sprite=Image.alpha_composite(sprite,foot_haze)
     base.alpha_composite(sprite,(left,gy-target_h))
     target=OUT/f"cadence_scene_step_{i}.jpg"
     base.convert("RGB").save(target,"JPEG",quality=98,subsampling=0,optimize=True)
