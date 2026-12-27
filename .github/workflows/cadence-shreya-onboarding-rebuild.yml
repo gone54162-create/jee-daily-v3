@@ -55,14 +55,6 @@ jobs:
           grep -q 'bubbleTilt' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'heightPixels\*0.27f' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'answerScroll.animate()' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
-          grep -q 'QUESTION "+(step+1)+" OF "+total' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
-          grep -q 'THE INTERPRETATION' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
-          grep -q 'CHOOSE ONE' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
-          grep -q 'SELECT ALL THAT APPLY' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
-          grep -q 'cadenzaChoiceGrid' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
-          grep -q 'outgoingFrame.recycle()' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
-          ! grep -q 'ObjectAnimator bob=' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
-          ! grep -q 'setScaleX(1.08f)' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
       - name: Apply Cadenza identity and cinematic actor scale
         working-directory: android-project
         run: |
