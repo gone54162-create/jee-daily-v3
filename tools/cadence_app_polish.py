@@ -252,6 +252,177 @@ for audio_permission in ("SHREYA_AUDIO_PERMISSION", "CADENZA_AUDIO_PERMISSION"):
 # Remove any orphaned microphone click listener after the assistant UI is made text-only.
 s = "\n".join(line for line in s.splitlines() if "startCadenzaListening(" not in line and "startShreyaListening(" not in line)
 
+
+# Fine vertical alignment: remove font padding and place both baselines on the same visual centre.
+s=s.replace(
+'''        row.setPadding(dp(16),0,dp(14),0);row.setBackground(bg(PANEL2,14));
+        TextView left=txt(label,14,WHITE,true);row.addView(left,new LinearLayout.LayoutParams(0,-1,1));
+        TextView right=txt(value,14,0xffe2d0f4,true);right.setGravity(Gravity.CENTER_VERTICAL|Gravity.RIGHT);right.setSingleLine(true);
+        row.addView(right,new LinearLayout.LayoutParams(-2,-1));row.addView(txt("  ›",19,0xff9d8bac,true));''',
+'''        row.setPadding(dp(16),0,dp(14),0);row.setBackground(bg(PANEL2,14));row.setBaselineAligned(false);
+        TextView left=txt(label,14,WHITE,true);left.setIncludeFontPadding(false);left.setGravity(Gravity.CENTER_VERTICAL|Gravity.LEFT);left.setTranslationY(dp(1));row.addView(left,new LinearLayout.LayoutParams(0,-1,1));
+        TextView right=txt(value,14,0xffe2d0f4,true);right.setIncludeFontPadding(false);right.setGravity(Gravity.CENTER_VERTICAL|Gravity.RIGHT);right.setSingleLine(true);right.setTranslationY(dp(1));
+        row.addView(right,new LinearLayout.LayoutParams(-2,-1));TextView arrow=txt("  ›",19,0xff9d8bac,true);arrow.setIncludeFontPadding(false);arrow.setGravity(Gravity.CENTER_VERTICAL);arrow.setTranslationY(dp(1));row.addView(arrow);''',1)
+
+# Active Focus: put scene, music and protection controls in a compact top-right toolbar.
+active_start=s.find("    private void renderActiveFocus() {")
+active_end=s.find("\n    private ",active_start+20)
+if active_start<0 or active_end<0: raise RuntimeError("Active Focus method boundaries missing")
+active=r'''    private void renderActiveFocus() {
+        content.setPadding(dp(22),dp(16),dp(22),dp(24));content.setGravity(Gravity.CENTER_HORIZONTAL);
+        String mode=CadenceStore.sessionMode(this);
+        LinearLayout tools=new LinearLayout(this);tools.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+        LinearLayout sceneControl=focusControl("◈","SCENE"),musicControl=focusControl("♫","MUSIC"),settingsControl=focusControl("⋮","SETTINGS");
+        tools.addView(sceneControl,m(dp(53),dp(54),0,0,dp(4),0));
+        tools.addView(musicControl,m(dp(53),dp(54),0,0,dp(4),0));
+        tools.addView(settingsControl,m(dp(53),dp(54),0,0,0,0));
+        content.addView(tools,m(-1,dp(56),0,0,0,10));
+        animateFocusControl(sceneControl,40);animateFocusControl(musicControl,85);animateFocusControl(settingsControl,130);
+        sceneControl.setOnClickListener(v->{wobbleFocusControl(sceneControl);CadenceUiSounds.play(this,"select");getSharedPreferences("cadence_v4",MODE_PRIVATE).edit().putString("focus_environment_section","background").apply();show("focus_environment");});
+        musicControl.setOnClickListener(v->{wobbleFocusControl(musicControl);CadenceUiSounds.play(this,"select");getSharedPreferences("cadence_v4",MODE_PRIVATE).edit().putString("focus_environment_section","sound").apply();show("focus_environment");});
+        settingsControl.setOnClickListener(v->{wobbleFocusControl(settingsControl);showActiveFocusSettings(settingsControl);});
+
+        content.addView(txt("CADENCE  ·  FOCUS ACTIVE",10,0xffd6c1eb,true),m(-1,-2,0,0,0,8));
+        content.addView(txt("Stay with the task.",24,WHITE,true),m(-1,-2,0,0,0,5));
+        content.addView(txt(mode.toUpperCase(java.util.Locale.ROOT)+" SESSION",9,MUTED,true),m(-1,-2,0,0,0,12));
+        android.widget.FrameLayout dial=new android.widget.FrameLayout(this);
+        FocusProgressView ring=new FocusProgressView(this);float fraction=.18f;
+        if(!"stopwatch".equals(mode)){long total=Math.max(1L,CadenceStore.focusEnd(this)-CadenceStore.sessionStarted(this));long left=Math.max(0L,CadenceStore.focusEnd(this)-System.currentTimeMillis());fraction=Math.max(0f,Math.min(1f,1f-left/(float)total));}
+        ring.setProgress(fraction);dial.addView(ring,new android.widget.FrameLayout.LayoutParams(dp(242),dp(242),Gravity.CENTER));
+        LinearLayout centre=new LinearLayout(this);centre.setOrientation(LinearLayout.VERTICAL);centre.setGravity(Gravity.CENTER);
+        TextView clock=txt(CadenceStore.sessionPaused(this)?"PAUSED":remaining(),37,WHITE,true);clock.setGravity(Gravity.CENTER);
+        centre.addView(clock,m(-1,-2,0,0,0,4));centre.addView(txt(CadenceStore.sessionPaused(this)?"SESSION ON HOLD":"TIME REMAINING",9,MUTED,true));
+        dial.addView(centre,new android.widget.FrameLayout.LayoutParams(-1,-1));content.addView(dial,m(-1,dp(258),0,dp(3),0,8));
+        dial.setAlpha(0f);dial.setScaleX(.94f);dial.setScaleY(.94f);dial.setTranslationY(dp(10));
+        dial.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f).setStartDelay(90).setDuration(430).setInterpolator(new android.view.animation.OvershootInterpolator(.55f)).start();
+        TextView state=txt(CadenceStore.sessionPaused(this)?"Your session is paused":"Keep your attention on one task.",11,MUTED,false);
+        state.setGravity(Gravity.CENTER);content.addView(state,m(-1,-2,0,0,0,13));
+        if(!CadenceStore.sessionPaused(this))startActiveTicker(clock);
+
+        Button pause=button(CadenceStore.sessionPaused(this)?"Resume session":"Pause session");content.addView(pause,m(-1,dp(54),0,dp(10),0,8));
+        pause.setOnClickListener(v->{if(CadenceStore.sessionPaused(this))CadenceStore.resumeFocus(this);else CadenceStore.pauseFocus(this);if(focusTicker!=null){focusTicker.cancel();focusTicker=null;}show("active_focus");});
+        Button end=button("End session");content.addView(end,m(-1,dp(50),0,dp(5),0,0));
+        end.setOnClickListener(v->showEndFocusDialog());
+    }'''
+s=s[:active_start]+active+s[active_end:]
+
+helpers=r'''
+    private LinearLayout focusControl(String symbol,String caption){
+        LinearLayout wrap=new LinearLayout(this);wrap.setOrientation(LinearLayout.VERTICAL);wrap.setGravity(Gravity.CENTER);
+        android.graphics.drawable.GradientDrawable surface=bg(0xff292431,14);surface.setStroke(dp(1),0xff51445f);
+        TextView glyph=txt(symbol,19,0xffe4d4f4,true);glyph.setGravity(Gravity.CENTER);
+        wrap.addView(glyph,m(-1,dp(31),0,0,0,0));
+        TextView note=txt(caption,7,0xffbcb0ca,true);note.setGravity(Gravity.CENTER);wrap.addView(note,m(-1,dp(12),0,0,0,0));
+        wrap.setBackground(surface);wrap.setElevation(dp(4));wrap.setContentDescription(caption.toLowerCase(java.util.Locale.ROOT));
+        return wrap;
+    }
+    private void animateFocusControl(View view,long delay){
+        view.setAlpha(0f);view.setTranslationY(dp(-7));view.setScaleX(.9f);view.setScaleY(.9f);
+        view.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f).setStartDelay(delay).setDuration(330)
+            .setInterpolator(new android.view.animation.OvershootInterpolator(.8f)).start();
+    }
+    private void wobbleFocusControl(View view){
+        view.animate().cancel();view.setRotation(0f);view.animate().rotation(-5f).scaleX(.96f).scaleY(.96f).setDuration(75)
+            .withEndAction(()->view.animate().rotation(4f).scaleX(1.02f).scaleY(1.02f).setDuration(90)
+            .withEndAction(()->view.animate().rotation(0f).scaleX(1f).scaleY(1f).setDuration(170).setInterpolator(new android.view.animation.OvershootInterpolator(1.1f)).start()).start()).start();
+    }
+    private void showActiveFocusSettings(View anchor){
+        android.widget.PopupMenu popup=new android.widget.PopupMenu(this,anchor);
+        boolean timed=!"stopwatch".equals(CadenceStore.sessionMode(this));
+        boolean strict=CadenceStore.strictMode(this),home=CadenceStore.blockHomeScreen(this);
+        android.view.MenuItem strictItem=popup.getMenu().add(0,1,0,timed?"Strict mode":"Strict mode · timed sessions only");
+        strictItem.setCheckable(true);strictItem.setChecked(strict);strictItem.setEnabled(timed&&!strict);
+        android.view.MenuItem homeItem=popup.getMenu().add(0,2,1,timed?"Block Home Screen":"Block Home Screen · timed sessions only");
+        homeItem.setCheckable(true);homeItem.setChecked(home);homeItem.setEnabled(timed&&!home);
+        popup.setOnMenuItemClickListener(item->{
+            if(item.getItemId()==1&&!CadenceStore.strictMode(this)){CadenceStore.configureSessionOptions(this,true,CadenceStore.blockHomeScreen(this));CadenceUiSounds.play(this,"save");show("active_focus");return true;}
+            if(item.getItemId()==2&&!CadenceStore.blockHomeScreen(this)){CadenceStore.configureSessionOptions(this,CadenceStore.strictMode(this),true);CadenceUiSounds.play(this,"save");show("active_focus");return true;}
+            return false;
+        });
+        popup.show();
+    }
+'''
+anchor="    private void showScheduleTimePicker("
+if anchor not in s: raise RuntimeError("Helper insertion anchor missing")
+if "private void focusControl(String symbol,String caption)" not in s:
+    s=s.replace(anchor,helpers+"\n"+anchor,1)
+
+# A restrained entrance and tactile wobble for only the Block setup cards.
+block_helpers=r'''
+    private View animateBlockCard(View view,long delay){
+        view.setAlpha(0f);view.setTranslationY(dp(13));view.setScaleX(.965f);view.setScaleY(.965f);
+        view.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f).setStartDelay(delay).setDuration(420)
+            .setInterpolator(new android.view.animation.OvershootInterpolator(.62f)).start();
+        view.setOnTouchListener((v,event)->{
+            if(event.getAction()==android.view.MotionEvent.ACTION_DOWN){
+                v.animate().cancel();v.animate().scaleX(.985f).scaleY(.985f).rotation(-.35f).setDuration(85).start();
+            }else if(event.getAction()==android.view.MotionEvent.ACTION_UP||event.getAction()==android.view.MotionEvent.ACTION_CANCEL){
+                v.animate().scaleX(1f).scaleY(1f).rotation(0f).setDuration(230).setInterpolator(new android.view.animation.OvershootInterpolator(1.05f)).start();
+            }
+            return false;
+        });
+        return view;
+    }
+'''
+anchor="    private LinearLayout scheduleTimeRow("
+if anchor not in s: raise RuntimeError("Block animation helper anchor missing")
+if "private View animateBlockCard(View view,long delay)" not in s:
+    s=s.replace(anchor,block_helpers+"\n"+anchor,1)
+
+# Wrap the Choose Apps and Protection Setup cards on Blocks without animating the entire page.
+def animate_named_cards(method_name,next_name):
+    global s
+    a=s.find(method_name);b=s.find(next_name,a+len(method_name))
+    if a<0 or b<0:return
+    chunk=s[a:b];out=[]
+    for line in chunk.splitlines():
+        if "content.addView(navCard(" in line and any(k in line.lower() for k in ("choose","protection setup","permissions & special access","permission setup")):
+            line=line.replace("content.addView(navCard(","content.addView(animateBlockCard(navCard(",1)
+            pos=line.rfind("),m(")
+            if pos>=0:
+                delay=70 if "choose" in line.lower() else 145
+                line=line[:pos]+"),"+str(delay)+line[pos+1:]
+        out.append(line)
+    s=s[:a]+"\n".join(out)+s[b:]
+animate_named_cards("    private void renderBlocks() {","    private void renderApps() {")
+
+# Give the actual Permission Setup cards the same contained entrance treatment.
+pa=s.find("    private void renderPermissions() {");pb=s.find("\n    private ",pa+20)
+if pa>=0 and pb>pa:
+    chunk=s[pa:pb];lines=chunk.splitlines();count=0;out=[]
+    for line in lines:
+        if "content.addView(settingInfo(" in line and count<2:
+            line=line.replace("content.addView(settingInfo(","content.addView(animateBlockCard(settingInfo(",1)
+            pos=line.rfind("));")
+            if pos>=0:
+                line=line[:pos]+"),"+str(70+count*90)+line[pos+1:];count+=1
+        out.append(line)
+    s=s[:pa]+"\n".join(out)+s[pb:]
+
+# Shorten Advanced Protection to clear one-line actions; keep the existing saved switches.
+s=s.replace('''if(!managed)content.addView(note("Advanced system restrictions require Cadence to be provisioned as Android device owner. A normal APK install cannot grant these powers. Standard blocking remains available; do not reset your everyday phone just to enable managed mode."),m(-1,-2,0,0,0,8));
+        else content.addView(note("These restrictions apply only during a timed Focus session and are released when the session ends."),m(-1,-2,0,0,0,8));
+        addAdvancedProtectionTile("Block floating windows","Suppress supported overlay windows during Focus.","advanced_block_windows",managed);
+        addAdvancedProtectionTile("Block distracting apps in split screen","Use managed single-app Focus mode.","advanced_block_split",managed);''',
+'''addAdvancedProtectionTile("Block floating windows for blocked apps","","advanced_block_windows",managed);
+        addAdvancedProtectionTile("Block split screen for blocked apps","","advanced_block_split",managed);''')
+
+# Make advanced protection rows compact, spring-animated, and retain their original settings keys.
+if "private void addAdvancedProtectionTile(" in s:
+    tile=r'''    private void addAdvancedProtectionTile(String title,String detail,String key,boolean managed){
+        LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(13),dp(7),dp(12),dp(7));
+        row.setBackground(bg(0xff211e29,15));row.setElevation(dp(2));
+        TextView glyph=txt("◈",16,0xffc7a6ef,true);glyph.setGravity(Gravity.CENTER);row.addView(glyph,m(dp(28),dp(34),0,0,dp(9),0));
+        TextView label=txt(title,12,WHITE,true);label.setGravity(Gravity.CENTER_VERTICAL);row.addView(label,new LinearLayout.LayoutParams(0,-1,1));
+        android.widget.Switch toggle=new android.widget.Switch(this);android.content.SharedPreferences prefs=getSharedPreferences("cadence_v4",MODE_PRIVATE);
+        toggle.setChecked(prefs.getBoolean(key,false));toggle.setEnabled(managed);
+        toggle.setOnCheckedChangeListener((button,on)->prefs.edit().putBoolean(key,on).apply());row.addView(toggle);
+        row.setOnClickListener(v->{if(!managed)new android.app.AlertDialog.Builder(this).setTitle("Protection unavailable").setMessage("This Android restriction needs managed-device access. Standard app blocking remains available.").setPositiveButton("OK",null).show();else toggle.setChecked(!toggle.isChecked());});
+        content.addView(animateBlockCard(row,80),m(-1,dp(54),0,0,0,7));
+    }'''
+    s=replace_method(s,"    private void addAdvancedProtectionTile(",tile)
+
+
 # Fail closed if a playback/input path or old schedule picker remains.
 for forbidden in ("speakShreya(", "speakCadenza(", "SpeechRecognizer", "RecognizerIntent", "SHREYA_AUDIO_PERMISSION", "CADENZA_AUDIO_PERMISSION", "CADENZA_VOICE_ENDPOINT", "shreya-voice-service.onrender.com", 'button("Speak")', "PLAY SHREYA'S INTRO", "PLAY CADENZA'S INTRO"):
     if forbidden in s:
