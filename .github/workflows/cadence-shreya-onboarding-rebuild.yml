@@ -1,4 +1,4 @@
-name: Cadence Clean Shreya Onboarding Rebuild
+name: Cadence Cadenza Onboarding Rebuild
 
 on:
   # Build this isolated onboarding branch after each renderer change.
@@ -48,7 +48,7 @@ jobs:
           test -f android-project/app/build.gradle
       - name: Validate and apply the new onboarding implementation
         run: |
-          python3 -m py_compile tools/cadence_shreya_onboarding_rebuild.py tools/generate_shreya_scenes.py
+          python3 -m py_compile tools/cadence_shreya_onboarding_rebuild.py tools/generate_shreya_scenes.py tools/generate_cadenza_scenes.py tools/cadence_cadenza_identity.py tools/cadence_cadenza_actor_scale.py
           python3 tools/cadence_shreya_onboarding_rebuild.py android-project
           grep -q 'QUESTION "+(step+1)+" OF "+total' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'THE INTERPRETATION' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
@@ -56,26 +56,42 @@ jobs:
           grep -q 'SELECT ALL THAT APPLY' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           ! grep -q 'ObjectAnimator bob=' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           ! grep -q 'setScaleX(1.08f)' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
-      - name: Install the exact approved Shreya pixel-art atlas (all nine poses)
+      - name: Apply Cadenza identity and cinematic actor scale
+        working-directory: android-project
+        run: |
+          set -euo pipefail
+          python3 ../tools/cadence_cadenza_identity.py
+          python3 ../tools/cadence_cadenza_actor_scale.py
+          grep -q 'Cadenza' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'shreyaAvatarFrame(moods\[scene\[0\]\],300,360)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          ! grep -q 'shreyaAvatarFrame(moods\[scene\[0\]\],196,218)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+      - name: Install the approved full-colour Cadenza base atlas
         run: |
           python3 -m pip install --quiet pillow
           python3 tools/install_approved_shreya_art.py android-project
           test -s android-project/app/src/main/res/drawable-nodpi/shreya_pose_0.png
           test -s android-project/app/src/main/res/drawable-nodpi/shreya_pose_8.png
-      - name: Generate five original high-resolution chapter environments
+      - name: Generate 17 individually composed Cadenza pixel-art scenes
         run: |
           python3 -m pip install --quiet pillow
-          python3 tools/generate_shreya_scenes.py
+          python3 tools/generate_cadenza_scenes.py
           python3 - <<'PY'
           from pathlib import Path
           from PIL import Image
+          import hashlib
+          hashes=set()
           for i in range(17):
               p=Path(f"android-project/app/src/main/res/drawable-nodpi/cadence_scene_step_{i}.jpg")
               assert p.is_file() and p.stat().st_size > 180000, f"Missing/low-detail composited scene: {p}"
               with Image.open(p) as im:
                   assert im.size == (1080, 1920), f"Wrong dimensions: {p} {im.size}"
                   im.verify()
+              hashes.add(hashlib.sha256(p.read_bytes()).hexdigest())
               print(f"PASS {p.name}: 1080x1920, {p.stat().st_size} bytes")
+          assert len(hashes)==17, f"Expected 17 distinct composites, got {len(hashes)}"
+          java=Path('android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java').read_text()
+          assert 'Cadenza' in java and '196,218' not in java
+          print('PASS Cadenza identity and 17 unique scene composites')
           PY
       - name: Set rebuild version
         run: |
@@ -84,8 +100,8 @@ jobs:
           import re
           p=Path('android-project/app/build.gradle')
           s=p.read_text()
-          s=re.sub(r'versionCode\s+\d+', 'versionCode 63', s, count=1)
-          s=re.sub(r"versionName\s+['\"][^'\"]+['\"]", "versionName '1.63'", s, count=1)
+          s=re.sub(r'versionCode\s+\d+', 'versionCode 64', s, count=1)
+          s=re.sub(r"versionName\s+['\"][^'\"]+['\"]", "versionName '1.64'", s, count=1)
           p.write_text(s)
           PY
       - name: Set up Gradle
@@ -102,14 +118,7 @@ jobs:
           test -s "$APK"
           unzip -t "$APK" >/tmp/apk-zip-test.txt
           tail -n 2 /tmp/apk-zip-test.txt
-      - name: Upload rebuilt APK (independent of emulator QA)
-        uses: actions/upload-artifact@v4
-        with:
-          name: cadence-shreya-integrated-scenes-v63
-          path: android-project/app/build/outputs/apk/debug/app-debug.apk
-          retention-days: 14
       - name: Inspect first-launch and first-question UI on Android emulator
-        continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -122,12 +131,12 @@ jobs:
       - name: Upload emulator screenshots for visual review
         uses: actions/upload-artifact@v4
         with:
-          name: cadence-shreya-visual-checks-v63
+          name: cadence-cadenza-visual-checks-v64
           path: visual-checks/
           retention-days: 14
-      - name: Upload rebuilt APK
+      - name: Upload rebuilt APK after emulator QA passes
         uses: actions/upload-artifact@v4
         with:
-          name: cadence-shreya-clean-onboarding-v62
+          name: cadence-cadenza-final-v64
           path: android-project/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
