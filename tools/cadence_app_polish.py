@@ -205,6 +205,20 @@ s = s.replace(
     1
 )
 
+# Cadenza identity renames the original voice symbols; remove those renamed paths too.
+if "private void speakCadenza(" in s:
+    s = replace_method(s, "private void speakCadenza(", "")
+if "private void startCadenzaListening(" in s:
+    s = replace_method(s, "private void startCadenzaListening(", "")
+import re
+s = re.sub(r"\\s*speakCadenza\\([^;]*\\);", "", s)
+for line in (
+    '    private String lastCadenzaSpeech="";\\n',
+    '    private static final String CADENZA_VOICE_ENDPOINT = "https://shreya-voice-service.onrender.com/v1/speak";\\n',
+    '    private static final int CADENZA_AUDIO_PERMISSION=7314;\\n',
+):
+    s = s.replace(line, "")
+s = "\\n".join(line for line in s.splitlines() if "PLAY CADENZA'S INTRO" not in line)
 # Remove any residual Android speech-recognition helper by its enclosing method boundary.
 if "android.speech.SpeechRecognizer" in s:
     speech_at = s.find("android.speech.SpeechRecognizer")
@@ -236,7 +250,7 @@ for audio_permission in ("SHREYA_AUDIO_PERMISSION", "CADENZA_AUDIO_PERMISSION"):
         s = s[:speech_branch] + s[branch_end:]
 
 # Fail closed if a playback/input path or old schedule picker remains.
-for forbidden in ("speakShreya(", "SpeechRecognizer", "RecognizerIntent", "SHREYA_AUDIO_PERMISSION", "shreya-voice-service.onrender.com", 'button("Speak")', "PLAY SHREYA'S INTRO"):
+for forbidden in ("speakShreya(", "speakCadenza(", "SpeechRecognizer", "RecognizerIntent", "SHREYA_AUDIO_PERMISSION", "CADENZA_AUDIO_PERMISSION", "CADENZA_VOICE_ENDPOINT", "shreya-voice-service.onrender.com", 'button("Speak")', "PLAY SHREYA'S INTRO", "PLAY CADENZA'S INTRO"):
     if forbidden in s:
         matches = []
         lines = s.splitlines()
