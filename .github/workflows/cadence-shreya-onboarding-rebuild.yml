@@ -36,13 +36,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          outer="$(find source-artifact -type f -name '*.zip' | head -n 1)"
-          test -n "$outer"
-          mkdir -p source-unpacked android-project
-          unzip -q "$outer" -d source-unpacked
-          inner="$(find source-unpacked -type f -name '*.zip' | head -n 1)"
-          test -n "$inner"
-          unzip -q "$inner" -d android-project
+          base_zip="$(find . -maxdepth 2 -type f -iname 'JEE-Daily-V3-Android-Project.zip' | head -n 1)"
+          source_zip="$(find source-artifact -type f -name '*.zip' | head -n 1)"
+          test -n "$base_zip" && test -n "$source_zip"
+          mkdir -p android-project patched-source
+          unzip -q "$base_zip" -d android-project
+          unzip -q "$source_zip" -d patched-source
+          cp -a patched-source/app/. android-project/app/
           test -f android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           test -f android-project/app/build.gradle
       - name: Validate and apply the new onboarding implementation
