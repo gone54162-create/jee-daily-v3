@@ -211,14 +211,14 @@ if "private void speakCadenza(" in s:
 if "private void startCadenzaListening(" in s:
     s = replace_method(s, "private void startCadenzaListening(", "")
 import re
-s = re.sub(r"\\s*speakCadenza\\([^;]*\\);", "", s)
+s = re.sub(r"\s*speakCadenza\([^;]*\);", "", s)
 for line in (
-    '    private String lastCadenzaSpeech="";\\n',
-    '    private static final String CADENZA_VOICE_ENDPOINT = "https://shreya-voice-service.onrender.com/v1/speak";\\n',
-    '    private static final int CADENZA_AUDIO_PERMISSION=7314;\\n',
+    '    private String lastCadenzaSpeech="";\n',
+    '    private static final String CADENZA_VOICE_ENDPOINT = "https://shreya-voice-service.onrender.com/v1/speak";\n',
+    '    private static final int CADENZA_AUDIO_PERMISSION=7314;\n',
 ):
     s = s.replace(line, "")
-s = "\\n".join(line for line in s.splitlines() if "PLAY CADENZA'S INTRO" not in line)
+s = "\n".join(line for line in s.splitlines() if "PLAY CADENZA'S INTRO" not in line)
 # Remove any residual Android speech-recognition helper by its enclosing method boundary.
 if "android.speech.SpeechRecognizer" in s:
     speech_at = s.find("android.speech.SpeechRecognizer")
