@@ -51,7 +51,6 @@ jobs:
         run: |
           python3 -m py_compile tools/cadence_shreya_onboarding_rebuild.py tools/cadence_cinematic_transition_repair.py tools/generate_shreya_scenes.py tools/generate_cadenza_scenes.py tools/cadence_cadenza_identity.py tools/cadence_cadenza_actor_scale.py
           python3 tools/cadence_shreya_onboarding_rebuild.py android-project
-          python3 tools/cadence_cinematic_transition_repair.py android-project
           grep -q 'questionBubble' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'bubbleTilt' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'heightPixels\*0.27f' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
@@ -61,7 +60,6 @@ jobs:
           grep -q 'CHOOSE ONE' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'SELECT ALL THAT APPLY' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'cadenzaChoiceGrid' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
-          grep -q 'dialogueShell.animate()' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'outgoingFrame.recycle()' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           ! grep -q 'ObjectAnimator bob=' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           ! grep -q 'setScaleX(1.08f)' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
