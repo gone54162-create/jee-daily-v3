@@ -205,6 +205,15 @@ s = s.replace(
     1
 )
 
+# Remove any residual Android speech-recognition helper by its enclosing method boundary.
+if "android.speech.SpeechRecognizer" in s:
+    speech_at = s.find("android.speech.SpeechRecognizer")
+    method_start = s.rfind("    private void ", 0, speech_at)
+    method_end = s.find("\n    private ", speech_at)
+    if method_start < 0 or method_end < 0:
+        raise RuntimeError("Could not isolate residual speech-recognition method")
+    s = s[:method_start] + s[method_end + 1:]
+
 # Fail closed if a playback/input path or old schedule picker remains.
 for forbidden in ("speakShreya(", "SpeechRecognizer", "RecognizerIntent", "SHREYA_AUDIO_PERMISSION", "shreya-voice-service.onrender.com", 'button("Speak")', "PLAY SHREYA'S INTRO"):
     if forbidden in s:
