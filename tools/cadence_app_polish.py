@@ -381,7 +381,7 @@ def animate_named_cards(method_name,next_name):
             pos=line.rfind("),m(")
             if pos>=0:
                 delay=70 if "choose" in line.lower() else 145
-                line=line[:pos]+"),"+str(delay)+line[pos+1:]
+                line=line[:pos]+","+str(delay)+")"+line[pos+1:]
         out.append(line)
     s=s[:a]+"\n".join(out)+s[b:]
 animate_named_cards("    private void renderBlocks() {","    private void renderApps() {")
@@ -395,7 +395,7 @@ if pa>=0 and pb>pa:
             line=line.replace("content.addView(settingInfo(","content.addView(animateBlockCard(settingInfo(",1)
             pos=line.rfind("));")
             if pos>=0:
-                line=line[:pos]+"),"+str(70+count*90)+line[pos+1:];count+=1
+                line=line[:pos]+"),"+str(70+count*90)+")"+line[pos+1:];count+=1
         out.append(line)
     s=s[:pa]+"\n".join(out)+s[pb:]
 
