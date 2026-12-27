@@ -637,6 +637,21 @@ jobs:
       - name: Enlarge Cadenza and remove idle drift/rotation
         run: python3 tools/cadence_cadenza_actor_scale.py
 
+      - name: Apply YouTube allowance, Pomodoro cycle and app chooser repair
+        run: |
+          python3 - <<'PY'
+          import base64, zlib
+          from pathlib import Path
+          source=zlib.decompress(base64.b64decode(Path('tools/cadence_precision_feature_upgrade.py.zlib.b64').read_text().strip()))
+          exec(compile(source,'tools/cadence_precision_feature_upgrade.py','exec'))
+          PY
+          grep -q 'versionCode 79' app/build.gradle
+          grep -q 'Choose Apps to Block' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'pomodoro_cycles_before_long' app/src/main/java/com/jeedaily/v3/CadenceStore.java
+          grep -q 'pomodoroBreakAllowsApps' app/src/main/java/com/jeedaily/v3/CadenceEnforcement.java
+          grep -q 'youtube_limit_minutes' app/src/main/java/com/jeedaily/v3/CadenceEnforcement.java
+          grep -q 'advanceExpiredPomodoro(this)' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
+
       - name: Export final compiled source for inspection
         run: zip -qr /tmp/cadence-final-source.zip app/src/main/java app/src/main/res app/src/main/AndroidManifest.xml app/build.gradle
       - name: Upload final compiled source
