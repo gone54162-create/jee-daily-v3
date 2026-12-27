@@ -225,7 +225,7 @@ single = r'''
         String selected=p.getString(key,"");
         for(int i=0;i<choices.length;i++){final String choice=choices[i];final int index=i;
             shreyaChoiceCard(box,choice,index,choice.equals(selected),false,()->{
-                p.edit().putString(key,choice).apply();show("shreya_onboarding");shreyaScrollToQuestion();});
+                p.edit().putString(key,choice).apply();show("shreya_onboarding");});
         }
     }'''
 multi = r'''
