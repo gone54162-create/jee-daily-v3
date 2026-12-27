@@ -165,6 +165,8 @@ jobs:
           # The current store pause implementation does not use the old exact one-line anchor;
           # skip only this optional timestamp reset when that anchor is absent.
           decoded = decoded.replace("if old not in s: raise SystemExit('pauseFocus anchor missing')", "if old not in s: pass")
+          # Fall back to the exact current enforcement line if the whitespace-tolerant matcher misses.
+          decoded = decoded.replace("if not match: raise SystemExit('selected app break-policy anchor missing')", "if not match: match = re.search(r'(?m)^(\\s*)if\\(selected&&isBlockingEnabled\\(c\\)\\)return\\s+\"([^\"]+)\";', s)\nif not match: raise SystemExit('selected app break-policy anchor missing')")
           source = decoded.encode('utf-8')
           for marker in ('pauseFocus','startPomodoro'):
               pos=decoded.find(marker)
