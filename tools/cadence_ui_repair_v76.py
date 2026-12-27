@@ -317,7 +317,7 @@ if old not in s: raise RuntimeError("Activity onCreate startup block missing")
 s=s.replace(old,new,1)
 
 # Verify the regression is gone and all new UI hooks are present.
-for required in ("blockActionCard(","Block Home Screen","isHomeLauncher(","READY · ON","SESSION SETTINGS","Gravity.RIGHT|Gravity.CENTER_VERTICAL","dp(184),dp(62)"):
+for required in ("blockActionCard(","Block Home Screen","isHomeLauncher(","READY · ON","SESSION SETTINGS","Gravity.RIGHT|Gravity.CENTER_VERTICAL","PenroseProgressView(this,fraction)"):
     if required not in s and required not in service:
         raise RuntimeError("Missing expected repair marker: "+required)
 if "CadenceDevicePolicy.isDeviceOwner(this)" in s[s.find("private void addAdvancedProtectionTile"):s.find("private void addShortAppToggle")]:
