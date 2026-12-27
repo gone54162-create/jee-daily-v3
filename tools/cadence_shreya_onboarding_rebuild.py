@@ -76,6 +76,8 @@ new_method = r'''
         FrameLayout.LayoutParams questionLp=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL);
         questionLp.setMargins(dp(24),dp(112),dp(24),0);
         stage.addView(line,questionLp);
+        line.setAlpha(0f);line.setTranslationY(dp(5));
+        line.animate().alpha(1f).translationY(0f).setStartDelay(70).setDuration(230).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
         // Dialogue is anchored in the scene, not animated like a floating HUD.
 
         LinearLayout lower=new LinearLayout(this);
