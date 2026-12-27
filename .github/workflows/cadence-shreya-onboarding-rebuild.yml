@@ -182,9 +182,9 @@ jobs:
               print(f'JAVA DIAGNOSTIC {marker}:')
               print(enforcement[max(0,pos-500):pos+900] if pos >= 0 else 'not found')
           for marker in ('active focus mode label anchor missing','active focus mode label'):
-    pos=decoded.find(marker)
-    print('FOCUS LABEL PATCH CONTEXT:', decoded[max(0,pos-1200):pos+1600] if pos>=0 else 'marker not found')
-exec(compile(source,'../tools/cadence_precision_feature_upgrade.py','exec'))
+              pos=decoded.find(marker)
+              print('FOCUS LABEL PATCH CONTEXT:', decoded[max(0,pos-1200):pos+1600] if pos>=0 else 'marker not found')
+          exec(compile(source,'../tools/cadence_precision_feature_upgrade.py','exec'))
           PY
           grep -q 'versionCode 79' app/build.gradle
           grep -q 'Choose Apps to Block' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
