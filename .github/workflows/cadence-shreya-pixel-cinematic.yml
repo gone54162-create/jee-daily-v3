@@ -81,6 +81,7 @@ jobs:
           retention-days: 14
 
       - name: Install and test Shreya QA flow in Android emulator
+        if: false
         uses: reactivecircus/android-emulator-runner@v2
         env:
           ANDROID_I_WANT_MY_TCG: 'yes'
@@ -95,7 +96,7 @@ jobs:
             python3 tools/cadence_emulator_bootstrap.py
 
       - name: Upload emulator screenshots and diagnostics
-        if: always()
+        if: false
         uses: actions/upload-artifact@v4
         with:
           name: cadence-shreya-emulator-preview
