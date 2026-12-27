@@ -86,6 +86,16 @@ jobs:
           grep -q 'blockActionCard(' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'isHomeLauncher(' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
           grep -q 'ACCESSIBILITY REQUIRED' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+      - name: Add independent Active Focus app blocking
+        working-directory: android-project
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ../tools/cadence_active_focus_blocking.py
+          python3 ../tools/cadence_active_focus_blocking.py
+          grep -q 'active_focus_blocked_packages' app/src/main/java/com/jeedaily/v3/CadenceEnforcement.java
+          grep -q 'ACTIVE FOCUS APP BLOCKING' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'focusSelectedPackages(this)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'sessionActions' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
       - name: Install the approved full-colour Cadenza base atlas
         run: |
           python3 -m pip install --quiet pillow
@@ -121,8 +131,8 @@ jobs:
           import re
           p=Path('android-project/app/build.gradle')
           s=p.read_text()
-          s=re.sub(r'versionCode\s+\d+', 'versionCode 77', s, count=1)
-          s=re.sub(r"versionName\s+['\"][^'\"]+['\"]", "versionName '1.75'", s, count=1)
+          s=re.sub(r'versionCode\s+\d+', 'versionCode 78', s, count=1)
+          s=re.sub(r"versionName\s+['\"][^'\"]+['\"]", "versionName '1.78'", s, count=1)
           p.write_text(s)
           PY
       - name: Set up Gradle
@@ -151,6 +161,6 @@ jobs:
       - name: Upload rebuilt APK
         uses: actions/upload-artifact@v4
         with:
-          name: cadence-cadenza-final-v77
+          name: cadence-cadenza-final-v78
           path: android-project/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
