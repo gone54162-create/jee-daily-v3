@@ -381,7 +381,7 @@ def animate_named_cards(method_name,next_name):
             pos=line.rfind("),m(")
             if pos>=0:
                 delay=70 if "choose" in line.lower() else 145
-                line=line[:pos]+","+str(delay)+")"+line[pos+1:]
+                line=line[:pos+1]+","+str(delay)+")"+line[pos+1:]
         out.append(line)
     s=s[:a]+"\n".join(out)+s[b:]
 animate_named_cards("    private void renderBlocks() {","    private void renderApps() {")
