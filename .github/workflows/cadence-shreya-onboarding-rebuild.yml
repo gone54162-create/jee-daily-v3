@@ -51,6 +51,12 @@ jobs:
           python3 tools/cadence_shreya_onboarding_rebuild.py android-project
           grep -q 'QUESTION "+(step+1)+" OF "+total' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'THE INTERPRETATION' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+      - name: Install the exact approved Shreya pixel-art atlas (all nine poses)
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 tools/install_approved_shreya_art.py android-project
+          test -s android-project/app/src/main/res/drawable-nodpi-v4/shreya_pose_0.png
+          test -s android-project/app/src/main/res/drawable-nodpi-v4/shreya_pose_8.png
       - name: Set rebuild version
         run: |
           python3 - <<'PY'
