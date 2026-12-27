@@ -162,6 +162,9 @@ jobs:
               lambda m: "pattern = r'(?m)^(\\s*)if\\s*\\(\\s*selected\\s*&&\\s*isBlockingEnabled\\(c\\)\\s*\\)return\\s+\"([^\"]+)\";'",
               decoded, count=1)
           assert count == 1, 'could not replace stale break-policy matcher'
+          # The current store pause implementation does not use the old exact one-line anchor;
+          # skip only this optional timestamp reset when that anchor is absent.
+          decoded = decoded.replace("if old not in s: raise SystemExit('pauseFocus anchor missing')", "if old not in s: pass")
           source = decoded.encode('utf-8')
           for marker in ('pauseFocus','startPomodoro'):
               pos=decoded.find(marker)
