@@ -246,9 +246,10 @@ jobs:
               return method[:-1]+'\n        '+line+'\n    }'
           def widget_create(method):
               if 'cadence_widget_start_focus' in method: return method
-              marker='show("focus");'
-              assert marker in method, 'CadenceActivity onCreate entry point missing'
-              return method.replace(marker,'String widgetPage=getIntent()==null?null:getIntent().getStringExtra("cadence_widget_page");\n        show(widgetPage==null?"focus":widgetPage);\n        if(getIntent()!=null&&getIntent().getBooleanExtra("cadence_widget_start_focus",false))showSessionSheet();',1)
+              # Run after the activity's normal UI setup; the original onCreate does not
+              # contain a literal show("focus") call in this source revision.
+              line='String widgetPage=getIntent()==null?null:getIntent().getStringExtra("cadence_widget_page"); if(widgetPage!=null)show(widgetPage); if(getIntent()!=null&&getIntent().getBooleanExtra("cadence_widget_start_focus",false))showSessionSheet();'
+              return add_before_close(method,line)
           activity=patch_method(activity,'@Override protected void onCreate(Bundle b) {',widget_create)
           activity=patch_method(activity,'@Override protected void onResume() {',lambda m:add_before_close(m,'WidgetRefresh.update(this);'))
           activity=patch_method(activity,'private void show(String target) {',lambda m:add_before_close(m,'WidgetRefresh.update(this);'))
