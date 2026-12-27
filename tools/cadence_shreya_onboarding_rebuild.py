@@ -281,6 +281,134 @@ s = s.replace('FrameLayout.LayoutParams questionLp=new FrameLayout.LayoutParams(
 s = s.replace('FrameLayout.LayoutParams questionLp=new FrameLayout.LayoutParams(dp(292),-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL);\\n        questionLp.topMargin=dp(292);',
 '''FrameLayout.LayoutParams questionLp=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL);
         questionLp.setMargins(dp(18),dp(132),dp(18),0);''')
+
+# Tighten every spoken/displayed onboarding prompt without changing steps or answer keys.
+prompt_method = r'''
+    private String shreyaOnboardingPrompt(int step,android.content.SharedPreferences p){
+        switch(step){
+            case 0:return "Hey. Let's make Cadence fit your real day.";
+            case 1:return "What's your main goal?";
+            case 2:return "About how long are you on your phone each day?";
+            case 3:return "What most often pulls you away?";
+            case 4:return "What gets pushed aside?";
+            case 5:return "Which sounds like your usual week?";
+            case 6:return "What focus block feels realistic?";
+            case 7:return "How do you prefer to learn?";
+            case 8:return "Which subjects or priorities matter most?";
+            case 9:return "What helps you get back on task?";
+            case 10:return "Phone time isn't all wasted. Some is useful, social or rest.";
+            case 11:return "What's one change that would help most?";
+            case 12:return "Does this target feel realistic?";
+            case 13:return "Which commitment can you keep?";
+            case 14:return "When do you focus best?";
+            case 15:return "Connect optional Usage Access?";
+            default:return "Here's your starting setup.";
+        }
+    }'''
+s = replace_method(s, "    private String shreyaOnboardingPrompt(", prompt_method)
+
+# Replace long vertical rows with compact, animated two-column choices.
+choice_methods = r'''
+    private void cadenzaCompactChoiceGrid(LinearLayout box,android.content.SharedPreferences p,String key,String[] choices,boolean multi){
+        android.widget.GridLayout grid=new android.widget.GridLayout(this);
+        grid.setColumnCount(2);
+        org.json.JSONArray selected=new org.json.JSONArray();
+        String single=p.getString(key,"");
+        if(multi){try{selected=new org.json.JSONArray(p.getString(key,"[]"));}catch(Exception ignored){}}
+        for(int i=0;i<choices.length;i++){
+            final String choice=choices[i];
+            boolean active=false;
+            if(multi){for(int j=0;j<selected.length();j++)if(choice.equals(selected.optString(j)))active=true;}
+            else active=choice.equals(single);
+            TextView tile=txt((active?"✓  ":"")+(multi?"＋  ":"")+choice,10,active?0xffffffff:0xffe6deed,true);
+            tile.setGravity(Gravity.CENTER);
+            tile.setPadding(dp(7),dp(5),dp(7),dp(5));
+            tile.setMinHeight(dp(42));
+            tile.setMaxLines(2);
+            tile.setTag(choice);
+            tile.setBackground(cadenzaChoiceBackground(active));
+            tile.setElevation(dp(active?3:1));
+            tile.setFocusable(true);
+            tile.setClickable(true);
+            tile.setContentDescription(choice+(active?", selected":", not selected"));
+            tile.setAlpha(0f);tile.setScaleX(.94f);tile.setScaleY(.94f);tile.setTranslationY(dp(7));
+            tile.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f)
+                .setStartDelay(90+i*28L).setDuration(300)
+                .setInterpolator(new android.view.animation.OvershootInterpolator(1.08f)).start();
+            tile.setOnClickListener(v->{
+                CadenceUiSounds.play(this,"select");
+                if(multi){
+                    try{
+                        org.json.JSONArray old=new org.json.JSONArray(p.getString(key,"[]"));
+                        org.json.JSONArray next=new org.json.JSONArray();boolean removed=false;
+                        for(int j=0;j<old.length();j++){
+                            String item=old.optString(j);
+                            if(item.equals(choice)){removed=true;continue;}
+                            next.put(item);
+                        }
+                        if(!removed)next.put(choice);
+                        p.edit().putString(key,next.toString()).apply();
+                    }catch(Exception ignored){}
+                }else p.edit().putString(key,choice).apply();
+                org.json.JSONArray now=new org.json.JSONArray();
+                String current=p.getString(key,"");
+                if(multi){try{now=new org.json.JSONArray(p.getString(key,"[]"));}catch(Exception ignored){}}
+                for(int j=0;j<grid.getChildCount();j++){
+                    View child=grid.getChildAt(j);
+                    if(!(child instanceof TextView))continue;
+                    TextView option=(TextView)child;
+                    String label=String.valueOf(option.getTag());
+                    boolean isActive=multi?false:label.equals(current);
+                    if(multi)for(int k=0;k<now.length();k++)if(label.equals(now.optString(k)))isActive=true;
+                    option.setBackground(cadenzaChoiceBackground(isActive));
+                    option.setText((isActive?"✓  ":"")+(multi?"＋  ":"")+label);
+                    option.setTextColor(isActive?0xffffffff:0xffe6deed);
+                    option.setElevation(dp(isActive?3:1));
+                    option.setContentDescription(label+(isActive?", selected":", not selected"));
+                }
+            });
+            android.widget.GridLayout.LayoutParams lp=new android.widget.GridLayout.LayoutParams(
+                android.widget.GridLayout.spec(i/2,1f),android.widget.GridLayout.spec(i%2,1f));
+            lp.width=0;lp.height=dp(43);lp.setMargins(dp(2),dp(2),dp(2),dp(2));
+            grid.addView(tile,lp);
+        }
+        box.addView(grid,m(-1,-2,0,0,0,3));
+    }
+    private android.graphics.drawable.GradientDrawable cadenzaChoiceBackground(boolean active){
+        android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            new int[]{active?0xff49345f:0xff25202e,active?0xff30213f:0xff191620});
+        d.setCornerRadius(dp(12));
+        d.setStroke(dp(active?2:1),active?0xffc7a0f2:0xff51465d);
+        return d;
+    }
+    private void shreyaSingleChoices(LinearLayout box,android.content.SharedPreferences p,String key,String[] choices){
+        box.addView(txt("CHOOSE ONE",8,0xffc7b2e2,true),m(-1,-2,0,0,0,2));
+        cadenzaCompactChoiceGrid(box,p,key,choices,false);
+    }
+    private void shreyaMultiChoices(LinearLayout box,android.content.SharedPreferences p,String key,String[] choices){
+        box.addView(txt("SELECT ALL THAT APPLY",8,0xffc7b2e2,true),m(-1,-2,0,0,0,2));
+        cadenzaCompactChoiceGrid(box,p,key,choices,true);
+    }'''
+s = replace_method(s, "    private void shreyaSingleChoices(", choice_methods)
+
+# Remove the overlong opening copy; the bubble already introduces the experience.
+s = s.replace('A few thoughtful moments. One plan shaped around your real life.', 'Choose what fits. You can change it later.')
+s = s.replace('A few thoughtful moments. One plan shaped around your real life.', 'Choose what fits. You can change it later.')
+
+# Make question bubble motion softer and more character-like, without a constant rocking card effect.
+s = s.replace('android.animation.ObjectAnimator.ofFloat(questionBubble,"rotation",-1.1f,1.1f)',
+              'android.animation.ObjectAnimator.ofFloat(questionBubble,"rotation",-0.45f,0.45f)')
+s = s.replace('bubbleTilt.setDuration(2800)', 'bubbleTilt.setDuration(3600)')
+s = s.replace('android.animation.ObjectAnimator.ofFloat(questionBubble,"translationY",dp(-2),dp(3))',
+              'android.animation.ObjectAnimator.ofFloat(questionBubble,"translationY",dp(-1),dp(2))')
+s = s.replace('bubbleFloat.setDuration(2100)', 'bubbleFloat.setDuration(2800)')
+s = s.replace('setInterpolator(new android.view.animation.OvershootInterpolator(1.25f))',
+              'setInterpolator(new android.view.animation.OvershootInterpolator(0.9f))')
+s = s.replace('answerScroll.setTranslationY(dp(22))', 'answerScroll.setTranslationY(dp(14))')
+s = s.replace('.setStartDelay(180).setDuration(430)', '.setStartDelay(140).setDuration(360)')
+
+
 java.write_text(s)
 java.write_text(s)
 print("Applied compact floating dialogue bubble, animated answer dock, and staggered choice cards.")
