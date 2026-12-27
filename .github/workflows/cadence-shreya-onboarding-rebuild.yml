@@ -1,7 +1,10 @@
 name: Cadence Clean Shreya Onboarding Rebuild
 
 on:
-  # Build only when explicitly dispatched after the approved scene artwork is installed.
+  # Build this isolated onboarding branch after each renderer change.
+  push:
+    branches:
+      - v4/shreya-onboarding-rebuild
   workflow_dispatch:
   pull_request:
     branches:
