@@ -17,7 +17,7 @@ FLIPS=[False,False,True,False,True,False,True,False,True,False,True,False,True,F
 MOODS=["welcome","wave","curious","thoughtful","explaining","concerned","guiding","questioning","pointing","listening","reflective","planning","encouraging","celebrating","playful","determined","triumphant"]
 CHAPTERS=[0 if i<=3 else 1 if i<=7 else 2 if i<=10 else 3 if i<=13 else 4 for i in range(17)]
 CENTERS=[690,735,350,760,335,690,760,360,700,350,730,340,740,360,710,365,700]
-GROUNDS=[1515,1530,1500,1520,1510,1540,1510,1530,1510,1540,1520,1530,1510,1535,1510,1530,1510]
+GROUNDS=[1300,1310,1290,1305,1300,1320,1300,1310,1300,1320,1305,1310,1300,1315,1300,1310,1300]
 HEIGHTS=[560,570,550,560,550,580,570,550,580,570,550,590,580,600,560,580,600]
 
 # Each step receives a different large-scale environment layout, not merely a
