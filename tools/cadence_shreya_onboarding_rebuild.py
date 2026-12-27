@@ -414,4 +414,4 @@ s = s.replace('.setStartDelay(180).setDuration(430)', '.setStartDelay(140).setDu
 
 java.write_text(s)
 java.write_text(s)
-print("Applied compact floating dialogue bubble, animated answer dock, and staggered choice cards.")
+print("Applied voice-free onboarding, removed numeric progress, and polished animated answer dock.")
