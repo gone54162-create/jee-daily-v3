@@ -67,13 +67,17 @@ new_method = r'''
         TextView line=txt(step==0?"Hey, you're here. Let's begin by understanding what your days actually look like.":shreyaOnboardingPrompt(step,p),12,0xfffff7ff,false);
         line.setGravity(Gravity.CENTER);
         line.setLineSpacing(dp(2),1.0f);
-        line.setPadding(dp(12),dp(8),dp(12),dp(8));
-        // Scene-integrated dialogue: no opaque QA card or floating HUD panel.
-        line.setBackgroundColor(android.graphics.Color.TRANSPARENT);
-        line.setShadowLayer(dp(7),0f,dp(2),0xee05040a);
-        line.setElevation(dp(2));
-        FrameLayout.LayoutParams questionLp=new FrameLayout.LayoutParams(dp(300),-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL);
-        questionLp.topMargin=dp(300);
+        line.setPadding(dp(18),dp(15),dp(18),dp(15));
+        android.graphics.drawable.GradientDrawable dialogue=new android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            new int[]{0xee211a2d,0xf5100e18});
+        dialogue.setCornerRadius(dp(22));
+        dialogue.setStroke(dp(1),0xff9874bd);
+        line.setBackground(dialogue);
+        line.setShadowLayer(dp(14),0f,dp(5),0xb8000000);
+        line.setElevation(dp(8));
+        FrameLayout.LayoutParams questionLp=new FrameLayout.LayoutParams(dp(340),-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL);
+        questionLp.topMargin=dp(270);
         stage.addView(line,questionLp);
         // Dialogue is anchored in the scene, not animated like a floating HUD.
 
@@ -197,75 +201,50 @@ s = replace_method(s, "    private android.widget.FrameLayout shreyaAvatarFrame(
 
 # Answer options are scene dialogue choices, not rounded app cards or a boxed QA widget.
 single = r'''
+    private void shreyaChoiceCard(LinearLayout box,String label,int index,boolean active,boolean multi,Runnable action){
+        LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.HORIZONTAL);row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(13),dp(8),dp(13),dp(8));
+        android.graphics.drawable.GradientDrawable shape=new android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+            new int[]{active?0xff3a294b:0xff211c2a,active?0xff2b2038:0xff191620});
+        shape.setCornerRadius(dp(15));shape.setStroke(dp(active?2:1),active?0xffc5a0f2:0xff494052);
+        row.setBackground(shape);row.setElevation(dp(active?4:1));
+        TextView marker=txt(active?"✓":String.format(java.util.Locale.ROOT,"%02d",index+1),10,
+            active?0xffffffff:0xffb6a6c9,true);
+        marker.setGravity(Gravity.CENTER);marker.setBackground(bg(active?0xff7954a0:0xff342d3d,9));
+        row.addView(marker,m(dp(32),dp(32),0,0,dp(12),0));
+        TextView labelView=txt(label,13,active?0xfffff8ff:0xffe5deed,true);
+        labelView.setGravity(Gravity.CENTER_VERTICAL);
+        row.addView(labelView,new LinearLayout.LayoutParams(0,-2,1f));
+        TextView trailing=txt(active?"SELECTED":(multi?"＋":"○"),9,active?0xffd9bcff:0xff8d829d,true);
+        trailing.setGravity(Gravity.CENTER);
+        row.addView(trailing,m(-2,dp(30),dp(6),0,0,0));
+        row.setClickable(true);row.setFocusable(true);
+        row.setOnClickListener(v->{CadenceUiSounds.play(this,"select");action.run();});
+        box.addView(row,m(-1,-2,0,0,0,8));
+    }
     private void shreyaSingleChoices(LinearLayout box,android.content.SharedPreferences p,String key,String[] choices){
-        box.addView(txt("CHOOSE ONE",9,0xffbda9d2,true),m(-1,-2,0,0,0,5));
+        box.addView(txt("CHOOSE ONE",9,0xffc7b2e2,true),m(-1,-2,0,0,0,8));
         String selected=p.getString(key,"");
-        for(String value:choices){
-            final String choice=value;
-            boolean active=value.equals(selected);
-            TextView option=txt((active?"✦   ":"   ")+value,13,
-                active?0xfff4e7ff:0xffe1d9e9,active);
-            option.setGravity(Gravity.CENTER_VERTICAL);
-            option.setPadding(dp(8),0,dp(8),0);
-            option.setBackgroundColor(android.graphics.Color.TRANSPARENT);
-            option.setMinimumHeight(dp(32));
-            option.setOnClickListener(v->{
-                p.edit().putString(key,choice).apply();
-                CadenceUiSounds.play(this,"select");
-                show("shreya_onboarding");
-            });
-            box.addView(option,m(-1,dp(32),0,0,0,1));
-            View rule=new View(this);
-            rule.setBackgroundColor(0x334f435e);
-            box.addView(rule,m(-1,dp(1),dp(8),0,dp(8),0));
+        for(int i=0;i<choices.length;i++){final String choice=choices[i];final int index=i;
+            shreyaChoiceCard(box,choice,index,choice.equals(selected),false,()->{
+                p.edit().putString(key,choice).apply();show("shreya_onboarding");shreyaScrollToQuestion();});
         }
-    }'''
-multi = r'''
+    }
     private void shreyaMultiChoices(LinearLayout box,android.content.SharedPreferences p,String key,String[] choices){
-        box.addView(txt("SELECT ALL THAT APPLY",9,0xffbda9d2,true),m(-1,-2,0,0,0,5));
-        org.json.JSONArray selected;
-        try{selected=new org.json.JSONArray(p.getString(key,"[]"));}
-        catch(Exception e){selected=new org.json.JSONArray();}
-        for(String value:choices){
-            boolean active=false;
-            for(int i=0;i<selected.length();i++)if(value.equals(selected.optString(i)))active=true;
-            final String choice=value;
-            TextView option=txt((active?"✦   ":"   ")+value,12,
-                active?0xfff4e7ff:0xffe1d9e9,active);
-            option.setGravity(Gravity.CENTER_VERTICAL);
-            option.setPadding(dp(8),0,dp(8),0);
-            option.setBackgroundColor(android.graphics.Color.TRANSPARENT);
-            option.setMinimumHeight(dp(32));
-            option.setOnClickListener(v->{
-                try{
-                    org.json.JSONArray old=new org.json.JSONArray(p.getString(key,"[]"));
-                    org.json.JSONArray next=new org.json.JSONArray();
-                    boolean removed=false;
-                    for(int i=0;i<old.length();i++){
-                        String item=old.optString(i);
-                        if(item.equals(choice)){removed=true;continue;}
-                        next.put(item);
-                    }
-                    if(!removed)next.put(choice);
-                    p.edit().putString(key,next.toString()).apply();
-                    CadenceUiSounds.play(this,"select");
-                    show("shreya_onboarding");
-                }catch(Exception ignored){}
-            });
-            box.addView(option,m(-1,dp(32),0,0,0,2));
-            View rule=new View(this);
-            rule.setBackgroundColor(0x334f435e);
-            box.addView(rule,m(-1,dp(1),dp(8),0,dp(8),0));
+        box.addView(txt("SELECT ALL THAT APPLY",9,0xffc7b2e2,true),m(-1,-2,0,0,0,8));
+        org.json.JSONArray selected;try{selected=new org.json.JSONArray(p.getString(key,"[]"));}catch(Exception e){selected=new org.json.JSONArray();}
+        for(int i=0;i<choices.length;i++){final String choice=choices[i];final int index=i;boolean active=false;
+            for(int j=0;j<selected.length();j++)if(choice.equals(selected.optString(j)))active=true;
+            final boolean chosen=active;
+            shreyaChoiceCard(box,choice,index,chosen,true,()->{try{
+                org.json.JSONArray old=new org.json.JSONArray(p.getString(key,"[]")),next=new org.json.JSONArray();boolean removed=false;
+                for(int j=0;j<old.length();j++){String item=old.optString(j);if(item.equals(choice)){removed=true;continue;}next.put(item);}
+                if(!removed)next.put(choice);p.edit().putString(key,next.toString()).apply();
+                show("shreya_onboarding");shreyaScrollToQuestion();
+            }catch(Exception ignored){}});
         }
-    }'''
-s = replace_method(s, "    private void shreyaSingleChoices(", single);
-s = replace_method(s, "    private void shreyaMultiChoices(", multi);
-
-# Native-resolution scenes are center-cropped without the previous 8% artificial zoom.
-s = s.replace('backdrop.setScaleX(1.08f);backdrop.setScaleY(1.08f);','backdrop.setScaleX(1f);backdrop.setScaleY(1f);');
-
-s = s.replace('FrameLayout.LayoutParams questionLp=new FrameLayout.LayoutParams(dp(286),-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL);\n        questionLp.topMargin=dp(334);',
-'''FrameLayout.LayoutParams questionLp=new FrameLayout.LayoutParams(dp(292),-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL);
+    }FrameLayout.LayoutParams questionLp=new FrameLayout.LayoutParams(dp(292),-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL);
         questionLp.topMargin=dp(292);''');
 # Remove any remaining scale/translation animation on the character in this renderer.
 
