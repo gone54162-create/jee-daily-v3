@@ -96,6 +96,16 @@ jobs:
           grep -q 'ACTIVE FOCUS APP BLOCKING' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'focusSelectedPackages(this)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'sessionActions' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+      - name: Repair daily allowance accounting and paused Penrose progress
+        working-directory: android-project
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ../tools/cadence_allowance_penrose_repair.py
+          python3 ../tools/cadence_allowance_penrose_repair.py
+          grep -q 'return usageTodayMs(c,YOUTUBE)' app/src/main/java/com/jeedaily/v3/CadenceEnforcement.java
+          grep -q 'session_progress_fraction' app/src/main/java/com/jeedaily/v3/CadenceStore.java
+          grep -q 'CadenceStore.sessionProgressFraction(this)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'SHORTS' app/src/main/java/com/jeedaily/v3/CadenceEnforcement.java
       - name: Install the approved full-colour Cadenza base atlas
         run: |
           python3 -m pip install --quiet pillow
