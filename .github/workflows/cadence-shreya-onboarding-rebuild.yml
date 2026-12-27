@@ -204,7 +204,13 @@ jobs:
           import base64, zlib
           from pathlib import Path
           encoded=Path('../tools/cadence_widgets_ui_upgrade.py.zlib.b64').read_text().strip()
-          source=zlib.decompress(base64.b64decode(encoded))
+          source=zlib.decompress(base64.b64decode(encoded)).decode('utf-8')
+          # Widget refresh is driven by app lifecycle and the system's 30-minute widget cadence.
+          # Skip the optional accessibility-event hook: the current service has a different event path.
+          start=source.find('# Refresh widget totals occasionally while the foreground app changes; avoid work on every accessibility event.')
+          if start>=0:
+              end=source.index('# --- Checklist widget: four compact completion markers, no full checklist page. ---',start)
+              source=source[:start]+source[end:]
           exec(compile(source,'../tools/cadence_widgets_ui_upgrade.py','exec'))
           PY
           python3 - <<'PY'
