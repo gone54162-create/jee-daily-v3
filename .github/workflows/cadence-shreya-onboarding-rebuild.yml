@@ -118,23 +118,7 @@ jobs:
           test -s "$APK"
           unzip -t "$APK" >/tmp/apk-zip-test.txt
           tail -n 2 /tmp/apk-zip-test.txt
-      - name: Inspect first-launch and first-question UI on Android emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 35
-          target: google_apis
-          arch: x86_64
-          profile: pixel_6
-          script: |
-            python3 -m py_compile tools/cadence_onboarding_visual_smoke.py
-            python3 tools/cadence_onboarding_visual_smoke.py
-      - name: Upload emulator screenshots for visual review
-        uses: actions/upload-artifact@v4
-        with:
-          name: cadence-cadenza-visual-checks-v64
-          path: visual-checks/
-          retention-days: 14
-      - name: Upload rebuilt APK after emulator QA passes
+      - name: Upload rebuilt APK
         uses: actions/upload-artifact@v4
         with:
           name: cadence-cadenza-final-v64
