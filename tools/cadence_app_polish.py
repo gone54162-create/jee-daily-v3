@@ -25,8 +25,8 @@ for call in (
     "speakShreya(a);",
 ):
     s = s.replace(call, "")
-s = replace_method(s, "    private void speakShreya(String text){", "")
-s = replace_method(s, "    private void startShreyaListening(EditText input,TextView answer,Button mic){", "")
+if "    private void speakShreya(String text){" in s:\n    s = replace_method(s, "    private void speakShreya(String text){", "")
+if "    private void startShreyaListening(EditText input,TextView answer,Button mic){" in s:\n    s = replace_method(s, "    private void startShreyaListening(EditText input,TextView answer,Button mic){", "")
 for line in (
     '    private android.media.MediaPlayer shreyaPlayer;\n',
     '    private String lastShreyaSpeech="";\n',
