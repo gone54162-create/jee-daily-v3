@@ -259,4 +259,5 @@ s = s.replace('FrameLayout.LayoutParams questionLp=new FrameLayout.LayoutParams(
 '''FrameLayout.LayoutParams questionLp=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL);
         questionLp.setMargins(dp(18),dp(132),dp(18),0);''')
 java.write_text(s)
+java.write_text(s)
 print("Applied compact dialogue and two-column answer layout.")
