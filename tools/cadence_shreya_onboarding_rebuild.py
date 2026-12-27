@@ -45,7 +45,7 @@ new_method = r'''
         backdrop.setScaleType(ImageView.ScaleType.CENTER_CROP);
         int rid=getResources().getIdentifier("cadence_scene_step_"+step,"drawable",getPackageName());
         if(rid!=0)backdrop.setImageResource(rid);
-        backdrop.setScaleX(1.08f);backdrop.setScaleY(1.08f);
+        backdrop.setScaleX(1.035f);backdrop.setScaleY(1.035f);backdrop.setAlpha(0f);backdrop.setTranslationY(dp(10));backdrop.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f).setDuration(720).setInterpolator(new android.view.animation.DecelerateInterpolator(1.35f)).start();
         stage.addView(backdrop,new FrameLayout.LayoutParams(-1,-1));
         // Keep the illustrated environment still; no artificial camera zoom or pan.
         View shade=new View(this);
@@ -76,8 +76,8 @@ new_method = r'''
         FrameLayout.LayoutParams questionLp=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL);
         questionLp.setMargins(dp(24),dp(112),dp(24),0);
         stage.addView(line,questionLp);
-        line.setAlpha(0f);line.setTranslationY(dp(5));
-        line.animate().alpha(1f).translationY(0f).setStartDelay(70).setDuration(230).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        line.setAlpha(0f);line.setTranslationY(dp(14));line.setScaleX(.965f);line.setScaleY(.965f);
+        line.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f).setStartDelay(90).setDuration(540).setInterpolator(new android.view.animation.OvershootInterpolator(1.18f)).start();
         // Dialogue is anchored in the scene, not animated like a floating HUD.
 
         LinearLayout lower=new LinearLayout(this);
@@ -213,18 +213,18 @@ single = r'''
             final boolean chosen=active;
             LinearLayout tile=new LinearLayout(this);
             tile.setOrientation(LinearLayout.VERTICAL);tile.setGravity(Gravity.CENTER);
-            tile.setPadding(dp(6),dp(3),dp(6),dp(3));
+            tile.setPadding(dp(5),dp(2),dp(5),dp(2));
             android.graphics.drawable.GradientDrawable shape=new android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                 new int[]{chosen?0xff49345f:0xff25202e,chosen?0xff30213f:0xff191620});
             shape.setCornerRadius(dp(13));shape.setStroke(dp(chosen?2:1),chosen?0xffc7a0f2:0xff51465d);
             tile.setBackground(shape);
             TextView marker=txt(chosen?"✓":(multi?"＋":"✦"),10,chosen?0xffffffff:0xffbda7d7,true);
-            marker.setGravity(Gravity.CENTER);tile.addView(marker,m(-1,dp(13),0,0,0,1));
-            TextView label=txt(choice,10,chosen?0xffffffff:0xffe8e0ef,true);
+            marker.setGravity(Gravity.CENTER);tile.addView(marker,m(-1,dp(11),0,0,0,1));
+            TextView label=txt(choice,9,chosen?0xffffffff:0xffe8e0ef,true);
             label.setGravity(Gravity.CENTER);label.setMaxLines(2);
             tile.addView(label,new LinearLayout.LayoutParams(-1,0,1f));
-            tile.setClickable(true);tile.setFocusable(true);tile.setAlpha(0f);tile.setTranslationY(dp(4));tile.animate().alpha(1f).translationY(0f).setStartDelay(i*24L).setDuration(170).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+            tile.setClickable(true);tile.setFocusable(true);tile.setAlpha(0f);tile.setScaleX(.94f);tile.setScaleY(.94f);tile.setTranslationY(dp(9));tile.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f).setStartDelay(120+i*34L).setDuration(360).setInterpolator(new android.view.animation.OvershootInterpolator(1.12f)).start();
             tile.setOnClickListener(v->{
                 CadenceUiSounds.play(this,"select");
                 if(!multi){p.edit().putString(key,choice).apply();show("shreya_onboarding");}
@@ -236,7 +236,7 @@ single = r'''
             });
             android.widget.GridLayout.LayoutParams lp=new android.widget.GridLayout.LayoutParams(
                 android.widget.GridLayout.spec(i/2,1f),android.widget.GridLayout.spec(i%2,1f));
-            lp.width=0;lp.height=dp(48);lp.setMargins(dp(2),dp(2),dp(2),dp(2));grid.addView(tile,lp);
+            lp.width=0;lp.height=dp(40);lp.setMargins(dp(2),dp(2),dp(2),dp(2));grid.addView(tile,lp);
         }
         box.addView(grid,m(-1,-2,0,0,0,3));
     }
