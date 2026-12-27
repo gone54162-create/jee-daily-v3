@@ -105,7 +105,7 @@ jobs:
           grep -q 'return usageTodayMs(c,YOUTUBE)' app/src/main/java/com/jeedaily/v3/CadenceEnforcement.java
           grep -q 'session_progress_fraction' app/src/main/java/com/jeedaily/v3/CadenceStore.java
           grep -q 'CadenceStore.sessionProgressFraction(this)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
-          grep -q 'SHORTS' app/src/main/java/com/jeedaily/v3/CadenceEnforcement.java
+          grep -q 'youtube_shorts' app/src/main/java/com/jeedaily/v3/CadenceEnforcement.java
       - name: Install the approved full-colour Cadenza base atlas
         run: |
           python3 -m pip install --quiet pillow
