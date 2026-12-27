@@ -262,9 +262,7 @@ s = s.replace('FrameLayout actor=shreyaAvatarFrame(moods[step],230,260);\n      
         actorLp.rightMargin=dp(8);
         actorLp.bottomMargin=dp(330);
         stage.addView(actor,actorLp);''');
-s = s.replace('TextView line=txt(step==0?"Hey, you're here. Let\'s begin by understanding what your days actually look like.":shreyaOnboardingPrompt(step,p),12,0xfffff7ff,false);\n        line.setGravity(Gravity.CENTER);',
-'''TextView line=txt(step==0?"Hey, you're here. Let's begin by understanding what your days actually look like.":shreyaOnboardingPrompt(step,p),13,0xfffff7ff,false);
-        line.setGravity(Gravity.CENTER);''');
+
 s = s.replace('FrameLayout.LayoutParams questionLp=new FrameLayout.LayoutParams(dp(286),-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL);\n        questionLp.topMargin=dp(334);',
 '''FrameLayout.LayoutParams questionLp=new FrameLayout.LayoutParams(dp(292),-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL);
         questionLp.topMargin=dp(292);''');
