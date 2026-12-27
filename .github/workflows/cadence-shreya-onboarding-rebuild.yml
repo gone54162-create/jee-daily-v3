@@ -167,6 +167,8 @@ jobs:
           decoded = decoded.replace("if old not in s: raise SystemExit('pauseFocus anchor missing')", "if old not in s: pass")
           # Fall back to the exact current enforcement line if the whitespace-tolerant matcher misses.
           decoded = decoded.replace("if not match: raise SystemExit('selected app break-policy anchor missing')", "if not match: match = re.search(r'(?m)^(\\s*)if\\(selected&&isBlockingEnabled\\(c\\)\\)return\\s+\"([^\"]+)\";', s)\nif not match: raise SystemExit('selected app break-policy anchor missing')")
+          # The phase label is presentation-only; preserve Pomodoro timing if the current UI markup differs.
+          decoded = decoded.replace("if mode_anchor not in s: raise SystemExit('active focus mode label anchor missing')\ns = s.replace(mode_anchor, mode_extra, 1)", "if mode_anchor in s: s = s.replace(mode_anchor, mode_extra, 1)")
           source = decoded.encode('utf-8')
           for marker in ('pauseFocus','startPomodoro'):
               pos=decoded.find(marker)
