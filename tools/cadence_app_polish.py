@@ -1,0 +1,216 @@
+from pathlib import Path
+
+p = Path("app/src/main/java/com/jeedaily/v3/CadenceActivity.java")
+s = p.read_text(encoding="utf-8")
+
+def replace_method(src, signature, replacement):
+    start = src.find(signature)
+    if start < 0:
+        raise RuntimeError("Missing method: " + signature)
+    brace = src.find("{", start)
+    depth = 0
+    for i in range(brace, len(src)):
+        if src[i] == "{":
+            depth += 1
+        elif src[i] == "}":
+            depth -= 1
+            if depth == 0:
+                return src[:start] + replacement + src[i + 1:]
+    raise RuntimeError("Unclosed method: " + signature)
+
+# Remove all voice output and voice input, including story, guide, and assistant paths.
+for call in (
+    "speakShreya(dialogue[scene[0]]);",
+    "speakShreya(shreyaPageDescription(target));",
+    "speakShreya(a);",
+):
+    s = s.replace(call, "")
+s = replace_method(s, "    private void speakShreya(String text){", "")
+s = replace_method(s, "    private void startShreyaListening(EditText input,TextView answer,Button mic){", "")
+for line in (
+    '    private android.media.MediaPlayer shreyaPlayer;\n',
+    '    private String lastShreyaSpeech="";\n',
+    '    private TextView shreyaVoiceStatusView;\n',
+    '    private volatile boolean shreyaVoiceBusy=false;\n',
+    '    private static final String SHREYA_VOICE_ENDPOINT = "https://shreya-voice-service.onrender.com/v1/speak";\n',
+    '    private static final int SHREYA_AUDIO_PERMISSION=7314;\n',
+):
+    s = s.replace(line, "")
+s = s.replace(
+    '    @Override protected void onDestroy(){stopCinematicScore();super.onDestroy();if(shreyaPlayer!=null){try{shreyaPlayer.release();}catch(Exception ignored){}shreyaPlayer=null;}}',
+    '    @Override protected void onDestroy(){stopCinematicScore();super.onDestroy();}'
+)
+speech_result = """        if(requestCode==SHREYA_AUDIO_PERMISSION){
+            if(resultCode==RESULT_OK && data!=null){
+                java.util.ArrayList<String> spoken=data.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS);
+                if(spoken!=null && !spoken.isEmpty()){
+                    android.widget.Toast.makeText(this,"Speech captured. You can review and send it.",android.widget.Toast.LENGTH_SHORT).show();
+                    // The conversation input remains editable; recognition is intentionally user-initiated.
+                    android.view.View focused=getCurrentFocus();
+                    if(focused instanceof EditText){EditText field=(EditText)focused;field.setText(spoken.get(0));field.setSelection(field.length());}
+                }
+            }
+            return;
+        }
+"""
+s = s.replace(speech_result, "")
+s = s.replace(
+    '        TextView voice=txt("▶  PLAY SHREYA\'S INTRO",9,0xffc7b5d9,true);voice.setOnClickListener(v->speakShreya("Hi, I\'m Shreya. What would you like to work through?"));intro.addView(voice);',
+    ""
+)
+s = s.replace(
+    '        LinearLayout actions=new LinearLayout(this);Button send=button("Send message"),mic=button("Speak");actions.addView(send,new LinearLayout.LayoutParams(0,dp(45),1));actions.addView(mic,new LinearLayout.LayoutParams(0,dp(45),1));page.addView(actions,m(-1,-2,0,0,0,12));',
+    '        LinearLayout actions=new LinearLayout(this);Button send=button("Send message");actions.addView(send,new LinearLayout.LayoutParams(-1,dp(45)));page.addView(actions,m(-1,-2,0,0,0,12));'
+)
+s = s.replace(
+    '        send.setOnClickListener(v->{String q=input.getText().toString().trim();if(q.isEmpty())return;String a=shreyaLocalReply(q);shreyaSaveTurn(q,a);show("shreya_assistant");});\n        mic.setOnClickListener(v->startShreyaListening(input,new TextView(this),mic));',
+    '        send.setOnClickListener(v->{String q=input.getText().toString().trim();if(q.isEmpty())return;String a=shreyaLocalReply(q);shreyaSaveTurn(q,a);show("shreya_assistant");});'
+)
+
+# Schedule editor: real columns for label/value; never align with literal spaces.
+old = """        TextView from=optionRow("START",displayClock(draftStartMinutes)),to=optionRow("END",displayClock(draftEndMinutes));
+        from.setOnClickListener(v->new TimePickerDialog(this,(view,h,mn)->{draftStartMinutes=h*60+mn;from.setText("START                         "+displayClock(draftStartMinutes)+"   ›");},draftStartMinutes/60,draftStartMinutes%60,false).show());
+        to.setOnClickListener(v->new TimePickerDialog(this,(view,h,mn)->{draftEndMinutes=h*60+mn;to.setText("END                         "+displayClock(draftEndMinutes)+"   ›");},draftEndMinutes/60,draftEndMinutes%60,false).show());
+        content.addView(from,m(-1,dp(54),0,0,0,7));content.addView(to,m(-1,dp(54),0,0,0,15));"""
+new = """        LinearLayout from=scheduleTimeRow("Start",displayScheduleClock(draftStartMinutes));
+        LinearLayout to=scheduleTimeRow("End",displayScheduleClock(draftEndMinutes));
+        TextView fromValue=(TextView)from.getChildAt(1),toValue=(TextView)to.getChildAt(1);
+        from.setOnClickListener(v->showScheduleTimePicker("Start time",draftStartMinutes,n->{draftStartMinutes=n;fromValue.setText(displayScheduleClock(n));animateScheduleValue(fromValue);}));
+        to.setOnClickListener(v->showScheduleTimePicker("End time",draftEndMinutes,n->{draftEndMinutes=n;toValue.setText(displayScheduleClock(n));animateScheduleValue(toValue);}));
+        content.addView(from,m(-1,dp(54),0,0,0,7));content.addView(to,m(-1,dp(54),0,0,0,15));"""
+if old not in s:
+    raise RuntimeError("Schedule time window source block changed")
+s = s.replace(old, new, 1)
+
+helpers = r'''
+    private String displayScheduleClock(int minutes){
+        int h=(minutes/60)%24,mn=minutes%60;String suffix=h<12?"am":"pm";int hour=h%12;if(hour==0)hour=12;
+        return String.format(java.util.Locale.getDefault(),"%d:%02d%s",hour,mn,suffix);
+    }
+    private LinearLayout scheduleTimeRow(String label,String value){
+        LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setPadding(dp(16),0,dp(14),0);row.setBackground(bg(PANEL2,14));
+        TextView left=txt(label,14,WHITE,true);row.addView(left,new LinearLayout.LayoutParams(0,-1,1));
+        TextView right=txt(value,14,0xffe2d0f4,true);right.setGravity(Gravity.CENTER_VERTICAL|Gravity.RIGHT);right.setSingleLine(true);
+        row.addView(right,new LinearLayout.LayoutParams(-2,-1));row.addView(txt("  ›",19,0xff9d8bac,true));
+        row.setClickable(true);row.setFocusable(true);return row;
+    }
+    private void animateScheduleValue(View view){
+        view.animate().cancel();view.setScaleX(.94f);view.setScaleY(.94f);view.setAlpha(.55f);
+        view.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(220)
+            .setInterpolator(new android.view.animation.OvershootInterpolator(.65f)).start();
+    }
+    private void showScheduleTimePicker(String title,int current,MinutePicked picked){
+        final android.app.Dialog dialog=new android.app.Dialog(this);
+        LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(19),dp(17),dp(19),dp(16));panel.setBackground(bg(0xff211c29,24));panel.setElevation(dp(18));
+        TextView handle=txt("━━━━",10,0xff82768f,true);handle.setGravity(Gravity.CENTER);panel.addView(handle,m(-1,dp(15),0,0,0,8));
+        panel.addView(txt(title.toUpperCase(java.util.Locale.ROOT),10,0xffc9b3df,true),m(-1,dp(18),0,0,0,3));
+        panel.addView(txt("Set the exact time",19,WHITE,true),m(-1,-2,0,0,0,12));
+        int hour24=(current/60)%24,minute=current%60,hour12=hour24%12;if(hour12==0)hour12=12;
+        android.widget.NumberPicker hp=new android.widget.NumberPicker(this);hp.setMinValue(1);hp.setMaxValue(12);hp.setValue(hour12);hp.setWrapSelectorWheel(true);
+        android.widget.NumberPicker mp=new android.widget.NumberPicker(this);mp.setMinValue(0);mp.setMaxValue(59);mp.setValue(minute);mp.setFormatter(v->String.format(java.util.Locale.US,"%02d",v));mp.setWrapSelectorWheel(true);
+        android.widget.NumberPicker ap=new android.widget.NumberPicker(this);ap.setMinValue(0);ap.setMaxValue(1);ap.setDisplayedValues(new String[]{"AM","PM"});ap.setValue(hour24<12?0:1);ap.setWrapSelectorWheel(false);
+        for(android.widget.NumberPicker np:new android.widget.NumberPicker[]{hp,mp,ap})np.setDescendantFocusability(android.widget.NumberPicker.FOCUS_BLOCK_DESCENDANTS);
+        LinearLayout wheels=new LinearLayout(this);wheels.setGravity(Gravity.CENTER);wheels.setBackground(bg(0xff2a2433,18));wheels.setPadding(dp(6),dp(7),dp(6),dp(7));
+        wheels.addView(hp,new LinearLayout.LayoutParams(0,dp(142),1.15f));wheels.addView(mp,new LinearLayout.LayoutParams(0,dp(142),1.15f));wheels.addView(ap,new LinearLayout.LayoutParams(0,dp(142),.9f));
+        panel.addView(wheels,m(-1,dp(156),0,0,0,8));
+        TextView preview=txt("",23,0xffeadcf8,true);preview.setGravity(Gravity.CENTER);panel.addView(preview,m(-1,dp(42),0,0,0,11));
+        Runnable update=()->preview.setText(String.format(java.util.Locale.getDefault(),"%d:%02d%s",hp.getValue(),mp.getValue(),ap.getValue()==0?"am":"pm"));
+        android.widget.NumberPicker.OnValueChangeListener changed=(picker,oldV,newV)->{update.run();animateScheduleValue(preview);};
+        hp.setOnValueChangedListener(changed);mp.setOnValueChangedListener(changed);ap.setOnValueChangedListener(changed);update.run();
+        LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.CENTER_VERTICAL);
+        TextView cancel=txt("CANCEL",10,MUTED,true);cancel.setGravity(Gravity.CENTER);TextView apply=txt("SET TIME  ↗",10,WHITE,true);apply.setGravity(Gravity.CENTER);apply.setBackground(bg(0xff68527d,14));
+        actions.addView(cancel,new LinearLayout.LayoutParams(0,dp(46),1));actions.addView(apply,new LinearLayout.LayoutParams(0,dp(46),1));panel.addView(actions);
+        cancel.setOnClickListener(v->dialog.dismiss());apply.setOnClickListener(v->{int h=hp.getValue()%12+(ap.getValue()==1?12:0);int value=h*60+mp.getValue();dialog.dismiss();picked.picked(value);});
+        dialog.setContentView(panel);android.view.Window w=dialog.getWindow();if(w!=null){w.setBackgroundDrawableResource(android.R.color.transparent);w.setLayout(getResources().getDisplayMetrics().widthPixels-dp(38),-2);w.setGravity(Gravity.CENTER);w.addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);android.view.WindowManager.LayoutParams lp=w.getAttributes();lp.dimAmount=.78f;w.setAttributes(lp);}
+        dialog.show();if(w!=null)w.setLayout(getResources().getDisplayMetrics().widthPixels-dp(38),-2);
+        panel.setAlpha(0f);panel.setScaleX(.94f);panel.setScaleY(.94f);panel.setTranslationY(dp(16));
+        panel.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f).setDuration(360).setInterpolator(new android.view.animation.OvershootInterpolator(.72f)).start();
+    }
+
+'''
+anchor = "    private void renderCreateSchedule() {"
+if anchor not in s: raise RuntimeError("Missing renderCreateSchedule anchor")
+s = s.replace(anchor, helpers + anchor, 1)
+
+# Rhythm sheet: compact paired switches and choreographed motion.
+s = s.replace(
+    '        TextView[] tabTitles=new TextView[3];final Runnable[] refresh={null};',
+    '        TextView[] tabTitles=new TextView[3];final Runnable[] refresh={null};final Runnable[] syncExtraOptions={null};',
+    1
+)
+s = s.replace(
+    '            tile.setOnClickListener(v->{mode[0]=index;refresh[0].run();});',
+    '            tile.setOnClickListener(v->{mode[0]=index;refresh[0].run();if(syncExtraOptions[0]!=null)syncExtraOptions[0].run();});',
+    1
+)
+s = s.replace(
+    '            options.removeAllViews();',
+    '            options.animate().cancel();options.setAlpha(0f);options.setTranslationY(dp(7));options.removeAllViews();',
+    1
+)
+needle = '''        final boolean[] strict={false},blockHome={false};
+        LinearLayout extraOptions=new LinearLayout(this);extraOptions.setOrientation(LinearLayout.VERTICAL);
+        TextView strictToggle=optionRow("Strict mode","OFF   ›");
+        TextView homeToggle=optionRow("Block home screen","OFF   ›");
+        strictToggle.setOnClickListener(v->{if(mode[0]==2)return;strict[0]=!strict[0];strictToggle.setText("Strict mode                         "+(strict[0]?"ON":"OFF")+"   ›");strictToggle.setTextColor(strict[0]?0xffd9c1ff:WHITE);});
+        homeToggle.setOnClickListener(v->{if(mode[0]==2)return;blockHome[0]=!blockHome[0];homeToggle.setText("Block home screen                 "+(blockHome[0]?"ON":"OFF")+"   ›");homeToggle.setTextColor(blockHome[0]?0xffd9c1ff:WHITE);});
+        extraOptions.addView(strictToggle,m(-1,dp(52),0,0,0,7));extraOptions.addView(homeToggle,m(-1,dp(52),0,0,0,0));
+        panel.addView(extraOptions,m(-1,-2,0,10,0,0));'''
+replacement = '''        final boolean[] strict={false},blockHome={false};
+        LinearLayout extraOptions=new LinearLayout(this);extraOptions.setOrientation(LinearLayout.HORIZONTAL);extraOptions.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout strictToggle=new LinearLayout(this);strictToggle.setOrientation(LinearLayout.VERTICAL);strictToggle.setGravity(Gravity.CENTER_VERTICAL);strictToggle.setPadding(dp(12),dp(8),dp(9),dp(8));strictToggle.setBackground(bg(0xff292431,15));
+        LinearLayout homeToggle=new LinearLayout(this);homeToggle.setOrientation(LinearLayout.VERTICAL);homeToggle.setGravity(Gravity.CENTER_VERTICAL);homeToggle.setPadding(dp(12),dp(8),dp(9),dp(8));homeToggle.setBackground(bg(0xff292431,15));
+        TextView strictTitle=txt("Strict mode",11,WHITE,true),homeTitle=txt("Block home screen",11,WHITE,true);
+        TextView strictState=txt("OFF  ·  OPTIONAL",8,MUTED,true),homeState=txt("OFF  ·  OPTIONAL",8,MUTED,true);
+        strictToggle.addView(strictTitle);strictToggle.addView(strictState,m(-1,dp(15),0,3,0,0));homeToggle.addView(homeTitle);homeToggle.addView(homeState,m(-1,dp(15),0,3,0,0));
+        LinearLayout.LayoutParams strictLp=new LinearLayout.LayoutParams(0,dp(58),1);strictLp.rightMargin=dp(5);LinearLayout.LayoutParams homeLp=new LinearLayout.LayoutParams(0,dp(58),1);homeLp.leftMargin=dp(5);
+        extraOptions.addView(strictToggle,strictLp);extraOptions.addView(homeToggle,homeLp);
+        syncExtraOptions[0]=()->{boolean enabled=mode[0]!=2;strictToggle.setAlpha(enabled?1f:.42f);homeToggle.setAlpha(enabled?1f:.42f);strictToggle.setEnabled(enabled);homeToggle.setEnabled(enabled);strictState.setText(!enabled?"UNAVAILABLE FOR STOPWATCH":strict[0]?"ON  ·  ENABLED":"OFF  ·  OPTIONAL");homeState.setText(!enabled?"UNAVAILABLE FOR STOPWATCH":blockHome[0]?"ON  ·  ENABLED":"OFF  ·  OPTIONAL");strictToggle.setBackground(bg(strict[0]?0xff493957:0xff292431,15));homeToggle.setBackground(bg(blockHome[0]?0xff493957:0xff292431,15));};
+        strictToggle.setOnClickListener(v->{if(mode[0]==2)return;strict[0]=!strict[0];syncExtraOptions[0].run();strictToggle.animate().scaleX(.97f).scaleY(.97f).setDuration(80).withEndAction(()->strictToggle.animate().scaleX(1f).scaleY(1f).setDuration(160).start()).start();});
+        homeToggle.setOnClickListener(v->{if(mode[0]==2)return;blockHome[0]=!blockHome[0];syncExtraOptions[0].run();homeToggle.animate().scaleX(.97f).scaleY(.97f).setDuration(80).withEndAction(()->homeToggle.animate().scaleX(1f).scaleY(1f).setDuration(160).start()).start();});
+        panel.addView(extraOptions,m(-1,-2,0,dp(10),0,0));syncExtraOptions[0].run();'''
+if needle not in s: raise RuntimeError("Old Focus toggle block not found")
+s = s.replace(needle, replacement, 1)
+# Animate changing rhythm options as a short, soft crossfade.
+s = s.replace(
+    '            options.removeAllViews();',
+    '            options.removeAllViews();',
+    1
+)
+# The options are populated inside refresh; append their entrance after the mode branch.
+branch_end = '''                options.addView(tile,m(-1,dp(84),0,0,0,0));
+            }
+        };
+        refresh[0].run();'''
+branch_replacement = '''                options.addView(tile,m(-1,dp(84),0,0,0,0));
+            }
+            options.animate().alpha(1f).translationY(0f).setStartDelay(35).setDuration(230).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        };
+        refresh[0].run();'''
+if branch_end not in s: raise RuntimeError("Focus mode refresh end not found")
+s = s.replace(branch_end, branch_replacement, 1)
+s = s.replace(
+    '        panel.setAlpha(0f);panel.setTranslationY(dp(18));panel.animate().alpha(1f).translationY(0f).setDuration(240).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();',
+    '''        panel.setAlpha(0f);panel.setScaleX(.965f);panel.setScaleY(.965f);panel.setTranslationY(dp(34));
+        panel.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f).setDuration(410)
+            .setInterpolator(new android.view.animation.OvershootInterpolator(.62f)).start();
+        handle.setAlpha(0f);handle.animate().alpha(1f).setStartDelay(90).setDuration(220).start();
+        tabs.setAlpha(0f);tabs.setTranslationY(dp(9));tabs.animate().alpha(1f).translationY(0f).setStartDelay(115).setDuration(260).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        extraOptions.setAlpha(0f);extraOptions.setTranslationY(dp(8));extraOptions.animate().alpha(1f).translationY(0f).setStartDelay(190).setDuration(270).start();
+        go.setAlpha(0f);go.setTranslationY(dp(8));go.animate().alpha(1f).translationY(0f).setStartDelay(240).setDuration(260).start();''',
+    1
+)
+
+# Fail closed if a playback/input path or old schedule picker remains.
+for forbidden in ("speakShreya(", "SpeechRecognizer", "RecognizerIntent", "SHREYA_AUDIO_PERMISSION", "shreya-voice-service.onrender.com", 'button("Speak")', "PLAY SHREYA'S INTRO"):
+    if forbidden in s:
+        raise RuntimeError("Voice path remains: " + forbidden)
+if 'new TimePickerDialog(this' in s[s.find("private void renderCreateSchedule"):]:
+    raise RuntimeError("Default schedule TimePickerDialog remains")
+if "START                         " in s or "END                         " in s:
+    raise RuntimeError("Space-padded schedule rows remain")
+
+p.write_text(s, encoding="utf-8")
+print("Cadence polish applied: voice removed, schedule picker aligned/custom, Focus sheet compact and animated.")
