@@ -47,10 +47,7 @@ new_method = r'''
         if(rid!=0)backdrop.setImageResource(rid);
         backdrop.setScaleX(1.08f);backdrop.setScaleY(1.08f);
         stage.addView(backdrop,new FrameLayout.LayoutParams(-1,-1));
-        ObjectAnimator zoom=ObjectAnimator.ofFloat(backdrop,"scaleX",1.08f,1.15f);
-        ObjectAnimator zoomY=ObjectAnimator.ofFloat(backdrop,"scaleY",1.08f,1.17f);
-        ObjectAnimator pan=ObjectAnimator.ofFloat(backdrop,"translationX",0f,-dp(12));
-        for(ObjectAnimator a:new ObjectAnimator[]{zoom,zoomY,pan}){a.setDuration(18000);a.setRepeatCount(-1);a.setRepeatMode(android.animation.ValueAnimator.REVERSE);a.setInterpolator(new AccelerateDecelerateInterpolator());a.start();}
+        // Keep the illustrated environment still; no artificial camera zoom or pan.
         View shade=new View(this);
         shade.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0x18000000,0x18000000,0x72080710,0xf508070d}));
         stage.addView(shade,new FrameLayout.LayoutParams(-1,-1));
@@ -69,10 +66,7 @@ new_method = r'''
         FrameLayout.LayoutParams actorLp=new FrameLayout.LayoutParams(dp(230),dp(260),Gravity.TOP|Gravity.CENTER_HORIZONTAL);
         actorLp.topMargin=dp(66);
         stage.addView(actor,actorLp);
-        actor.setAlpha(0f);actor.setScaleX(.88f);actor.setScaleY(.88f);actor.setTranslationY(dp(12));
-        actor.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0).setDuration(650).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
-        ObjectAnimator floatY=ObjectAnimator.ofFloat(actor,"translationY",0f,-dp(5));
-        floatY.setDuration(2400);floatY.setRepeatCount(-1);floatY.setRepeatMode(android.animation.ValueAnimator.REVERSE);floatY.setInterpolator(new AccelerateDecelerateInterpolator());floatY.start();
+        // Shreya stays grounded and still. Expression changes carry the acting; no floating loop.
 
         TextView line=txt(step==0?"Hey, you're here. Let's begin by understanding what your days actually look like.":shreyaOnboardingPrompt(step,p),12,0xfffff7ff,false);
         line.setGravity(Gravity.CENTER);
@@ -82,16 +76,13 @@ new_method = r'''
         FrameLayout.LayoutParams questionLp=new FrameLayout.LayoutParams(dp(286),-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL);
         questionLp.topMargin=dp(334);
         stage.addView(line,questionLp);
-        ObjectAnimator questionFloat=ObjectAnimator.ofFloat(line,"translationY",0f,-dp(4));
-        questionFloat.setDuration(1900);questionFloat.setRepeatCount(-1);questionFloat.setRepeatMode(android.animation.ValueAnimator.REVERSE);questionFloat.setInterpolator(new AccelerateDecelerateInterpolator());questionFloat.start();
-        ObjectAnimator questionWobble=ObjectAnimator.ofFloat(line,"rotation",-0.55f,0.55f);
-        questionWobble.setDuration(2700);questionWobble.setRepeatCount(-1);questionWobble.setRepeatMode(android.animation.ValueAnimator.REVERSE);questionWobble.setInterpolator(new AccelerateDecelerateInterpolator());questionWobble.start();
+        // Dialogue is anchored in the scene, not animated like a floating HUD.
 
         LinearLayout lower=new LinearLayout(this);
         lower.setOrientation(LinearLayout.VERTICAL);
-        lower.setPadding(dp(16),dp(12),dp(16),dp(10));
-        lower.setBackground(bg(0xf20b0911,18));
-        lower.setElevation(dp(18));
+        lower.setPadding(dp(16),dp(6),dp(16),dp(8));
+        lower.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+        lower.setElevation(0f);
         LinearLayout progressHead=new LinearLayout(this);
         progressHead.setGravity(Gravity.CENTER_VERTICAL);
         TextView progress=txt("QUESTION "+(step+1)+" OF "+total,9,0xffcdb7e6,true);
