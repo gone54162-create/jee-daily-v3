@@ -138,13 +138,13 @@ settings = r'''    private void showActiveFocusSettings(View anchor){
         homeCopy.addView(txt("Return to Focus if you leave to the launcher. Needs Accessibility.",8,MUTED,false),m(-1,-2,0,3,0,0));
         homeRow.addView(homeCopy,new LinearLayout.LayoutParams(0,-2,1));
         android.widget.Switch homeSwitch=new android.widget.Switch(this);homeSwitch.setChecked(home);
-        homeSwitch.setEnabled(timed&&!home&&hasAccessibilityAccess());homeRow.addView(homeSwitch);
+        homeSwitch.setEnabled(timed&&!home);homeRow.addView(homeSwitch);
         panel.addView(homeRow,m(-1,-2,0,0,0,8));
 
         TextView status=txt("",8,MUTED,false);status.setGravity(Gravity.CENTER);
         Runnable updateStatus=()->{
             String a=CadenceStore.strictMode(this)?"STRICT MODE · LOCKED":"STRICT MODE · OFF";
-            String b=CadenceStore.blockHomeScreen(this)?"HOME SCREEN · BLOCKED":(!hasAccessibilityAccess()?"HOME SCREEN · ACCESSIBILITY REQUIRED":"HOME SCREEN · OFF");
+            String b=!hasAccessibilityAccess()?"HOME SCREEN · ACCESSIBILITY REQUIRED":(CadenceStore.blockHomeScreen(this)?"HOME SCREEN · BLOCKED":"HOME SCREEN · OFF");
             status.setText(a+"     ·     "+b);
             strictSwitch.setChecked(CadenceStore.strictMode(this));strictSwitch.setEnabled(timed&&!CadenceStore.strictMode(this));
             homeSwitch.setChecked(CadenceStore.blockHomeScreen(this));homeSwitch.setEnabled(timed&&!CadenceStore.blockHomeScreen(this)&&hasAccessibilityAccess());
@@ -230,7 +230,7 @@ permission_method = r'''    private void addPermissionStep(String title,String d
         String step=title.startsWith("1")?"01":"02";
         TextView number=txt(step,11,0xffe3d1f4,true);number.setGravity(Gravity.CENTER);
         number.setBackground(bg(granted?0xff304239:0xff49365b,12));top.addView(number,m(dp(36),dp(36),0,0,dp(10),0));
-        TextView name=txt(title.replaceFirst("^[0-9]+\\\\s*[·.]\\\\s*",""),14,WHITE,true);
+        TextView name=txt(title.replace("1 · ","").replace("2 · ",""),14,WHITE,true);
         top.addView(name,new LinearLayout.LayoutParams(0,-2,1));
         TextView state=txt(granted?"✓ "+grantedLabel:"NEEDS ACCESS",8,granted?0xff9bd9b5:0xffffc17e,true);
         state.setPadding(dp(8),dp(6),dp(8),dp(6));state.setBackground(bg(granted?0xff263a30:0xff443326,18));top.addView(state);
@@ -246,7 +246,7 @@ permission_method = r'''    private void addPermissionStep(String title,String d
     }'''
 s=replace_method(s,"    private void addPermissionStep(String title,String detail,boolean granted,String grantedLabel,Runnable action){",permission_method)
 
-advanced_method = r'''    private void addAdvancedProtectionTile(String title,String detail,String key,boolean ignoredManaged){
+advanced_method = r'''    private void addAdvancedProtectionTile(String title,String detail,String key,boolean managed){
         boolean ready=hasAccessibilityAccess();
         android.content.SharedPreferences prefs=getSharedPreferences("cadence_v4",MODE_PRIVATE);
         boolean enabled=ready&&prefs.getBoolean(key,false);
