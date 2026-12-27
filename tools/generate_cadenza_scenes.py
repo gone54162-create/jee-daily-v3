@@ -82,7 +82,7 @@ def expression(sprite, full_size, crop_box, mood):
       "determined":(8,-5,8,-5),"triumphant":(-8,-5,-8,-5)
     }
     a,b,c,e=specs[mood]
-    def pt(x,y): return (int((x/fw*fw-l)*sx),int((y/fh*fh-t)*sy))
+    def pt(x,y): return (int((x*fw/185-l)*sx),int((y*fh/192-t)*sy))
     # Original overlay coordinates are calibrated to the approved 185x192 pose frame.
     pts1=[pt(68,55+a),pt(78,49+a+b),pt(89,54+a)]
     pts2=[pt(103,54+c),pt(114,47+c+e),pt(124,53+c)]
