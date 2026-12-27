@@ -18,7 +18,7 @@ for base in (ROOT/"java", ROOT/"res"):
 strings=ROOT/"res/values/strings.xml"
 if strings.exists():
     s=strings.read_text()
-    s=re.sub(r'(<string name="app_name">).*?(</string>)',r'\\1Cadence\\2',s,count=1)
+    s=re.sub(r'(<string name="app_name">).*?(</string>)',r'\1Cadence\2',s,count=1)
     strings.write_text(s)
 print("Cadenza user-facing rename applied to "+str(len(changed))+" source/resource files")
-print("\\n".join(changed))
+print("\n".join(changed))
