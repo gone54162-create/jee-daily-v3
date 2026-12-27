@@ -16,7 +16,7 @@ new_guard='''        if (CadenceStore.sessionRunning(this)
 if old_guard not in s:
     raise SystemExit("Session redirect guard not found; refusing to build without onboarding exemption")
 s=s.replace(old_guard,new_guard,1)
-if '&& !target.equals("shreya_onboarding")' not in s:
+if '&& !target.startsWith("shreya_")' not in s:
     raise SystemExit("Onboarding session exemption failed")
 # Five original, chapter-specific pixel-art environments.
 def make_scene(index):
