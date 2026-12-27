@@ -161,19 +161,19 @@ settings = r'''    private void showActiveFocusSettings(View anchor){
         strictSwitch.setOnCheckedChangeListener((button,on)->{
             if(!on||!timed)return;
             CadenceStore.configureSessionOptions(this,true,CadenceStore.blockHomeScreen(this));
-            CadenceUiSounds.play(this,"save");updateStatus();
+            CadenceUiSounds.play(this,"save");updateStatus.run();
         });
         homeSwitch.setOnCheckedChangeListener((button,on)->{
             if(!on||!timed)return;
             if(!hasAccessibilityAccess()){button.setChecked(false);dialog.dismiss();show("permissions");return;}
             CadenceStore.configureSessionOptions(this,CadenceStore.strictMode(this),true);
-            CadenceUiSounds.play(this,"save");updateStatus();
+            CadenceUiSounds.play(this,"save");updateStatus.run();
         });
         panel.addView(status,m(-1,dp(25),0,dp(6),0,4));
         panel.addView(txt("Once enabled, a protection stays on until this session ends.",8,MUTED,false),m(-1,-2,0,0,0,12));
         TextView done=txt("DONE",10,WHITE,true);done.setGravity(Gravity.CENTER);done.setBackground(bg(0xff57436b,13));
         panel.addView(done,m(-1,dp(42),0,0,0,0));done.setOnClickListener(v->dialog.dismiss());
-        updateStatus();
+        updateStatus.run();
         dialog.setContentView(panel);android.view.Window w=dialog.getWindow();
         if(w!=null){w.setBackgroundDrawableResource(android.R.color.transparent);w.setLayout(getResources().getDisplayMetrics().widthPixels-dp(42),-2);w.setGravity(Gravity.CENTER);w.addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);android.view.WindowManager.LayoutParams lp=w.getAttributes();lp.dimAmount=.76f;w.setAttributes(lp);}
         dialog.show();if(w!=null)w.setLayout(getResources().getDisplayMetrics().widthPixels-dp(42),-2);
