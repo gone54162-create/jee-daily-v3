@@ -56,7 +56,7 @@ jobs:
           grep -q 'CHOOSE ONE' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'SELECT ALL THAT APPLY' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'setStroke(dp(1),0xff9874bd)' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
-          grep -q 'shreyaChoiceCard' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'cadenzaAnswerCard' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           ! grep -q 'ObjectAnimator bob=' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           ! grep -q 'setScaleX(1.08f)' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
       - name: Apply Cadenza identity and cinematic actor scale
