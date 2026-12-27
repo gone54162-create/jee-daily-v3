@@ -99,8 +99,8 @@ jobs:
           import re
           p=Path('android-project/app/build.gradle')
           s=p.read_text()
-          s=re.sub(r'versionCode\s+\d+', 'versionCode 71', s, count=1)
-          s=re.sub(r"versionName\s+['\"][^'\"]+['\"]", "versionName '1.71'", s, count=1)
+          s=re.sub(r'versionCode\s+\d+', 'versionCode 72', s, count=1)
+          s=re.sub(r"versionName\s+['\"][^'\"]+['\"]", "versionName '1.72'", s, count=1)
           p.write_text(s)
           PY
       - name: Set up Gradle
@@ -129,6 +129,6 @@ jobs:
       - name: Upload rebuilt APK
         uses: actions/upload-artifact@v4
         with:
-          name: cadence-cadenza-final-v71
+          name: cadence-cadenza-final-v72
           path: android-project/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
