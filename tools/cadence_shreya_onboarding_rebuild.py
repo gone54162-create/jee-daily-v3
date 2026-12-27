@@ -96,26 +96,17 @@ new_method = r'''
 
         LinearLayout lower=new LinearLayout(this);
         lower.setOrientation(LinearLayout.VERTICAL);
-        lower.setPadding(dp(12),dp(9),dp(12),dp(8));
+        lower.setPadding(dp(13),dp(12),dp(13),dp(11));
+        lower.setClipChildren(false);lower.setClipToPadding(false);
         // A compact translucent answer dock, not a full-screen purple slab.
         android.graphics.drawable.GradientDrawable answerSkin=new android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-            new int[]{0xe51c1725,0xe00e0c14});
-        answerSkin.setCornerRadius(dp(22));
-        answerSkin.setStroke(dp(1),0x805e4c70);
+            new int[]{0xf02b2238,0xeb17131f});
+        answerSkin.setCornerRadius(dp(25));
+        answerSkin.setStroke(dp(1),0x9b9c79b8);
         lower.setBackground(answerSkin);
-        lower.setElevation(dp(10));
-        LinearLayout progressHead=new LinearLayout(this);
-        progressHead.setGravity(Gravity.CENTER_VERTICAL);
-        TextView progress=txt("QUESTION "+(step+1)+" OF "+total,9,0xffcdb7e6,true);
-        progressHead.addView(progress,new LinearLayout.LayoutParams(0,-2,1f));
-        progressHead.addView(txt(" "+Math.round((step+1)*100f/total)+"%",9,0xffb58ae8,true));
-        lower.addView(progressHead,m(-1,-2,0,0,0,4));
-        FrameLayout track=new FrameLayout(this);track.setBackground(bg(0xff30283a,8));
-        View fill=new View(this);fill.setBackground(bg(0xffbd86f2,8));
-        int trackWidth=Math.max(dp(2),(int)((getResources().getDisplayMetrics().widthPixels-dp(64))*((step+1)/17f)));
-        track.addView(fill,new FrameLayout.LayoutParams(trackWidth,dp(4),Gravity.LEFT|Gravity.CENTER_VERTICAL));
-        lower.addView(track,m(-1,dp(3),0,0,0,5));
+        lower.setElevation(dp(14));
+        // Deliberately no numbered question counter or progress bar.
 
         if(step==0)lower.addView(txt("A few thoughtful questions. Your answers shape a setup you can change later.",12,0xffd6cbdc,false),m(-1,-2,0,0,0,8));
         if(step==1)shreyaSingleChoices(lower,p,"goal",new String[]{"JEE","NEET","School / board exams","College / university","General productivity"});
@@ -174,12 +165,13 @@ new_method = r'''
         answerScroll.setVerticalScrollBarEnabled(false);
         answerScroll.addView(lower,new android.widget.ScrollView.LayoutParams(-1,-2));
         root.addView(answerScroll,lowerLp);
-        answerScroll.setAlpha(0f);answerScroll.setTranslationY(dp(22));answerScroll.setScaleX(.985f);
-        answerScroll.animate().alpha(1f).translationY(0f).scaleX(1f)
-            .setStartDelay(180).setDuration(430)
-            .setInterpolator(new android.view.animation.DecelerateInterpolator(1.4f)).start();
+        answerScroll.setAlpha(0f);answerScroll.setTranslationY(dp(30));answerScroll.setScaleX(.96f);answerScroll.setScaleY(.96f);
+        answerScroll.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
+            .setStartDelay(110).setDuration(520)
+            .setInterpolator(new android.view.animation.OvershootInterpolator(0.72f)).start();
         content.addView(root,m(-1,getResources().getDisplayMetrics().heightPixels,0,0,0,0));
-        speakShreya(step==0?"Hey, you're here. Let's begin by understanding what your days actually look like.":shreyaOnboardingPrompt(step,p));
+        // Voice is intentionally disabled throughout the onboarding Q&A.
+
     }
 '''
 s = replace_method(s, "    private void renderShreyaOnboarding()", new_method)
@@ -339,8 +331,8 @@ choice_methods = r'''
             tile.setContentDescription(choice+(active?", selected":", not selected"));
             tile.setAlpha(0f);tile.setScaleX(.94f);tile.setScaleY(.94f);tile.setTranslationY(dp(7));
             tile.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f)
-                .setStartDelay(90+i*28L).setDuration(300)
-                .setInterpolator(new android.view.animation.OvershootInterpolator(1.08f)).start();
+                .setStartDelay(75+i*42L).setDuration(390)
+                .setInterpolator(new android.view.animation.OvershootInterpolator(0.82f)).start();
             tile.setOnClickListener(v->{
                 CadenceUiSounds.play(this,"select");
                 if(multi){
@@ -366,6 +358,9 @@ choice_methods = r'''
                     String label=String.valueOf(option.getTag());
                     boolean isActive=multi?false:label.equals(current);
                     if(multi)for(int k=0;k<now.length();k++)if(label.equals(now.optString(k)))isActive=true;
+                    option.animate().cancel();option.setScaleX(.94f);option.setScaleY(.94f);
+                    option.animate().scaleX(1f).scaleY(1f).setDuration(190)
+                        .setInterpolator(new android.view.animation.OvershootInterpolator(1.25f)).start();
                     option.setBackground(cadenzaChoiceBackground(isActive));
                     option.setText((isActive?"✓  ":"")+(multi?"＋  ":"")+label);
                     option.setTextColor(isActive?0xffffffff:0xffe6deed);
