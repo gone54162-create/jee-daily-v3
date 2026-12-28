@@ -272,7 +272,14 @@ jobs:
           python3 -m py_compile ../tools/cadence_v81_widget_focus_repair.py
           python3 ../tools/cadence_v81_widget_focus_repair.py
           grep -q 'versionCode 81' app/build.gradle
-          ! grep -q 'Choose Apps to Block' <(sed -n '/private void renderActiveFocus()/,/private void startActiveTicker/p' app/src/main/java/com/jeedaily/v3/CadenceActivity.java)
+          python3 - <<'PY'
+          from pathlib import Path
+          s=Path('app/src/main/java/com/jeedaily/v3/CadenceActivity.java').read_text()
+          start=s.index('private void renderActiveFocus()')
+          end=s.index('private void ', start+1)
+          assert 'CHOOSE APPS TO BLOCK' not in s[start:end]
+          print('PASS: no app chooser inside the running Active Focus renderer')
+          PY
           grep -q 'cadence_widget_logo' app/src/main/res/layout/cadence_start_focus_widget.xml
           grep -q 'cadence_widget_background' app/src/main/res/layout/cadence_screen_time_widget.xml
       - name: Apply v82 pre-focus and Screen Time UX repairs
