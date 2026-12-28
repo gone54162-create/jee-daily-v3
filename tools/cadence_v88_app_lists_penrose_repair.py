@@ -146,7 +146,7 @@ if decl:
 else:
     marker="    private void renderActiveFocus()"
     idx=s.index(marker)
-    s=s[:idx]+"    private PenroseProgressView activeSessionPenrose;\\n"+s[idx:]
+    s=s[:idx]+"    private PenroseProgressView activeSessionPenrose;\n"+s[idx:]
 
 # Add the update to both timer and stopwatch onTick paths without touching mode switching.
 a,b=span(s,"    private void startActiveTicker(TextView clock)")
