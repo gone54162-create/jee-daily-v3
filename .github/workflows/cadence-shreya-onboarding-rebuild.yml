@@ -334,6 +334,9 @@ jobs:
           grep -q 'focus_apps' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'wireFocusModeTree(tile,modeClick)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'focusIconOnly("◈","Scene")' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'daily_allowance_packages' app/src/main/java/com/jeedaily/v3/CadenceEnforcement.java
+          grep -q 'allowance_apps' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'renderAllowanceApps' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'new LinearLayout.LayoutParams(dp(116),dp(36))' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -374,6 +377,9 @@ jobs:
           grep -Fq 'End session' /tmp/cadence-dex-strings.txt
           grep -Fq 'wireFocusModeTree' /tmp/cadence-dex-strings.txt
           grep -Fq 'focusIconOnly' /tmp/cadence-dex-strings.txt
+          grep -Fq 'Daily allowance apps' /tmp/cadence-dex-strings.txt
+          grep -Fq 'Choose apps for daily allowances' /tmp/cadence-dex-strings.txt
+          grep -Fq 'daily_allowance_packages' /tmp/cadence-dex-strings.txt
           echo 'PASS: packaged APK contains custom category selector and complete Active Focus UI'
       - name: Upload rebuilt APK
         uses: actions/upload-artifact@v4
