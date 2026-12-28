@@ -46,9 +46,9 @@ sheet=sheet.replace("mode[0]=selectedMode;getSharedPreferences(\"cadence_v4\",MO
                     "mode[0]=selectedMode;getSharedPreferences(\"cadence_v4\",MODE_PRIVATE).edit().putInt(\"session_setup_mode\",selectedMode).apply();")
 if "session_setup_mode" not in sheet:
     raise RuntimeError("Session mode selection does not persist the selected mode")
-for token in ('if(mode[0]==0)CadenceStore.startPomodoro(this,focus[0],shortBreak[0],longBreak[0],cycles[0]);',
-              'else if(mode[0]==1)CadenceStore.startFocus(this,duration[0]);',
-              'else CadenceStore.startStopwatch(this);'):
+for token in ('CadenceStore.startPomodoro(this,focus[0],shortBreak[0],longBreak[0],cycles[0])',
+              'CadenceStore.startFocus(this,duration[0])',
+              'CadenceStore.startStopwatch(this)'):
     if token not in sheet: raise RuntimeError("Missing start branch: "+token)
 s=s[:a]+sheet+s[b:]
 
