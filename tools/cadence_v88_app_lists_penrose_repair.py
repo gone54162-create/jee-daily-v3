@@ -140,10 +140,13 @@ if "private void updateActiveSessionPenrose(String mode)" not in s:
     s=s[:pos]+helper2+s[pos:]
 
 # Ensure a stable field exists for the Active Focus renderer and ticker.
-if "PenroseProgressView activeSessionPenrose;" not in s:
+decl=re.search(r"(?m)^\\s*(?:private\\s+)?(?:View|PenroseProgressView)\\s+activeSessionPenrose\\s*;",s)
+if decl:
+    s=s[:decl.start()]+re.sub(r"\\bView\\s+activeSessionPenrose", "PenroseProgressView activeSessionPenrose", decl.group(0))+s[decl.end():]
+else:
     marker="    private void renderActiveFocus()"
     idx=s.index(marker)
-    s=s[:idx]+"    private PenroseProgressView activeSessionPenrose;\n"+s[idx:]
+    s=s[:idx]+"    private PenroseProgressView activeSessionPenrose;\\n"+s[idx:]
 
 # Add the update to both timer and stopwatch onTick paths without touching mode switching.
 a,b=span(s,"    private void startActiveTicker(TextView clock)")
