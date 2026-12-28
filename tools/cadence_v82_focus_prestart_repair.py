@@ -91,11 +91,6 @@ new='''        save.setOnClickListener(v->{
             java.util.HashSet<String> chosen=new java.util.HashSet<>();
             for(android.widget.CheckBox cb:checks)if(cb.isChecked())chosen.add((String)cb.getTag());
             CadenceEnforcement.saveSelectedPackages(this,chosen);
-            for(android.content.pm.ApplicationInfo info:apps){
-                String pkg=info.packageName;
-                if(chosen.contains(pkg))setAppCategory(pkg,"Distracting");
-                else if("Distracting".equals(appCategory(pkg)))setAppCategory(pkg,"Neutral");
-            }
             CadenceUiSounds.play(this,"save");
             android.content.SharedPreferences prefs=getSharedPreferences("cadence_v4",MODE_PRIVATE);
             boolean returnToSession=prefs.getBoolean("return_to_session_sheet",false);
@@ -235,7 +230,7 @@ category_method=r'''
 '''
 s=replace_method(s,"    private void showInlineCategoryPicker(String pkg) {",category_method)
 
-# 6) Classification and block-list membership must stay in sync for all classification paths.
+# 6) Keep Screen Time categories independent from the focus block list.
 old='''    private void setAppCategory(String pkg,String category) {
         getSharedPreferences("cadence_app_categories",MODE_PRIVATE)
             .edit().putString("category_"+pkg,category).apply();
@@ -244,33 +239,15 @@ old='''    private void setAppCategory(String pkg,String category) {
 new='''    private void setAppCategory(String pkg,String category) {
         getSharedPreferences("cadence_app_categories",MODE_PRIVATE)
             .edit().putString("category_"+pkg,category).apply();
-        java.util.HashSet<String> selected=new java.util.HashSet<>(CadenceEnforcement.selectedPackages(this));
-        if("Distracting".equals(category))selected.add(pkg);else selected.remove(pkg);
-        CadenceEnforcement.saveSelectedPackages(this,selected);
         if(!"Distracting".equals(category))CadenceDevicePolicy.unsuspendIfManaged(this,pkg);
     }'''
-if old not in s: raise RuntimeError("setAppCategory body anchor missing")
+if old not in s: raise RuntimeError("Original independent category setter not found")
 s=s.replace(old,new,1)
 
-activity.write_text(s,encoding="utf-8")
-
-# 7) Setting a daily allowance automatically classifies and selects the app as distracting.
+# 7) Daily allowance remains independent of Screen Time category and focus block-list selection.
+# Preserve the existing allowance storage and enforcement implementation unchanged.
 enf=ROOT/"CadenceEnforcement.java"
 e=enf.read_text(encoding="utf-8")
-old='''        if(YOUTUBE.equals(pkg))e.putInt("youtube_limit_minutes",value).putBoolean("youtube_allowance_enabled",true);
-        e.apply();
-        CadenceDevicePolicy.reconcileSuspensions(c);'''
-new='''        if(YOUTUBE.equals(pkg))e.putInt("youtube_limit_minutes",value).putBoolean("youtube_allowance_enabled",true);
-        e.apply();
-        java.util.HashSet<String> selected=new java.util.HashSet<>(selectedPackages(c));
-        selected.add(pkg);
-        saveSelectedPackages(c,selected);
-        c.getSharedPreferences("cadence_app_categories",Context.MODE_PRIVATE)
-            .edit().putString("category_"+pkg,"Distracting").apply();
-        CadenceDevicePolicy.reconcileSuspensions(c);'''
-if old not in e: raise RuntimeError("daily allowance enforcement anchor missing")
-e=e.replace(old,new,1)
-enf.write_text(e,encoding="utf-8")
 
 # Bump the version after the v81 baseline repair step.
 gradle=Path("app/build.gradle")
@@ -288,5 +265,5 @@ assert 'A long break follows every' in activity
 assert 'INSTALLED' in activity and 'getApplicationIcon(pkg)' in activity
 assert 'new android.app.AlertDialog.Builder(this)\n            .setTitle("Classify "' not in activity
 assert 'versionCode 82' in g
-assert 'saveSelectedPackages(c,selected)' in e and 'category_'+pkg in e
+assert 'saveSelectedPackages(c,selected)' not in e
 print("PASS v82: app chooser before session start, branded icon gallery, allowance auto-classification, category selector, cycle picker")
