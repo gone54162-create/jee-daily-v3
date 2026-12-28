@@ -184,7 +184,7 @@ new_method = r'''
 s = replace_method(s, "    private void renderShreyaOnboarding()", new_method)
 
 # Cinematic chapter scenes cannot be skipped; users can still return to review answers.
- s = s.replace('TextView skip=txt("SKIP SCENE",9,0xff8e849a,true);', 'TextView skip=txt("SKIP ONBOARDING FOR NOW",9,0xffbba8d5,true);')
+s = s.replace('TextView skip=txt("SKIP SCENE",9,0xff8e849a,true);', 'TextView skip=txt("SKIP ONBOARDING FOR NOW",9,0xffbba8d5,true);')
 s = s.replace('actions.addView(skip);controls.addView(actions,m(-1,-2,0,0,0,0));', 'actions.addView(skip);controls.addView(actions,m(-1,-2,0,0,0,0));')
 
 # Keep Shreya routes exempt from active-session redirection.
