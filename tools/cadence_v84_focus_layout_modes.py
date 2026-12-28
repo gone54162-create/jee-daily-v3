@@ -262,7 +262,7 @@ a,b=method_span(s,"    private void showSessionSheet()")
 sheet=s[a:b]
 assert 'focus_apps' in s and 'renderFocusApps()' in s
 assert 'chooseMode' in sheet and 'refresh[0].run()' in sheet
-assert 'focusSelectedPackages' in sheet
+assert 'show("focus_apps")' in sheet and 'Apps to block for this session' in sheet
 assert 'CadenceEnforcement.selectedPackages(this)' not in sheet
 assert 'setAppCategory(' not in focus
 print("PASS v84: independent session-only app chooser; compact translucent Focus controls; reliable mode-tab hit targets")
