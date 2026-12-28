@@ -83,15 +83,16 @@ s=s[:a]+sheet+s[b:]
 # in the triangle's own frame and live progress callbacks remain untouched.
 a,b,focus=method(s,"    private void renderActiveFocus()")
 focus=focus.replace(
+    "new android.widget.FrameLayout.LayoutParams(-1,dp(286),Gravity.CENTER)",
+    "new android.widget.FrameLayout.LayoutParams(dp(270),dp(234),Gravity.CENTER)",1)
+# Fallback for source variants that still carry the pre-v91 dimensions.
+focus=focus.replace(
     "new android.widget.FrameLayout.LayoutParams(dp(284),dp(246),Gravity.CENTER)",
     "new android.widget.FrameLayout.LayoutParams(dp(270),dp(234),Gravity.CENTER)",1)
 focus=focus.replace(
-    "new android.widget.FrameLayout.LayoutParams(-1,dp(286),Gravity.CENTER)",
-    "new android.widget.FrameLayout.LayoutParams(-1,dp(270),Gravity.CENTER)",1)
-focus=focus.replace(
     "content.addView(dial,m(-1,dp(296),0,0,0,6));",
     "content.addView(dial,m(-1,dp(278),0,dp(8),0,6));",1)
-if "dp(270),dp(234)" not in focus:
+if "new android.widget.FrameLayout.LayoutParams(dp(270),dp(234),Gravity.CENTER)" not in focus:
     raise RuntimeError("Penrose inner geometry was not resized")
 if "content.addView(dial,m(-1,dp(278),0,dp(8),0,6));" not in focus:
     raise RuntimeError("Penrose vertical alignment was not adjusted")
