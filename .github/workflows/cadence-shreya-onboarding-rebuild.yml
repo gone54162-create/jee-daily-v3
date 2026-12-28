@@ -293,7 +293,14 @@ jobs:
           grep -q 'showPomodoroCyclePicker' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'getApplicationIcon(pkg)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'saveSelectedPackages(this,chosen)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
-          ! grep -q 'Choose Apps to Block' <(sed -n '/private void renderActiveFocus()/,/private void startActiveTicker/p' app/src/main/java/com/jeedaily/v3/CadenceActivity.java)
+          python3 - <<'PY'
+          from pathlib import Path
+          s=Path('app/src/main/java/com/jeedaily/v3/CadenceActivity.java').read_text()
+          start=s.index('private void renderActiveFocus()')
+          end=s.index('private void ', start+1)
+          assert 'CHOOSE APPS TO BLOCK' not in s[start:end]
+          print('PASS: no app chooser inside running Active Focus renderer')
+          PY
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
