@@ -393,14 +393,14 @@ jobs:
           grep -q 'cadenceSelectableApps(pm)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'updateActiveSessionPenrose(mode)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'CadenceStore.startStopwatch(this)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
-          grep -q 'CadenceStore.startFocus(this,duration[0])' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -Fq 'CadenceStore.startFocus(this,duration[0])' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           python3 - <<'PY'
           from pathlib import Path
           import re
           p=Path('app/build.gradle')
           s=p.read_text()
-          s=re.sub(r'versionCode\\s+\\d+', 'versionCode 90', s, count=1)
-          s=re.sub(r"versionName\\s+['\\\"][^'\\\"]+['\\\"]", "versionName '1.90'", s, count=1)
+          s=s.replace('versionCode 89','versionCode 90',1)
+          s=s.replace("versionName '1.89'", "versionName '1.90'",1)
           p.write_text(s)
           assert 'versionCode 90' in s and "versionName '1.90'" in s
           print('PASS: v90 version metadata')
@@ -454,6 +454,6 @@ jobs:
       - name: Upload rebuilt APK
         uses: actions/upload-artifact@v4
         with:
-          name: cadence-cadenza-final-v87
+          name: cadence-cadenza-v1.90
           path: android-project/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
