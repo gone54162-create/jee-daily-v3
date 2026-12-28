@@ -53,6 +53,17 @@ if helpers:
 a,b=method_span(s,"    private void showSessionSheet()")
 sheet=s[a:b]
 sheet=sheet.replace("CadenceEnforcement.selectedPackages(this)","CadenceEnforcement.focusSelectedPackages(this)")
+# Session app restrictions are optional and are configured independently of General Blocks.
+sheet=sheet.replace('''            if(CadenceEnforcement.focusSelectedPackages(this).isEmpty() && !blockHome[0]){dialog.dismiss();show("focus_apps");return;}
+''','')
+sheet=sheet.replace('''            if(CadenceEnforcement.focusSelectedPackages(this).isEmpty()){dialog.dismiss();show("focus_apps");return;}''','')
+focus_row='''        TextView focusApps=optionRow("Apps to block for this session","CHOOSE APPS  ›");
+        focusApps.setOnClickListener(v->{dialog.dismiss();show("focus_apps");});
+        panel.addView(focusApps,m(-1,dp(48),0,dp(10),0,0));
+'''
+if 'TextView focusApps=optionRow(' not in sheet:
+    sheet=sheet.replace('''        Button go=button("Start Focus  ↗");''',focus_row+'''        Button go=button("Start Focus  ↗");''',1)
+
 sheet=sheet.replace('show("apps")','show("focus_apps")')
 sheet=sheet.replace('''            if(CadenceEnforcement.focusSelectedPackages(this).isEmpty() && !blockHome[0]){dialog.dismiss();show("focus_apps");return;}
 ''','')
