@@ -311,7 +311,7 @@ if mode_match:
     indent=re.match(r'[ \t]*',sheet[line_start:]).group(0)
     value=mode_match.group(1)
     replacement=f'''{indent}final int selectedMode={value};
-{indent}View.OnClickListener modeClick=v->{{mode[0]=selectedMode;refreshSessionOptions();CadenceUiSounds.play(this,"select");}};
+{indent}View.OnClickListener modeClick=v->{{mode[0]=selectedMode;getSharedPreferences("cadence_v4",MODE_PRIVATE).edit().putInt("session_setup_mode",selectedMode).apply();CadenceUiSounds.play(this,"select");dialog.dismiss();showSessionSheet();}};
 {indent}wireFocusModeTree(tile,modeClick);'''
     sheet=sheet[:mode_match.start()]+replacement+sheet[mode_match.end():]
 else:
