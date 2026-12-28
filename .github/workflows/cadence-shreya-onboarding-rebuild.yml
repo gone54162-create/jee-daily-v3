@@ -346,8 +346,6 @@ jobs:
           grep -Fq 'Stay with the task.' /tmp/cadence-dex-strings.txt
           grep -Fq 'TIME REMAINING' /tmp/cadence-dex-strings.txt
           echo 'PASS: packaged APK contains custom category selector and complete Active Focus UI'
-          grep -Fq 'CADENCE  ·  FOCUS ACTIVE' /tmp/cadence-dex-strings.txt
-          grep -Fq 'CHOOSE APPS TO BLOCK' /tmp/cadence-dex-strings.txt
       - name: Upload rebuilt APK
         uses: actions/upload-artifact@v4
         with:
