@@ -416,6 +416,16 @@ jobs:
           grep -q "versionName '1.91'" app/build.gradle
           grep -q 'queryIntentActivities(launcher' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'new android.widget.FrameLayout.LayoutParams(-1,dp(286),Gravity.CENTER)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+      - name: Move app setup cards into Choose Your Rhythm and rebalance Penrose
+        working-directory: android-project
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ../tools/cadence_v92_rhythm_app_cards_penrose.py
+          python3 ../tools/cadence_v92_rhythm_app_cards_penrose.py
+          grep -q 'Choose apps to block' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'Choose daily allowance apps' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'versionCode 92' app/build.gradle
+          grep -q 'dp(270),dp(234)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -465,6 +475,6 @@ jobs:
       - name: Upload rebuilt APK
         uses: actions/upload-artifact@v4
         with:
-          name: cadence-cadenza-v1.91
+          name: cadence-cadenza-v1.92
           path: android-project/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
