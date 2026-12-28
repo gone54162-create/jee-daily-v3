@@ -71,17 +71,15 @@ sheet=sheet.replace('show("apps")','show("focus_apps")')
 sheet=sheet.replace('''            if(CadenceEnforcement.focusSelectedPackages(this).isEmpty() && !blockHome[0]){dialog.dismiss();show("focus_apps");return;}
 ''','')
 sheet=sheet.replace('''            if(CadenceEnforcement.focusSelectedPackages(this).isEmpty()){dialog.dismiss();show("focus_apps");return;}''','')
-# Attach the selector callback to each full tab surface and its child labels.
-refresh_anchor='''        refresh[0].run();'''
-if refresh_anchor not in sheet:
-    raise RuntimeError("Mode refresh initialization missing")
-sheet=sheet.replace(refresh_anchor,refresh_anchor+"""
-        for(int i=0;i<3;i++){
-            final int idx=i;View tab=tabs.getChildAt(i*2);
-            View.OnClickListener pick=v->{mode[0]=idx;refresh[0].run();CadenceUiSounds.play(this,"select");};
-            tab.setClickable(true);tab.setFocusable(true);tab.setOnClickListener(pick);
-            for(int j=0;j<tab.getChildCount();j++)tab.getChildAt(j).setOnClickListener(pick);
-        }""",1)
+# Keep the callback inside the original tab loop so its mode/index/tile locals remain in scope.
+mode_handler=re.search(r'(?m)^([ \\t]*)tile\\.setOnClickListener\\(v->\\{mode\\[0\\]=(\\w+);refresh\\[0\\]\\.run\\(\\);\\}\\);',sheet)
+if not mode_handler:
+    raise RuntimeError("Original session mode tab listener missing")
+indent,index_name=mode_handler.group(1),mode_handler.group(2)
+new_handler=f'''{indent}View.OnClickListener pick=v->{{mode[0]={index_name};refresh[0].run();CadenceUiSounds.play(this,"select");}};
+{indent}tile.setClickable(true);tile.setFocusable(true);tile.setOnClickListener(pick);
+{indent}for(int j=0;j<tile.getChildCount();j++)tile.getChildAt(j).setOnClickListener(pick);'''
+sheet=sheet[:mode_handler.start()]+new_handler+sheet[mode_handler.end():]
 s=s[:a]+sheet+s[b:]
 
 # Add a dedicated page route for Active Focus-only app selection.
