@@ -30,17 +30,22 @@ def replace_method(src, signature, replacement):
     return src[:a]+replacement+src[b:]
 
 # Make Active Focus block selections genuinely independent from general Blocks.
+helpers=[]
 if "static Set<String> focusSelectedPackages(Context c)" not in e:
-    pos=e.rfind("}")
-    helpers='''
+    helpers.append('''
     static Set<String> focusSelectedPackages(Context c){
         return new HashSet<>(prefs(c).getStringSet("active_focus_blocked_packages",new HashSet<String>()));
     }
+''')
+if "static void saveFocusSelectedPackages(Context c,Set<String> packages)" not in e:
+    helpers.append('''
     static void saveFocusSelectedPackages(Context c,Set<String> packages){
         prefs(c).edit().putStringSet("active_focus_blocked_packages",new HashSet<>(packages)).apply();
     }
-'''
-    e=e[:pos]+helpers+e[pos:]
+''')
+if helpers:
+    pos=e.rfind("}")
+    e=e[:pos]+"".join(helpers)+e[pos:]
     enforcement.write_text(e,encoding="utf-8")
 
 # The setup sheet must open its own per-session chooser and must not require a
