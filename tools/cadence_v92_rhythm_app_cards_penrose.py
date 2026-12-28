@@ -54,8 +54,11 @@ s=s[:a]+blocks+s[b:]
 # Put both animated setup cards inside the Choose Your Rhythm dialog, after the
 # mode-specific duration controls and before strict/home-screen protections.
 a,b,sheet=method(s,"    private void showSessionSheet()")
-anchor="        final boolean[] strict={false},blockHome={false};"
-if anchor not in sheet: raise RuntimeError("Session setup insertion point missing")
+focus_row='''        TextView focusApps=optionRow("Apps to block for this session","CHOOSE APPS  ›");
+        focusApps.setOnClickListener(v->{dialog.dismiss();show("focus_apps");});
+        panel.addView(focusApps,m(-1,dp(48),0,dp(10),0,0));
+'''
+if focus_row not in sheet: raise RuntimeError("Existing Focus app row not found in rhythm dialog")
 cards=r'''
         TextView appRulesLabel=section("APP RULES");
         panel.addView(appRulesLabel,m(-1,-2,0,dp(10),0,7));
@@ -72,7 +75,7 @@ cards=r'''
         ),155);
         panel.addView(allowanceAppsCard,m(-1,-2,0,0,0,2));
 '''
-sheet=sheet.replace(anchor,cards+"\n"+anchor,1)
+sheet=sheet.replace(focus_row,cards,1)
 s=s[:a]+sheet+s[b:]
 
 # Correct the Penrose's visual balance: reduce the drawn triangle slightly and
