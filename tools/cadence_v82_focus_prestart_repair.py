@@ -91,7 +91,8 @@ new='''        save.setOnClickListener(v->{
             java.util.HashSet<String> chosen=new java.util.HashSet<>();
             for(android.widget.CheckBox cb:checks)if(cb.isChecked())chosen.add((String)cb.getTag());
             CadenceEnforcement.saveSelectedPackages(this,chosen);
-            for(String pkg:apps.stream().map(info->info.packageName).toArray(String[]::new)){
+            for(android.content.pm.ApplicationInfo info:apps){
+                String pkg=info.packageName;
                 if(chosen.contains(pkg))setAppCategory(pkg,"Distracting");
                 else if("Distracting".equals(appCategory(pkg)))setAppCategory(pkg,"Neutral");
             }
