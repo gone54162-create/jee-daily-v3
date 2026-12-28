@@ -299,28 +299,32 @@ allowance_page=r'''
 idx=s.index("    private void renderFocusApps()")
 s=s[:idx]+allowance_page+"\n"+s[idx:]
 
-# The session mode picker can have either the original direct listener or v84's named listener.
+# The previous widget patch replaced refreshSessionOptions with a visual alpha
+# effect, leaving mode[0] changed without rebuilding the selected mode panel.
 a,b=span(s,"    private void showSessionSheet()")
 sheet=s[a:b]
-mode_match=re.search(r'tile\.setOnClickListener\(v->\{mode\[0\]=(\w+);refresh\[0\]\.run\(\);[^}]*\}\);',sheet)
+mode_match=re.search(r'tile\.setOnClickListener\(v->\{mode\[0\]=(\w+);[^}]*\}\);',sheet)
 if mode_match:
-    indent=re.match(r'[ \t]*',sheet[sheet.rfind("\n",0,mode_match.start())+1:]).group(0)
-    value=mode_match.group(1)
-    replacement=f'''{indent}final int selectedMode={value};
-{indent}View.OnClickListener modeClick=v->{{mode[0]=selectedMode;refresh[0].run();CadenceUiSounds.play(this,"select");}};
-{indent}wireFocusModeTree(tile,modeClick);'''
-    sheet=sheet[:mode_match.start()]+replacement+sheet[mode_match.end():]
-elif "wireFocusModeTree(tile,modeClick)" not in sheet:
-    mode_match=re.search(r'View\.OnClickListener pick=v->\{mode\[0\]=(\w+);refresh\[0\]\.run\(\);[^}]*\};',sheet)
-    if not mode_match: raise RuntimeError("No real mode selector callback found after v84 patch")
     line_start=sheet.rfind("\n",0,mode_match.start())+1
-    block_end=sheet.index("};",mode_match.start())+2
     indent=re.match(r'[ \t]*',sheet[line_start:]).group(0)
     value=mode_match.group(1)
     replacement=f'''{indent}final int selectedMode={value};
 {indent}View.OnClickListener modeClick=v->{{mode[0]=selectedMode;refresh[0].run();CadenceUiSounds.play(this,"select");}};
 {indent}wireFocusModeTree(tile,modeClick);'''
-    sheet=sheet[:line_start]+replacement+sheet[block_end:]
+    sheet=sheet[:mode_match.start()]+replacement+sheet[mode_match.end():]
+else:
+    mode_match=re.search(r'View\.OnClickListener pick=v->\{mode\[0\]=(\w+);[^}]*\};',sheet)
+    if mode_match:
+        line_start=sheet.rfind("\n",0,mode_match.start())+1
+        block_end=sheet.index("};",mode_match.start())+2
+        indent=re.match(r'[ \t]*',sheet[line_start:]).group(0)
+        value=mode_match.group(1)
+        replacement=f'''{indent}final int selectedMode={value};
+{indent}View.OnClickListener modeClick=v->{{mode[0]=selectedMode;refresh[0].run();CadenceUiSounds.play(this,"select");}};
+{indent}wireFocusModeTree(tile,modeClick);'''
+        sheet=sheet[:line_start]+replacement+sheet[block_end:]
+    else: raise RuntimeError("No mode tile listener found; legacy alpha-only handler not repaired")
+s=s[:a]+sheet+s[b:]
 s=s[:a]+sheet+s[b:]
 
 # Enforce explicit independence in source validation.
