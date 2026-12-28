@@ -421,7 +421,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m py_compile ../tools/cadence_v93_focus_only_rhythm_allowance_blocks.py
-          python3 ../tools/cadence_v92_rhythm_app_cards_penrose.py
+          python3 ../tools/cadence_v93_focus_only_rhythm_allowance_blocks.py
           grep -q 'Choose apps to block' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'Choose apps for daily allowances' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           ! grep -q 'Choose daily allowance apps' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
@@ -473,7 +473,6 @@ jobs:
           grep -Fq 'Choose apps for daily allowances' /tmp/cadence-dex-strings.txt
           ! grep -Fq 'Choose daily allowance apps' /tmp/cadence-dex-strings.txt
           grep -Fq 'Choose apps to block' /tmp/cadence-dex-strings.txt
-          grep -Fq 'Choose apps for daily allowances' /tmp/cadence-dex-strings.txt
           grep -Fq 'daily_allowance_packages' /tmp/cadence-dex-strings.txt
           echo 'PASS: packaged APK contains custom category selector and complete Active Focus UI'
       - name: Upload rebuilt APK
