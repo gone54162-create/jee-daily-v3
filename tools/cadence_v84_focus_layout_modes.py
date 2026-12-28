@@ -58,12 +58,15 @@ sheet=sheet.replace('''            if(CadenceEnforcement.focusSelectedPackages(t
 ''','')
 sheet=sheet.replace('''            if(CadenceEnforcement.focusSelectedPackages(this).isEmpty()){dialog.dismiss();show("focus_apps");return;}''','')
 # Strengthen mode hit targets: every visible part of each tab routes to the same selection callback.
-old='''            tile.setOnClickListener(v->{mode[0]=index;refresh[0].run();});'''
-new='''            View.OnClickListener chooseMode=v->{mode[0]=index;refresh[0].run();CadenceUiSounds.play(this,"select");};
+pattern=r'(?m)^\\s*tile\\.setOnClickListener\\(v->\\{mode\\[0\\]=(\\w+);.*?\\}\\);'
+match=re.search(pattern,sheet)
+if not match:
+    raise RuntimeError("Session mode tab handler missing; candidates: "+repr([line.strip() for line in sheet.splitlines() if "mode[0]" in line or "setOnClickListener" in line][:12]))
+index_name=match.group(1)
+new=f'''            View.OnClickListener chooseMode=v->{{mode[0]={index_name};refresh[0].run();CadenceUiSounds.play(this,"select");}};
             tile.setClickable(true);tile.setFocusable(true);tile.setOnClickListener(chooseMode);
             symbol.setOnClickListener(chooseMode);title.setOnClickListener(chooseMode);hint.setOnClickListener(chooseMode);'''
-if old not in sheet: raise RuntimeError("Session mode tab click handler not found")
-sheet=sheet.replace(old,new,1)
+sheet=sheet[:match.start()]+new+sheet[match.end():]
 # More obvious active-state contrast and selection feedback.
 old='''                tabTitles[i].setTextColor(active?WHITE:0xffc9c0d2);'''
 new='''                tabTitles[i].setTextColor(active?WHITE:0xffaaa1b5);
