@@ -71,9 +71,9 @@ if not m:
     m=re.search(r'(?m)^([ \\t]*)tile\\.setOnClickListener\\(v->\\{mode\\[0\\]=([^;]+);refresh\\[0\\]\\.run\\(\\);[^}]*\\}\\);',sheet)
 if not m: raise RuntimeError("Could not locate actual session-mode callback")
 indent,value=m.group(1),m.group(2)
-replacement=f\'''{indent}final int selectedMode={value};
+replacement=f'''{indent}final int selectedMode={value};
 {indent}View.OnClickListener modeClick=v->{{mode[0]=selectedMode;refresh[0].run();CadenceUiSounds.play(this,"select");}};
-{indent}wireFocusModeTree(tile,modeClick);\'''
+{indent}wireFocusModeTree(tile,modeClick);'''
 sheet=re.sub(r'(?m)^([ \\t]*)tile\\.setClickable\\(true\\);tile\\.setFocusable\\(true\\);tile\\.setOnClickListener\\(pick\\);\\n\\1for\\(int j=0;j<tile\\.getChildCount\\(\\);j\\+\\+\\)tile\\.getChildAt\\(j\\)\\.setOnClickListener\\(pick\\);', '', sheet)
 sheet=sheet[:m.start()]+replacement+sheet[m.end():]
 s=s[:a]+sheet+s[b:]
