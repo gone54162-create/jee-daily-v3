@@ -275,42 +275,18 @@ jobs:
           ! grep -q 'Choose Apps to Block' <(sed -n '/private void renderActiveFocus()/,/private void startActiveTicker/p' app/src/main/java/com/jeedaily/v3/CadenceActivity.java)
           grep -q 'cadence_widget_logo' app/src/main/res/layout/cadence_start_focus_widget.xml
           grep -q 'cadence_widget_background' app/src/main/res/layout/cadence_screen_time_widget.xml
-      - name: Diagnose focus, app classification and Pomodoro UI source
+      - name: Apply v82 pre-focus and Screen Time UX repairs
         working-directory: android-project
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          p=Path('app/src/main/java/com/jeedaily/v3/CadenceActivity.java')
-          s=p.read_text()
-          def method(sig):
-              a=s.find(sig)
-              if a<0: print('MISSING METHOD',sig); return
-              b=s.find('{',a); depth=0; quote=False; esc=False
-              for i in range(b,len(s)):
-                  c=s[i]
-                  if quote:
-                      if esc: esc=False
-                      elif c=='\\\\': esc=True
-                      elif c=='"': quote=False
-                      continue
-                  if c=='"': quote=True
-                  elif c=='{': depth+=1
-                  elif c=='}':
-                      depth-=1
-                      if depth==0: print('\\n===== '+sig+' =====\\n'+s[a:i+1]+'\\n'); return
-          for sig in ['private void renderApps()', 'private void showSessionSheet()', 'private void renderActiveFocus()', 'private void showInlineCategoryPicker(String pkg)', 'private void showAppAllowanceDialog(String pkg)', 'private void renderScreenTime()']:
-              method(sig)
-          for token in ['LONG BREAK AFTER','longBreakAfter','showActiveFocusSettings','focusSelectedPackages']:
-              print('\\n===== TOKEN '+token+' =====')
-              pos=0; n=0
-              while True:
-                  pos=s.find(token,pos)
-                  if pos<0 or n>=5: break
-                  print(s[max(0,pos-1200):pos+1800]);pos+=len(token);n+=1
-          e=Path('app/src/main/java/com/jeedaily/v3/CadenceEnforcement.java').read_text()
-          for token in ['dailyLimitMinutes','setDailyLimitMinutes','selectedPackages','saveSelectedPackages','appCategory']:
-              pos=e.find(token); print('\\n===== ENFORCEMENT '+token+' =====\\n'+(e[max(0,pos-800):pos+1800] if pos>=0 else 'NOT FOUND'))
-          PY
+          set -euo pipefail
+          python3 -m py_compile ../tools/cadence_v82_focus_prestart_repair.py
+          python3 ../tools/cadence_v82_focus_prestart_repair.py
+          grep -q 'versionCode 82' app/build.gradle
+          grep -q 'CHOOSE APPS TO BLOCK' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'showPomodoroCyclePicker' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'getApplicationIcon(pkg)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'saveSelectedPackages(c,selected)' app/src/main/java/com/jeedaily/v3/CadenceEnforcement.java
+          ! grep -q 'Choose Apps to Block' <(sed -n '/private void renderActiveFocus()/,/private void startActiveTicker/p' app/src/main/java/com/jeedaily/v3/CadenceActivity.java)
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -337,6 +313,6 @@ jobs:
       - name: Upload rebuilt APK
         uses: actions/upload-artifact@v4
         with:
-          name: cadence-cadenza-final-v80
+          name: cadence-cadenza-final-v82
           path: android-project/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
