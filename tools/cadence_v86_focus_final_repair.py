@@ -40,8 +40,8 @@ manifest.write_text(m,encoding="utf-8")
 # each time it reopened, so Timer/Stopwatch visually selected but reset to Pomodoro.
 a,b=span(s,"    private void showSessionSheet()")
 sheet=s[a:b]
-sheet=sheet.replace("final int[] mode={0},focus={25},rest={5},duration={60};",
-'''final int[] mode={Math.max(0,Math.min(2,getSharedPreferences("cadence_v4",MODE_PRIVATE).getInt("session_setup_mode",0)))},focus={25},rest={5},duration={60};''')
+sheet,n=re.subn(r"final int\\[\\] mode=\\{0\\}",'final int[] mode={Math.max(0,Math.min(2,getSharedPreferences("cadence_v4",MODE_PRIVATE).getInt("session_setup_mode",0)))}',sheet,count=1)
+if n!=1: raise RuntimeError("Could not initialize selected session mode from saved preference")
 sheet=sheet.replace("mode[0]=selectedMode;getSharedPreferences(\"cadence_v4\",MODE_PRIVATE).edit().putInt(\"session_setup_mode\",selectedMode).apply();",
                     "mode[0]=selectedMode;getSharedPreferences(\"cadence_v4\",MODE_PRIVATE).edit().putInt(\"session_setup_mode\",selectedMode).apply();")
 if "session_setup_mode" not in sheet:
