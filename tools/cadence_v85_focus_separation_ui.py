@@ -335,6 +335,36 @@ assert 'else if(target.equals("allowance_apps")) renderAllowanceApps();' in s
 assert 'else if(target.equals("focus_apps")) renderFocusApps();' in s
 assert 'private void renderApps()' in s
 
+
+# Managed-device suspension reconciliation must include allowance-only apps too.
+device=ROOT/"CadenceDevicePolicy.java"
+d=device.read_text(encoding="utf-8")
+a,b=span(d," static void reconcileSuspensions(Context c)")
+reconcile=r''' static void reconcileSuspensions(Context c){
+  if(!isDeviceOwner(c)||Build.VERSION.SDK_INT<24)return;
+  boolean focusBlock=CadenceStore.focusActive(c)&&!"stopwatch".equals(CadenceStore.sessionMode(c))&&enabled(c,"advanced_block_split");
+  Set<String> selected=CadenceEnforcement.selectedPackages(c);
+  Set<String> tracked=new java.util.HashSet<>(selected);
+  tracked.addAll(CadenceEnforcement.allowancePackages(c));
+  for(String pkg:tracked){if(pkg==null||pkg.equals(c.getPackageName()))continue;
+   boolean suspend=(selected.contains(pkg)&&focusBlock)||CadenceEnforcement.allowanceExceeded(c,pkg);
+   try{dpm(c).setPackagesSuspended(admin(c),new String[]{pkg},suspend);}catch(Exception ignored){}
+  }
+ }'''
+d=d[:a]+reconcile+d[b:]
+a,b=span(d," static void unsuspendIfManaged(Context c,String pkg)")
+unsuspend=r''' static void unsuspendIfManaged(Context c,String pkg){
+  if(Build.VERSION.SDK_INT<24||!isDeviceOwner(c))return;
+  try{boolean selected=CadenceEnforcement.selectedPackages(c).contains(pkg);
+   boolean focus=selected&&CadenceStore.focusActive(c)&&!"stopwatch".equals(CadenceStore.sessionMode(c))&&enabled(c,"advanced_block_split");
+   boolean limit=CadenceEnforcement.allowanceExceeded(c,pkg);
+   if(!focus&&!limit)dpm(c).setPackagesSuspended(admin(c),new String[]{pkg},false);
+  }catch(Exception ignored){}
+ }'''
+d=d[:a]+unsuspend+d[b:]
+device.write_text(d,encoding="utf-8")
+assert "tracked.addAll(CadenceEnforcement.allowancePackages(c))" in d
+
 # Verify page separation and mode callback wiring in the compiled source tree.
 a,b=span(s,"    private void showSessionSheet()")
 sheet=s[a:b]
