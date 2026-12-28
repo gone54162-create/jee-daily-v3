@@ -327,7 +327,6 @@ else:
         sheet=sheet[:line_start]+replacement+sheet[block_end:]
     else: raise RuntimeError("No mode tile listener found; legacy alpha-only handler not repaired")
 s=s[:a]+sheet+s[b:]
-s=s[:a]+sheet+s[b:]
 
 # Enforce explicit independence in source validation.
 assert 'daily_allowance_packages' in e
