@@ -62,7 +62,10 @@ focus_row='''        TextView focusApps=optionRow("Apps to block for this sessio
         panel.addView(focusApps,m(-1,dp(48),0,dp(10),0,0));
 '''
 if 'TextView focusApps=optionRow(' not in sheet:
-    sheet=sheet.replace('''        Button go=button("Start Focus  ↗");''',focus_row+'''        Button go=button("Start Focus  ↗");''',1)
+    anchor='''        panel.addView(extraOptions,m(-1,-2,0,10,0,0));'''
+    if anchor not in sheet:
+        raise RuntimeError("Session settings insertion point missing")
+    sheet=sheet.replace(anchor,anchor+"\\n"+focus_row.rstrip(),1)
 
 sheet=sheet.replace('show("apps")','show("focus_apps")')
 sheet=sheet.replace('''            if(CadenceEnforcement.focusSelectedPackages(this).isEmpty() && !blockHome[0]){dialog.dismiss();show("focus_apps");return;}
