@@ -65,6 +65,15 @@ if "private void wireFocusModeTree(" not in s:
 
 a,b=span(s,"    private void showSessionSheet()")
 sheet=s[a:b]
+# The v84 picker attached listeners only to the tile and its immediate children.
+# Replace that with recursive wiring so nested labels/icons also select the mode.
+if "tile.setOnClickListener(pick);" in sheet:
+    sheet=sheet.replace("tile.setClickable(true);tile.setFocusable(true);tile.setOnClickListener(pick);",
+                        "wireFocusModeTree(tile,pick);")
+    sheet=re.sub(r"(?m)^[ \t]*for\\(int j=0;j<tile\\.getChildCount\\(\\);j\\+\\+\\)tile\\.getChildAt\\(j\\)\\.setOnClickListener\\(pick\\);\\n?", "", sheet)
+    s=s[:a]+sheet+s[b:]
+elif "wireFocusModeTree(tile,pick);" not in sheet:
+    raise RuntimeError("Focus mode tile listener not found in session sheet")
 
 
 # Rebuild the live session screen with icon-only controls and compact bottom actions.
