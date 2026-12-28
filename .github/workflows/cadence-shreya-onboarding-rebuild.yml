@@ -313,6 +313,15 @@ jobs:
           tail -n 2 /tmp/apk-zip-test.txt
           "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/apksigner" verify --print-certs "$APK"
           sha256sum "$APK"
+          # Validate the actual packaged DEX, not just the pre-build Java source.
+          mkdir -p /tmp/cadence-dex-check
+          unzip -oq "$APK" 'classes*.dex' -d /tmp/cadence-dex-check
+          cat /tmp/cadence-dex-check/classes*.dex | strings > /tmp/cadence-dex-strings.txt
+          grep -Fq 'SCREEN TIME  /  APP CATEGORY' /tmp/cadence-dex-strings.txt
+          grep -Fq 'Where should this app be counted?' /tmp/cadence-dex-strings.txt
+          grep -Fq 'Stay with the task.' /tmp/cadence-dex-strings.txt
+          grep -Fq 'TIME REMAINING' /tmp/cadence-dex-strings.txt
+          echo 'PASS: packaged APK contains custom category selector and complete Active Focus UI'
       - name: Upload rebuilt APK
         uses: actions/upload-artifact@v4
         with:
