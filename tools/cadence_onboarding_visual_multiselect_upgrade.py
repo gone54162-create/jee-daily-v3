@@ -249,69 +249,60 @@ JAVA.write_text(s)
 print("Installed approved Shreya pose atlas, full-screen cinematic staging and QA multi-select.")
 
 
-# Repair the onboarding mascot integration: the checked-in atlas currently
-# contains a single opaque purple tile, so slicing it produces purple blocks.
-# Reuse the existing procedural Shreya character already used by Cadence; it
-# has mood-specific pose sequences, gestures and expressions and needs no
-# placeholder bitmap or new artwork.
+# Render the user's approved nine-pose atlas in onboarding. The previous fallback
+# deliberately replaced atlas slicing with a procedural stand-in; the checked-in
+# atlas is now the correct transparent, full-colour 3x3 pose sheet.
 java = JAVA.read_text()
-java = java.replace("    private android.graphics.Bitmap[] approvedShreyaPoses;" + chr(10), "")
-start = java.find("    // Approved nine-pose Shreya artwork:")
+field = "    private android.graphics.Bitmap[] approvedShreyaPoses;\\n"
+if field.strip() not in java:
+    anchor = "    private android.widget.FrameLayout shreyaOnboardingArt("
+    if anchor not in java: raise SystemExit("Onboarding art method anchor missing")
+    java = java.replace(anchor, field + anchor, 1)
+start = java.find("    private android.widget.FrameLayout shreyaOnboardingArt(")
 end = java.find("    private String shreyaMoodForPage(String target){", start)
 if start < 0 or end < 0:
-    raise SystemExit("Broken Shreya atlas helper anchors; refusing to patch")
-helper = r'''
-    // Onboarding uses the same animated, mood-aware Shreya character as the companion.
-    // This avoids rendering the invalid single-colour atlas as a large purple tile.
+    raise SystemExit("Onboarding art method boundary missing")
+helper = r'''    private android.graphics.Bitmap[] approvedShreyaPoseFrames(){
+        if(approvedShreyaPoses!=null)return approvedShreyaPoses;
+        android.graphics.Bitmap atlas=android.graphics.BitmapFactory.decodeResource(getResources(),R.drawable.shreya_approved_poses);
+        if(atlas==null)throw new IllegalStateException("Approved Shreya pose atlas is missing");
+        if(atlas.getWidth()<3||atlas.getHeight()<3)throw new IllegalStateException("Approved Shreya pose atlas is invalid");
+        approvedShreyaPoses=new android.graphics.Bitmap[9];
+        for(int row=0;row<3;row++)for(int col=0;col<3;col++){
+            int left=col*atlas.getWidth()/3,top=row*atlas.getHeight()/3;
+            int right=(col+1)*atlas.getWidth()/3,bottom=(row+1)*atlas.getHeight()/3;
+            approvedShreyaPoses[row*3+col]=android.graphics.Bitmap.createBitmap(atlas,left,top,right-left,bottom-top);
+        }
+        return approvedShreyaPoses;
+    }
+    private int approvedShreyaPoseForMood(String mood){
+        if("welcome".equals(mood))return 0;
+        if("thinking".equals(mood))return 1;
+        if("reflective".equals(mood))return 2;
+        if("guide".equals(mood)||"explain".equals(mood))return 3;
+        if("concern".equals(mood))return 4;
+        if("reassure".equals(mood))return 7;
+        if("celebrate".equals(mood))return 8;
+        if("curious".equals(mood))return 6;
+        return 5;
+    }
     private android.widget.FrameLayout shreyaOnboardingArt(String mood,int widthDp,int heightDp){
         android.widget.FrameLayout frame=new android.widget.FrameLayout(this);
         frame.setClipChildren(false);frame.setClipToPadding(false);
-        ShreyaMascotView character=new ShreyaMascotView(this,mood);
+        android.widget.ImageView character=new android.widget.ImageView(this);
+        character.setImageBitmap(approvedShreyaPoseFrames()[approvedShreyaPoseForMood(mood)]);
+        character.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        character.setAdjustViewBounds(true);
         frame.addView(character,new android.widget.FrameLayout.LayoutParams(-1,-1));
-        String mark="welcome".equals(mood)?"✦":"thinking".equals(mood)?"💭":"celebrate".equals(mood)?"🌟":"concern".equals(mood)?"!":"guide".equals(mood)?"✧":"💜";
-        android.widget.TextView moodMark=txt(mark,12,0xfff0d7ff,true);
-        moodMark.setGravity(Gravity.CENTER);moodMark.setBackground(bg(0xff4a3264,20));
-        android.widget.FrameLayout.LayoutParams badge=new android.widget.FrameLayout.LayoutParams(dp(24),dp(24),Gravity.TOP|Gravity.RIGHT);
-        badge.topMargin=dp(2);badge.rightMargin=dp(2);frame.addView(moodMark,badge);
-        frame.setOnClickListener(v->character.nextPose());
-        frame.setContentDescription("Shreya animated mascot with mood-specific poses and gestures");
+        frame.setContentDescription("Shreya, approved illustrated pose: "+mood);
         return frame;
     }
 '''
-java = java[:start] + helper + "\n" + java[end:]
+java=java[:start]+helper+"\\n"+java[end:]
+# The cinematic interludes must use the same approved pose renderer as dialogue steps.
+java=java.replace("android.widget.FrameLayout shreya=shreyaAvatarFrame(mood,dp(step==9?124:step==10?142:116),dp(step==9?124:step==10?142:116));",
+                  "android.widget.FrameLayout shreya=shreyaOnboardingArt(mood,dp(step==9?124:step==10?142:116),dp(step==9?124:step==10?142:116));",1)
+if "R.drawable.shreya_approved_poses" not in java or "approvedShreyaPoseForMood" not in java:
+    raise SystemExit("Approved Shreya atlas integration check failed")
 JAVA.write_text(java)
-print("Replaced invalid atlas slicing with the existing mood-aware animated Shreya character.")
-
-
-# Cinematic composition repair: reserve the upper stage for the narrative set-piece
-# and let Shreya anchor the lower edge without covering the visual metaphor.
-java = JAVA.read_text()
-old_center = "float t=(System.currentTimeMillis()-start)/1000f, cx=w*.5f, cy=h*.46f;"
-new_center = "float t=(System.currentTimeMillis()-start)/1000f, cx=w*.5f, cy=h*.34f;"
-if old_center not in java:
-    raise SystemExit("OnboardingVisual center anchor missing; refusing unsafe composition edit")
-java = java.replace(old_center, new_center, 1)
-old_mascot = "new android.widget.FrameLayout.LayoutParams(dp(250),dp(300),mascotGravity)"
-new_mascot = "new android.widget.FrameLayout.LayoutParams(dp(166),dp(188),mascotGravity)"
-if old_mascot not in java:
-    raise SystemExit("Cinematic Shreya size anchor missing")
-java = java.replace(old_mascot, new_mascot, 1)
-
-# Scene 10: reveal the silhouette from particles upward instead of showing a
-# complete static profile immediately. Orbiting distraction glyphs remain clear.
-scene_anchor = "}else if(scene==1){"
-scene_start = java.find(scene_anchor)
-head_anchor = "android.graphics.Path head=new android.graphics.Path();"
-head_pos = java.find(head_anchor, scene_start)
-glyph_anchor = 'String[] glyphs={"▶","◎","✦","⌁","▣"};'
-glyph_pos = java.find(glyph_anchor, head_pos)
-if scene_start < 0 or head_pos < 0 or glyph_pos < 0:
-    raise SystemExit("Distraction-scene animation anchors missing")
-reveal = """float buildProgress=Math.max(0f,Math.min(1f,t/1.8f));
-                c.save();
-                c.clipRect(cx-dp(76),cy+dp(78)-dp(156)*buildProgress,cx+dp(76),cy+dp(80));
-                """
-java = java[:head_pos] + reveal + java[head_pos:glyph_pos] + "c.restore();\n                " + java[glyph_pos:]
-
-JAVA.write_text(java)
-print("Raised cinematic artwork, reduced Shreya's overlay footprint, and added an upward particle-build reveal.")
+print("Onboarding now renders the nine approved Shreya poses instead of the procedural fallback.")
