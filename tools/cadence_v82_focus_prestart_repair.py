@@ -266,4 +266,4 @@ assert 'INSTALLED' in activity and 'getApplicationIcon(pkg)' in activity
 assert 'new android.app.AlertDialog.Builder(this)\n            .setTitle("Classify "' not in activity
 assert 'versionCode 82' in g
 assert 'saveSelectedPackages(c,selected)' not in e
-print("PASS v82: app chooser before session start, branded icon gallery, allowance auto-classification, category selector, cycle picker")
+print("PASS v82: app chooser before session start, branded icon gallery, independent daily allowance, category selector, cycle picker")
