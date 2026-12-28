@@ -72,10 +72,10 @@ sheet=sheet.replace('''            if(CadenceEnforcement.focusSelectedPackages(t
 ''','')
 sheet=sheet.replace('''            if(CadenceEnforcement.focusSelectedPackages(this).isEmpty()){dialog.dismiss();show("focus_apps");return;}''','')
 # Keep the callback inside the original tab loop so its mode/index/tile locals remain in scope.
-mode_handler=re.search(r'(?m)^([ \\t]*)tile\\.setOnClickListener[^\\n]*mode\\[0\\][^\\n]*refresh\\[0\\]\\.run\\(\\)[^\\n]*;',sheet)
+mode_handler=re.search(r'(?m)^([ \t]*)tile\.setOnClickListener[^\n]*mode\[0\][^\n]*refresh\[0\]\.run\(\)[^\n]*;',sheet)
 if mode_handler:
     indent=mode_handler.group(1)
-    value=re.search(r'mode\\[0\\]\\s*=\\s*(\\w+)',mode_handler.group(0)).group(1)
+    value=re.search(r'mode\[0\]\s*=\s*(\w+)',mode_handler.group(0)).group(1)
     new_handler=f'''{indent}View.OnClickListener pick=v->{{mode[0]={value};refresh[0].run();CadenceUiSounds.play(this,"select");}};
 {indent}tile.setClickable(true);tile.setFocusable(true);tile.setOnClickListener(pick);
 {indent}for(int j=0;j<tile.getChildCount();j++)tile.getChildAt(j).setOnClickListener(pick);'''
