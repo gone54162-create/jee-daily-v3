@@ -405,6 +405,17 @@ jobs:
           assert 'versionCode 90' in s and "versionName '1.90'" in s
           print('PASS: v90 version metadata')
           PY
+      - name: Apply v91 Android app visibility and responsive Penrose repair
+        working-directory: android-project
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ../tools/cadence_v91_real_picker_penrose_repair.py
+          python3 ../tools/cadence_v91_real_picker_penrose_repair.py
+          grep -q 'android.permission.QUERY_ALL_PACKAGES' app/src/main/AndroidManifest.xml
+          grep -q 'versionCode 91' app/build.gradle
+          grep -q "versionName '1.91'" app/build.gradle
+          grep -q 'queryIntentActivities(launcher' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'new android.widget.FrameLayout.LayoutParams(-1,dp(286),Gravity.CENTER)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -454,6 +465,6 @@ jobs:
       - name: Upload rebuilt APK
         uses: actions/upload-artifact@v4
         with:
-          name: cadence-cadenza-v1.90
+          name: cadence-cadenza-v1.91
           path: android-project/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
