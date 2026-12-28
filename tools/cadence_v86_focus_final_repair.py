@@ -117,7 +117,7 @@ s=s[:pick_a]+pick+s[pick_b:]
 gradle=Path("app/build.gradle")
 g=gradle.read_text(encoding="utf-8")
 g=re.sub(r"versionCode\\s+\\d+","versionCode 86",g,count=1)
-g=re.sub(r"versionName\\s+['\\"][^'\\"]+['\\"]","versionName '1.86'",g,count=1)
+g=re.sub(r"""versionName\s+['"][^'"]+['"]""","versionName '1.86'",g,count=1)
 gradle.write_text(g,encoding="utf-8")
 
 # Structural checks: mode state persists, all three branches remain distinct, and
