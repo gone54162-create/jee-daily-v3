@@ -383,6 +383,28 @@ jobs:
           grep -q 'CadenceEnforcement.allowancePackages(this)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'CadenceEnforcement.saveAllowancePackages(this,chosen)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'dp(284),dp(246)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+      - name: Apply v90 Cadenza app-picker identity and Penrose repair
+        working-directory: android-project
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ../tools/cadence_v90_picker_penrose_repair.py
+          python3 ../tools/cadence_v90_picker_penrose_repair.py
+          grep -q 'check.setTag(pkg)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'cadenceSelectableApps(pm)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'updateActiveSessionPenrose(mode)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'CadenceStore.startStopwatch(this)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'CadenceStore.startFocus(this,duration[0])' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p=Path('app/build.gradle')
+          s=p.read_text()
+          s=re.sub(r'versionCode\\s+\\d+', 'versionCode 90', s, count=1)
+          s=re.sub(r"versionName\\s+['\\\"][^'\\\"]+['\\\"]", "versionName '1.90'", s, count=1)
+          p.write_text(s)
+          assert 'versionCode 90' in s and "versionName '1.90'" in s
+          print('PASS: v90 version metadata')
+          PY
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
