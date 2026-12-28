@@ -323,6 +323,18 @@ jobs:
           grep -q 'active_focus_blocked_packages' app/src/main/java/com/jeedaily/v3/CadenceEnforcement.java
           grep -q 'focus_apps' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'Save for this Focus session' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+      - name: Apply v85 Focus separation, mode hit-target and compact control repair
+        working-directory: android-project
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ../tools/cadence_v85_focus_separation_ui.py
+          python3 ../tools/cadence_v85_focus_separation_ui.py
+          grep -q 'versionCode 85' app/build.gradle
+          grep -q 'active_focus_blocked_packages' app/src/main/java/com/jeedaily/v3/CadenceEnforcement.java
+          grep -q 'focus_apps' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'wireFocusModeTree(tile,modeClick)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'focusIconOnly("◈","Scene")' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'new LinearLayout.LayoutParams(dp(116),dp(36))' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -357,10 +369,15 @@ jobs:
           grep -Fq 'TIME REMAINING' /tmp/cadence-dex-strings.txt
           grep -Fq 'Apps to block' /tmp/cadence-dex-strings.txt
           grep -Fq 'Save for this Focus session' /tmp/cadence-dex-strings.txt
+          grep -Fq 'Scene' /tmp/cadence-dex-strings.txt
+          grep -Fq 'Sound' /tmp/cadence-dex-strings.txt
+          grep -Fq 'End session' /tmp/cadence-dex-strings.txt
+          grep -Fq 'wireFocusModeTree' /tmp/cadence-dex-strings.txt
+          grep -Fq 'focusIconOnly' /tmp/cadence-dex-strings.txt
           echo 'PASS: packaged APK contains custom category selector and complete Active Focus UI'
       - name: Upload rebuilt APK
         uses: actions/upload-artifact@v4
         with:
-          name: cadence-cadenza-final-v84
+          name: cadence-cadenza-final-v85
           path: android-project/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
