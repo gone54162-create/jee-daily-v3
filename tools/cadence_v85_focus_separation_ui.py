@@ -153,7 +153,7 @@ active=r'''    private void renderActiveFocus() {
         end.setOnClickListener(v->showEndFocusDialog());
         if(CadenceStore.strictMode(this)){
             end.setVisibility(View.GONE);
-            TextView lock=note("STRICT MODE IS ON · Normal exit is locked until the timer completes.");
+            View lock=note("STRICT MODE IS ON · Normal exit is locked until the timer completes.");
             content.addView(lock,m(-1,-2,0,dp(6),0,0));
             Button emergency=button("Emergency override");emergency.setTextSize(11);emergency.setAlpha(.72f);
             content.addView(emergency,m(-1,dp(36),0,dp(6),0,0));emergency.setOnClickListener(v->showEndFocusDialog());
@@ -311,7 +311,7 @@ if mode_match:
     indent=re.match(r'[ \t]*',sheet[line_start:]).group(0)
     value=mode_match.group(1)
     replacement=f'''{indent}final int selectedMode={value};
-{indent}View.OnClickListener modeClick=v->{{mode[0]=selectedMode;refresh[0].run();CadenceUiSounds.play(this,"select");}};
+{indent}View.OnClickListener modeClick=v->{{mode[0]=selectedMode;refreshSessionOptions();CadenceUiSounds.play(this,"select");}};
 {indent}wireFocusModeTree(tile,modeClick);'''
     sheet=sheet[:mode_match.start()]+replacement+sheet[mode_match.end():]
 else:
