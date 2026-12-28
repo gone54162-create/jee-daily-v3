@@ -62,10 +62,10 @@ focus_row='''        TextView focusApps=optionRow("Apps to block for this sessio
         panel.addView(focusApps,m(-1,dp(48),0,dp(10),0,0));
 '''
 if 'TextView focusApps=optionRow(' not in sheet:
-    match=re.search(r'(?m)^(\\s*)go\\.setOnClickListener\\(v->',sheet)
+    match=re.search(r'(?m)^(\s*)go\.setOnClickListener\(v->',sheet)
     if not match:
         raise RuntimeError("Session start handler insertion point missing")
-    sheet=sheet[:match.start()]+focus_row+"\\n"+sheet[match.start():]
+    sheet=sheet[:match.start()]+focus_row+"\n"+sheet[match.start():]
 
 sheet=sheet.replace('show("apps")','show("focus_apps")')
 sheet=sheet.replace('''            if(CadenceEnforcement.focusSelectedPackages(this).isEmpty() && !blockHome[0]){dialog.dismiss();show("focus_apps");return;}
