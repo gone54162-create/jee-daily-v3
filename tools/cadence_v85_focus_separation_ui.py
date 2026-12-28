@@ -72,8 +72,8 @@ if "tile.setOnClickListener(pick);" in sheet:
                         "wireFocusModeTree(tile,pick);")
     sheet=re.sub(r"(?m)^[ \t]*for\\(int j=0;j<tile\\.getChildCount\\(\\);j\\+\\+\\)tile\\.getChildAt\\(j\\)\\.setOnClickListener\\(pick\\);\\n?", "", sheet)
     s=s[:a]+sheet+s[b:]
-elif "wireFocusModeTree(tile,pick);" not in sheet:
-    raise RuntimeError("Focus mode tile listener not found in session sheet")
+elif "mode[0]" not in sheet or "refresh[0].run()" not in sheet:
+    raise RuntimeError("Focus mode selector callback is missing")
 
 
 # Rebuild the live session screen with icon-only controls and compact bottom actions.
