@@ -352,6 +352,15 @@ jobs:
           grep -q 'styleCadenceNumberPicker' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'focus_apps' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'active_focus_blocked_packages' app/src/main/java/com/jeedaily/v3/CadenceEnforcement.java
+      - name: Repair Blocks page regression and truly bottom-anchor Active Focus controls
+        working-directory: android-project
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ../tools/cadence_v87_blocks_and_focus_layout_repair.py
+          python3 ../tools/cadence_v87_blocks_and_focus_layout_repair.py
+          grep -q 'focusBottomSpacer.setLayoutParams(new LinearLayout.LayoutParams(1,remaining))' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'CadenceEnforcement.selectedPackages(this)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'CadenceEnforcement.allowancePackages(this)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -401,6 +410,6 @@ jobs:
       - name: Upload rebuilt APK
         uses: actions/upload-artifact@v4
         with:
-          name: cadence-cadenza-final-v86
+          name: cadence-cadenza-final-v87
           path: android-project/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
