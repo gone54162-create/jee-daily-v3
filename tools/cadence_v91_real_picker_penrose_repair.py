@@ -91,8 +91,13 @@ for sig in ("    private void renderFocusApps()","    private void renderAllowan
 # 284x246 view was wider than its padded parent and therefore clipped/off-centre.
 a,b=span(s,"    private void renderActiveFocus()")
 focus=s[a:b]
-focus=focus.replace("content.setPadding(dp(20),dp(18),dp(20),dp(24));content.setGravity(Gravity.CENTER_HORIZONTAL);",
-                    "content.setPadding(0,dp(14),0,dp(20));content.setGravity(Gravity.CENTER_HORIZONTAL);")
+# Remove any previous horizontal inset that made the Penrose viewport wider than its parent.
+focus,n=re.subn(r"content\\.setPadding\\([^;]+\\);", "content.setPadding(0,dp(14),0,dp(20));", focus, count=1)
+if n==0:
+    focus=focus.replace("{", "{\\n        content.setPadding(0,dp(14),0,dp(20));", 1)
+if "content.setGravity(Gravity.CENTER_HORIZONTAL)" not in focus:
+    focus=focus.replace("content.setPadding(0,dp(14),0,dp(20));",
+                        "content.setPadding(0,dp(14),0,dp(20));content.setGravity(Gravity.CENTER_HORIZONTAL);",1)
 focus=focus.replace("new android.widget.FrameLayout.LayoutParams(dp(284),dp(246),Gravity.CENTER)",
                     "new android.widget.FrameLayout.LayoutParams(-1,dp(286),Gravity.CENTER)")
 focus=focus.replace("content.addView(dial,m(-1,dp(258),0,0,0,4));",
