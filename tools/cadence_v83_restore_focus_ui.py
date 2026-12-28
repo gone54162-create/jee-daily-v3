@@ -115,6 +115,19 @@ active = r'''    private void renderActiveFocus() {
     }'''
 s = replace_method(s, "    private void renderActiveFocus() {", active)
 
+# Re-apply the exact branded category dialog from v82. This guards against any
+# earlier legacy polish pass restoring the native Android AlertDialog afterwards.
+import ast
+v82_tree = ast.parse(Path("../tools/cadence_v82_focus_prestart_repair.py").read_text(encoding="utf-8"))
+category_method = None
+for node in ast.walk(v82_tree):
+    if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "category_method" for t in node.targets):
+        category_method = ast.literal_eval(node.value)
+        break
+if not category_method:
+    raise RuntimeError("Could not recover the approved custom category selector from v82")
+s = replace_method(s, "    private void showInlineCategoryPicker(String pkg) {", category_method)
+
 # Confirm the category selector is the custom Cadence dialog, not Android's AlertDialog.
 start = s.index("    private void showInlineCategoryPicker(String pkg)")
 brace = s.index("{", start)
