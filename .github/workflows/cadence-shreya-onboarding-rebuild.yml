@@ -468,8 +468,9 @@ jobs:
           grep -Fq 'focusBottomSpacer' /tmp/cadence-dex-strings.txt
           grep -Fq 'session_setup_mode' /tmp/cadence-dex-strings.txt
           grep -Fq 'styleCadenceNumberPicker' /tmp/cadence-dex-strings.txt
-          grep -Fq 'Daily allowance apps' /tmp/cadence-dex-strings.txt
-          grep -Fq 'Choose apps for daily allowances' /tmp/cadence-dex-strings.txt
+          grep -Fq 'Choose daily allowance apps' /tmp/cadence-dex-strings.txt
+          grep -Fq 'Choose apps to block' /tmp/cadence-dex-strings.txt
+          ! grep -Fq 'Choose apps for daily allowances' /tmp/cadence-dex-strings.txt
           grep -Fq 'daily_allowance_packages' /tmp/cadence-dex-strings.txt
           echo 'PASS: packaged APK contains custom category selector and complete Active Focus UI'
       - name: Upload rebuilt APK
