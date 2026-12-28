@@ -163,7 +163,14 @@ if "static Set<String> allowancePackages(Context c)" not in e:
     if idx<0: raise RuntimeError("Could not locate enforcement preference helpers")
     methods=r'''
     static Set<String> allowancePackages(Context c){
-        return new HashSet<>(prefs(c).getStringSet("daily_allowance_packages",new HashSet<String>()));
+        android.content.SharedPreferences p=prefs(c);
+        Set<String> saved=new HashSet<>(p.getStringSet("daily_allowance_packages",new HashSet<String>()));
+        if(saved.isEmpty()){
+            for(String key:p.getAll().keySet())if(key.startsWith("daily_limit_"))saved.add(key.substring("daily_limit_".length()));
+            if(p.getBoolean("youtube_allowance_enabled",false))saved.add(YOUTUBE);
+            if(!saved.isEmpty())p.edit().putStringSet("daily_allowance_packages",new HashSet<>(saved)).apply();
+        }
+        return saved;
     }
     static void saveAllowancePackages(Context c,Set<String> packages){
         prefs(c).edit().putStringSet("daily_allowance_packages",new HashSet<>(packages)).apply();
