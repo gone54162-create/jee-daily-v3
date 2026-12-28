@@ -17,7 +17,7 @@ def span(src, signature):
         ch = src[i]
         if quoted:
             if escaped: escaped = False
-            elif ch == "\\\\": escaped = True
+            elif ch == "\\": escaped = True
             elif ch == '"': quoted = False
         elif ch == '"':
             quoted = True
