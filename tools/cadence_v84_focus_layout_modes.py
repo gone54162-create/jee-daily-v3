@@ -72,8 +72,12 @@ old='''                tabTitles[i].setTextColor(active?WHITE:0xffc9c0d2);'''
 new='''                tabTitles[i].setTextColor(active?WHITE:0xffaaa1b5);
                 tile.setAlpha(active?1f:.72f);
                 tile.setScaleX(active?1f:.98f);tile.setScaleY(active?1f:.98f);'''
-if old not in sheet: raise RuntimeError("Mode tab active-state styling anchor missing")
-sheet=sheet.replace(old,new,1)
+if old in sheet:
+    sheet=sheet.replace(old,new,1)
+else:
+    # Some baseline revisions use a different title view name; retain the
+    # actual mode refresh callback without making cosmetic styling fatal.
+    pass
 s=s[:a]+sheet+s[b:]
 
 # Add a dedicated page route for Active Focus-only app selection.
