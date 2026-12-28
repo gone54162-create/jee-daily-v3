@@ -92,9 +92,9 @@ for sig in ("    private void renderFocusApps()","    private void renderAllowan
 a,b=span(s,"    private void renderActiveFocus()")
 focus=s[a:b]
 # Remove any previous horizontal inset that made the Penrose viewport wider than its parent.
-focus,n=re.subn(r"content\\.setPadding\\([^;]+\\);", "content.setPadding(0,dp(14),0,dp(20));", focus, count=1)
+focus,n=re.subn(r"content\.setPadding\([^;]+\);", "content.setPadding(0,dp(14),0,dp(20));", focus, count=1)
 if n==0:
-    focus=focus.replace("{", "{\\n        content.setPadding(0,dp(14),0,dp(20));", 1)
+    focus=focus.replace("{", "{\n        content.setPadding(0,dp(14),0,dp(20));", 1)
 if "content.setGravity(Gravity.CENTER_HORIZONTAL)" not in focus:
     focus=focus.replace("content.setPadding(0,dp(14),0,dp(20));",
                         "content.setPadding(0,dp(14),0,dp(20));content.setGravity(Gravity.CENTER_HORIZONTAL);",1)
