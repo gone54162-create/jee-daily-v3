@@ -337,6 +337,7 @@ jobs:
           grep -q 'daily_allowance_packages' app/src/main/java/com/jeedaily/v3/CadenceEnforcement.java
           grep -q 'allowance_apps' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'renderAllowanceApps' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'tracked.addAll(CadenceEnforcement.allowancePackages(c))' app/src/main/java/com/jeedaily/v3/CadenceDevicePolicy.java
           grep -q 'new LinearLayout.LayoutParams(dp(116),dp(36))' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
