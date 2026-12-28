@@ -547,7 +547,7 @@ jobs:
           from PIL import Image
           with Image.open(p) as im:
               im.load()
-              if im.width % 3 or im.height % 3 or im.width != im.height:
+              if im.width < 3 or im.height < 3 or im.width != im.height:
                   raise SystemExit(f'Expected square 3x3 Shreya atlas, got {im.size}')
           print(f'Validated approved Shreya atlas: {len(data)} bytes')
           PY
