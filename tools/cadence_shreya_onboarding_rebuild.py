@@ -154,7 +154,7 @@ new_method = r'''
         TextView skipForNow=txt("Skip onboarding for now  ↗",10,0xffbba8d5,true);
         skipForNow.setGravity(Gravity.CENTER);skipForNow.setPadding(dp(8),dp(7),dp(8),dp(7));
         skipForNow.setOnClickListener(v->{
-            p.edit().putBoolean("completed",true).putBoolean("skipped_once",true).putInt("step",17).remove("story_step").remove("resume_step").apply();
+            p.edit().putBoolean("completed",true).putBoolean("skipped_once",true).remove("story_step").remove("resume_step").apply();
             stopCinematicScore();CadenceUiSounds.play(this,"select");show("focus");
         });
         controls.addView(skipForNow,m(-1,dp(32),0,dp(3),0,0));
@@ -201,6 +201,13 @@ elif '&& !target.startsWith("shreya_")' not in s:
     raise SystemExit("Could not isolate Shreya navigation from active Focus redirect")
 
 
+# Preserve the current question index when skipping so setup can be resumed later.
+s=s.replace('intro.addView(desc,m(-1,-2,0,0,0,7));',
+'''intro.addView(desc,m(-1,-2,0,0,0,7));
+        TextView revisit=txt("REVISIT SETUP QUESTIONS  ↗",8,0xffc7b5d9,true);
+        revisit.setPadding(0,dp(5),0,0);
+        revisit.setOnClickListener(v->{shreyaData().edit().putBoolean("completed",false).apply();show("shreya_onboarding");});
+        intro.addView(revisit,m(-1,-2,0,dp(2),0,0));''',1)
 # Replace the character renderer itself: one expressive pose per question, grounded and still.
 avatar = r'''
     private android.widget.FrameLayout shreyaAvatarFrame(String mood,int widthDp,int heightDp){
