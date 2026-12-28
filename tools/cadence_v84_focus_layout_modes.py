@@ -58,7 +58,7 @@ sheet=sheet.replace('''            if(CadenceEnforcement.focusSelectedPackages(t
 ''','')
 sheet=sheet.replace('''            if(CadenceEnforcement.focusSelectedPackages(this).isEmpty()){dialog.dismiss();show("focus_apps");return;}''','')
 # Strengthen mode hit targets: every visible part of each tab routes to the same selection callback.
-pattern=r'(?m)^\\s*tile\\.setOnClickListener\\(v->\\{mode\\[0\\]=(\\w+);.*?\\}\\);'
+pattern=r'(?m)^\s*tile\.setOnClickListener\(v->\{mode\[0\]=(\w+);.*?\}\);'
 match=re.search(pattern,sheet)
 if not match:
     raise RuntimeError("Session mode tab handler missing; candidates: "+repr([line.strip() for line in sheet.splitlines() if "mode[0]" in line or "setOnClickListener" in line][:12]))
