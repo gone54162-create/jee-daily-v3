@@ -140,9 +140,9 @@ if "private void updateActiveSessionPenrose(String mode)" not in s:
     s=s[:pos]+helper2+s[pos:]
 
 # Ensure a stable field exists for the Active Focus renderer and ticker.
-decl=re.search(r"(?m)^\\s*(?:private\\s+)?(?:View|PenroseProgressView)\\s+activeSessionPenrose\\s*;",s)
+decl=re.search(r"(?m)^\\s*(?:private\\s+)?(?:View|PenroseProgressView)\\s+activeSessionPenrose[^;\\n]*;",s)
 if decl:
-    s=s[:decl.start()]+re.sub(r"\\bView\\s+activeSessionPenrose", "PenroseProgressView activeSessionPenrose", decl.group(0))+s[decl.end():]
+    s=s[:decl.start()]+"    private PenroseProgressView activeSessionPenrose;"+s[decl.end():]
 else:
     marker="    private void renderActiveFocus()"
     idx=s.index(marker)
