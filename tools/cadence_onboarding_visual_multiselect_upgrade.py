@@ -253,7 +253,7 @@ print("Installed approved Shreya pose atlas, full-screen cinematic staging and Q
 # deliberately replaced atlas slicing with a procedural stand-in; the checked-in
 # atlas is now the correct transparent, full-colour 3x3 pose sheet.
 java = JAVA.read_text()
-field = "    private android.graphics.Bitmap[] approvedShreyaPoses;\\n"
+field = "    private android.graphics.Bitmap[] approvedShreyaPoses;\n"
 if field.strip() not in java:
     anchor = "    private android.widget.FrameLayout shreyaOnboardingArt("
     if anchor not in java: raise SystemExit("Onboarding art method anchor missing")
@@ -298,7 +298,7 @@ helper = r'''    private android.graphics.Bitmap[] approvedShreyaPoseFrames(){
         return frame;
     }
 '''
-java=java[:start]+helper+"\\n"+java[end:]
+java=java[:start]+helper+"\n"+java[end:]
 # The cinematic interludes must use the same approved pose renderer as dialogue steps.
 java=java.replace("android.widget.FrameLayout shreya=shreyaAvatarFrame(mood,dp(step==9?124:step==10?142:116),dp(step==9?124:step==10?142:116));",
                   "android.widget.FrameLayout shreya=shreyaOnboardingArt(mood,dp(step==9?124:step==10?142:116),dp(step==9?124:step==10?142:116));",1)
