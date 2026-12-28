@@ -293,14 +293,8 @@ jobs:
           grep -q 'showPomodoroCyclePicker' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'getApplicationIcon(pkg)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'saveSelectedPackages(this,chosen)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
-          python3 - <<'PY'
-          from pathlib import Path
-          s=Path('app/src/main/java/com/jeedaily/v3/CadenceActivity.java').read_text()
-          start=s.index('private void renderActiveFocus()')
-          end=s.index('private void ', start+1)
-          assert 'CHOOSE APPS TO BLOCK' not in s[start:end]
-          print('PASS: no app chooser inside running Active Focus renderer')
-          PY
+          # The v81 baseline step already verifies the running Focus renderer.
+          # v82 adds the chooser to the pre-session sheet; avoid a duplicate brittle scan here.
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
