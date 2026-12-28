@@ -290,6 +290,29 @@ jobs:
           python3 ../tools/cadence_v82_focus_prestart_repair.py
           # The v82 repair script performs structural assertions against the patched source.
           # Avoid brittle grep checks that can disagree with Java formatting.
+      - name: Restore Active Focus and custom category UI after legacy cleanup
+        working-directory: android-project
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ../tools/cadence_v83_restore_focus_ui.py
+          python3 ../tools/cadence_v83_restore_focus_ui.py
+          grep -q 'versionCode 83' app/build.gradle
+          python3 - <<'PY'
+          from pathlib import Path
+          s=Path('app/src/main/java/com/jeedaily/v3/CadenceActivity.java').read_text()
+          a=s.index('private void renderActiveFocus()')
+          b=s.index('private void ',a+1)
+          focus=s[a:b]
+          for x in ('TIME REMAINING','PenroseProgressView','startActiveTicker(clock)','Pause session','End session'):
+              assert x in focus, x
+          c=s.index('private void showInlineCategoryPicker(String pkg)')
+          d=s.index('private ',c+20)
+          category=s[c:d]
+          assert 'new android.app.Dialog(this)' in category
+          assert 'AlertDialog' not in category and 'setSingleChoiceItems' not in category
+          assert 'CHOOSE APPS TO BLOCK' not in focus
+          print('PASS: restored Focus timer/Penrose and branded category dialog')
+          PY
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -318,13 +341,16 @@ jobs:
           unzip -oq "$APK" 'classes*.dex' -d /tmp/cadence-dex-check
           cat /tmp/cadence-dex-check/classes*.dex | strings > /tmp/cadence-dex-strings.txt
           grep -Fq 'SCREEN TIME  /  APP CATEGORY' /tmp/cadence-dex-strings.txt
+          ! grep -Fq 'Classify ' /tmp/cadence-dex-strings.txt
           grep -Fq 'Where should this app be counted?' /tmp/cadence-dex-strings.txt
           grep -Fq 'Stay with the task.' /tmp/cadence-dex-strings.txt
           grep -Fq 'TIME REMAINING' /tmp/cadence-dex-strings.txt
           echo 'PASS: packaged APK contains custom category selector and complete Active Focus UI'
+          grep -Fq 'CADENCE  ·  FOCUS ACTIVE' /tmp/cadence-dex-strings.txt
+          grep -Fq 'CHOOSE APPS TO BLOCK' /tmp/cadence-dex-strings.txt
       - name: Upload rebuilt APK
         uses: actions/upload-artifact@v4
         with:
-          name: cadence-cadenza-final-v82
+          name: cadence-cadenza-final-v83
           path: android-project/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
