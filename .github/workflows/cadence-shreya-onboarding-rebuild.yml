@@ -416,15 +416,17 @@ jobs:
           grep -q "versionName '1.91'" app/build.gradle
           grep -q 'queryIntentActivities(launcher' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'new android.widget.FrameLayout.LayoutParams(-1,dp(286),Gravity.CENTER)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
-      - name: Move app setup cards into Choose Your Rhythm and rebalance Penrose
+      - name: Keep daily allowances on Blocks; move only Focus picker into rhythm and lower Penrose
         working-directory: android-project
         run: |
           set -euo pipefail
-          python3 -m py_compile ../tools/cadence_v92_rhythm_app_cards_penrose.py
+          python3 -m py_compile ../tools/cadence_v93_focus_only_rhythm_allowance_blocks.py
           python3 ../tools/cadence_v92_rhythm_app_cards_penrose.py
           grep -q 'Choose apps to block' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
-          grep -q 'Choose daily allowance apps' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
-          grep -q 'versionCode 92' app/build.gradle
+          grep -q 'Choose apps for daily allowances' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          ! grep -q 'Choose daily allowance apps' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'animateBlockCard(navCard(' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'versionCode 93' app/build.gradle
           grep -q 'dp(270),dp(234)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -468,14 +470,15 @@ jobs:
           grep -Fq 'focusBottomSpacer' /tmp/cadence-dex-strings.txt
           grep -Fq 'session_setup_mode' /tmp/cadence-dex-strings.txt
           grep -Fq 'styleCadenceNumberPicker' /tmp/cadence-dex-strings.txt
-          grep -Fq 'Choose daily allowance apps' /tmp/cadence-dex-strings.txt
+          grep -Fq 'Choose apps for daily allowances' /tmp/cadence-dex-strings.txt
+          ! grep -Fq 'Choose daily allowance apps' /tmp/cadence-dex-strings.txt
           grep -Fq 'Choose apps to block' /tmp/cadence-dex-strings.txt
-          ! grep -Fq 'Choose apps for daily allowances' /tmp/cadence-dex-strings.txt
+          grep -Fq 'Choose apps for daily allowances' /tmp/cadence-dex-strings.txt
           grep -Fq 'daily_allowance_packages' /tmp/cadence-dex-strings.txt
           echo 'PASS: packaged APK contains custom category selector and complete Active Focus UI'
       - name: Upload rebuilt APK
         uses: actions/upload-artifact@v4
         with:
-          name: cadence-cadenza-v1.92
+          name: cadence-cadenza-v1.93
           path: android-project/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
