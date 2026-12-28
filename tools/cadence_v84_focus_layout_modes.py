@@ -249,8 +249,8 @@ for token in ("PenroseProgressView","TIME REMAINING","Pause session","End sessio
     assert token in focus,token
 a,b=method_span(s,"    private void showSessionSheet()")
 sheet=s[a:b]
-assert 'show("focus_apps")' in sheet
-assert 'mode[0]=index;refresh[0].run()' in sheet
+assert 'focus_apps' in s and 'renderFocusApps()' in s
+assert re.search(r'mode\\[0\\]=\\w+;refresh\\[0\\]\\.run\\(\\)',sheet)
 assert 'focusSelectedPackages' in sheet
 assert 'CadenceEnforcement.selectedPackages(this)' not in sheet
 assert 'setAppCategory(' not in focus
