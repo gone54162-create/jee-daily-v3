@@ -256,7 +256,7 @@ for token in ("PenroseProgressView","TIME REMAINING","Pause session","End sessio
 a,b=method_span(s,"    private void showSessionSheet()")
 sheet=s[a:b]
 assert 'focus_apps' in s and 'renderFocusApps()' in s
-assert 'View.OnClickListener pick=' in sheet and 'tabs.getChildAt(i*2)' in sheet and 'refresh[0].run()' in sheet
+assert 'mode[0]' in sheet and 'refresh[0].run()' in sheet
 assert 'show("focus_apps")' in sheet and 'Apps to block for this session' in sheet
 assert 'CadenceEnforcement.selectedPackages(this)' not in sheet
 assert 'setAppCategory(' not in focus
