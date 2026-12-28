@@ -66,17 +66,19 @@ if "private void wireFocusModeTree(" not in s:
 a,b=span(s,"    private void showSessionSheet()")
 sheet=s[a:b]
 # Replace the v84 tile callback with a recursive listener on every nested view.
-m=re.search(r'View\\.OnClickListener pick=v->\\{mode\\[0\\]=([^;]+);',sheet)
-if not m: raise RuntimeError("Could not locate v84 mode click callback")
-value=m.group(1)
-line_start=sheet.rfind("\\n",0,m.start())+1
-block_end=sheet.index("};",m.start())+2
-indent=re.match(r'[ \\t]*',sheet[line_start:]).group(0)
-replacement=f\'''{indent}final int selectedMode={value};
+marker="View.OnClickListener pick=v->{mode[0]="
+mpos=sheet.find(marker)
+if mpos<0: raise RuntimeError("Could not locate v84 mode click callback")
+value_start=mpos+len(marker)
+value_end=sheet.find(";",value_start)
+value=sheet[value_start:value_end]
+line_start=sheet.rfind("\n",0,mpos)+1
+block_end=sheet.index("};",mpos)+2
+indent=re.match(r'[ \t]*',sheet[line_start:]).group(0)
+replacement=f'''{indent}final int selectedMode={value};
 {indent}View.OnClickListener modeClick=v->{{mode[0]=selectedMode;refresh[0].run();CadenceUiSounds.play(this,"select");}};
-{indent}wireFocusModeTree(tile,modeClick);\'''
+{indent}wireFocusModeTree(tile,modeClick);'''
 sheet=sheet[:line_start]+replacement+sheet[block_end:]
-sheet=re.sub(r'(?m)^([ \\t]*)tile\\.setClickable\\(true\\);tile\\.setFocusable\\(true\\);tile\\.setOnClickListener\\(pick\\);\\n\\1for\\(int j=0;j<tile\\.getChildCount\\(\\);j\\+\\+\\)tile\\.getChildAt\\(j\\)\\.setOnClickListener\\(pick\\);\\n?', '', sheet)
 s=s[:a]+sheet+s[b:]
 
 # Rebuild the live session screen with icon-only controls and compact bottom actions.
