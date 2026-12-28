@@ -265,5 +265,8 @@ assert 'A long break follows every' in activity
 assert 'INSTALLED' in activity and 'getApplicationIcon(pkg)' in activity
 assert 'new android.app.AlertDialog.Builder(this)\n            .setTitle("Classify "' not in activity
 assert 'versionCode 82' in g
+assert 'saveSelectedPackages(this,chosen)' in activity
+assert 'showInlineCategoryPicker' in activity
+assert 'showPomodoroCyclePicker' in activity
 assert 'saveSelectedPackages(c,selected)' not in e
 print("PASS v82: app chooser before session start, branded icon gallery, independent daily allowance, category selector, cycle picker")
