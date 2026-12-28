@@ -421,7 +421,7 @@ s = s.replace('.setStartDelay(180).setDuration(430)', '.setStartDelay(140).setDu
 
 # Make the cinematic story's skip control skip the entire onboarding, not only one scene.
 import re
-story_skip = r'''skip\\.setOnClickListener\\(v->\\{if\\(scene\\[0\\]<4\\)\\{.*?\\}else\\{.*?\\}\\}\\);'''
+story_skip = r'''skip\.setOnClickListener\(v->\{if\(scene\[0\]<4\)\{.*?\}else\{.*?\}\}\);'''
 story_action = r'''skip.setOnClickListener(v->{
             p.edit().putBoolean("completed",true).putBoolean("skipped_once",true).putInt("step",17).remove("story_step").remove("resume_step").apply();
             stopCinematicScore();CadenceUiSounds.play(this,"select");show("focus");
