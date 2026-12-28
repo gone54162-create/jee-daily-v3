@@ -285,7 +285,7 @@ jobs:
           grep -q 'CHOOSE APPS TO BLOCK' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'showPomodoroCyclePicker' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'getApplicationIcon(pkg)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
-          grep -q 'saveSelectedPackages(c,selected)' app/src/main/java/com/jeedaily/v3/CadenceEnforcement.java
+          grep -q 'saveSelectedPackages(this,chosen)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           ! grep -q 'Choose Apps to Block' <(sed -n '/private void renderActiveFocus()/,/private void startActiveTicker/p' app/src/main/java/com/jeedaily/v3/CadenceActivity.java)
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
