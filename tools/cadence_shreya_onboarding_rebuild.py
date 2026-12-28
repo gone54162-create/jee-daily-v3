@@ -151,6 +151,13 @@ new_method = r'''
             else advance.run();
         });
         controls.addView(next,m(-1,dp(46),0,0,0,4));
+        TextView skipForNow=txt("Skip onboarding for now  ↗",10,0xffbba8d5,true);
+        skipForNow.setGravity(Gravity.CENTER);skipForNow.setPadding(dp(8),dp(7),dp(8),dp(7));
+        skipForNow.setOnClickListener(v->{
+            p.edit().putBoolean("completed",true).putBoolean("skipped_once",true).putInt("step",17).remove("story_step").remove("resume_step").apply();
+            stopCinematicScore();CadenceUiSounds.play(this,"select");show("focus");
+        });
+        controls.addView(skipForNow,m(-1,dp(32),0,dp(3),0,0));
         if(step>0){TextView back=txt("‹  Back",10,0xffb8a9c9,true);back.setGravity(Gravity.CENTER);back.setPadding(0,dp(6),0,0);back.setOnClickListener(v->{p.edit().putInt("step",step-1).apply();show("shreya_onboarding");});controls.addView(back,m(-1,dp(26),0,0,0,0));}
         lower.addView(controls,m(-1,-2,0,dp(6),0,0));
 
@@ -177,8 +184,8 @@ new_method = r'''
 s = replace_method(s, "    private void renderShreyaOnboarding()", new_method)
 
 # Cinematic chapter scenes cannot be skipped; users can still return to review answers.
-s = s.replace('TextView skip=txt("SKIP SCENE",9,0xff8e849a,true);', 'TextView skip=txt("",9,0xff8e849a,true);')
-s = s.replace('actions.addView(skip);controls.addView(actions,m(-1,-2,0,0,0,0));', 'controls.addView(actions,m(-1,-2,0,0,0,0));')
+ s = s.replace('TextView skip=txt("SKIP SCENE",9,0xff8e849a,true);', 'TextView skip=txt("SKIP ONBOARDING FOR NOW",9,0xffbba8d5,true);')
+s = s.replace('actions.addView(skip);controls.addView(actions,m(-1,-2,0,0,0,0));', 'actions.addView(skip);controls.addView(actions,m(-1,-2,0,0,0,0));')
 
 # Keep Shreya routes exempt from active-session redirection.
 old = '''        if (CadenceStore.sessionRunning(this)
