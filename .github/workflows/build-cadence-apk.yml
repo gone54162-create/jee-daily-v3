@@ -536,7 +536,7 @@ jobs:
         run: |
           mkdir -p tools
           curl --fail --location --retry 3 --retry-delay 2 \
-            "https://github.com/user-attachments/assets/3cf51544-531b-4c86-9ea1-622e96466804" \
+            "https://github.com/user-attachments/assets/51c2a1dc-255b-40bb-ac0e-3d2d788e2d27" \
             --output tools/shreya_approved_poses_atlas.png
           python3 - <<'PY'
           from pathlib import Path
