@@ -72,7 +72,7 @@ sheet=sheet.replace('''            if(CadenceEnforcement.focusSelectedPackages(t
 ''','')
 sheet=sheet.replace('''            if(CadenceEnforcement.focusSelectedPackages(this).isEmpty()){dialog.dismiss();show("focus_apps");return;}''','')
 # Keep the callback inside the original tab loop so its mode/index/tile locals remain in scope.
-mode_handler=re.search(r'(?m)^([ \\t]*)tile\\.setOnClickListener\\(v->\\{mode\\[0\\]=(\\w+);refresh\\[0\\]\\.run\\(\\);\\}\\);',sheet)
+mode_handler=re.search(r'(?m)^([ \t]*)tile\.setOnClickListener\(v->\{mode\[0\]=(\w+);refresh\[0\]\.run\(\);\}\);',sheet)
 if not mode_handler:
     raise RuntimeError("Original session mode tab listener missing")
 indent,index_name=mode_handler.group(1),mode_handler.group(2)
