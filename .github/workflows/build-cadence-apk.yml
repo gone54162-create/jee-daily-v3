@@ -652,6 +652,16 @@ jobs:
           grep -q 'youtube_limit_minutes' app/src/main/java/com/jeedaily/v3/CadenceEnforcement.java
           grep -q 'advanceExpiredPomodoro(this)' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
 
+      - name: Apply v82 pre-focus and Screen Time UX repairs
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/cadence_v82_focus_prestart_repair.py
+          python3 tools/cadence_v82_focus_prestart_repair.py
+          grep -q 'versionCode 82' app/build.gradle
+          grep -q 'CHOOSE APPS TO BLOCK' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'showPomodoroCyclePicker' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'getApplicationIcon(pkg)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          ! grep -q 'Choose Apps to Block' <(sed -n '/private void renderActiveFocus()/,/private void startActiveTicker/p' app/src/main/java/com/jeedaily/v3/CadenceActivity.java)
       - name: Export final compiled source for inspection
         run: zip -qr /tmp/cadence-final-source.zip app/src/main/java app/src/main/res app/src/main/AndroidManifest.xml app/build.gradle
       - name: Upload final compiled source
@@ -690,6 +700,7 @@ jobs:
 
 
       - name: Enable KVM or allow software emulator fallback
+        if: false # User requested APK build without emulator testing.
         run: |
           if [ -e /dev/kvm ]; then
             echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -702,6 +713,7 @@ jobs:
           fi
 
       - name: Launch Cadence in Android emulator and capture preview
+        if: false # User requested APK build without emulator testing.
         timeout-minutes: 12
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -721,6 +733,7 @@ jobs:
             adb logcat -d -t 12000 > /tmp/cadence-emulator-preview/logcat.txt
             if grep -A8 -B2 'Process: com.jeedaily.v3' /tmp/cadence-emulator-preview/logcat.txt | grep -q 'FATAL EXCEPTION'; then echo 'Cadence crashed during onboarding acceptance'; exit 1; fi
       - name: Upload Android emulator preview
+        if: false # Emulator testing is intentionally disabled.
         if: always()
         uses: actions/upload-artifact@v4
         with:
