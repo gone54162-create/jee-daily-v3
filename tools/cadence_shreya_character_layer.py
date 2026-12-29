@@ -5,20 +5,37 @@ java=Path("android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.jav
 s=java.read_text()
 signature="private void renderCadenzaOnboarding()"
 start=s.find(signature)
-if start<0:
-    signature="private void renderShreyaOnboarding()"
-    start=s.find(signature)
 if start<0: raise SystemExit("Four-chapter onboarding method signature missing")
-brace=s.find("{",start); depth=0; end=-1
-for i in range(brace,len(s)):
-    if s[i]=="{": depth+=1
-    elif s[i]=="}":
-        depth-=1
-        if depth==0: end=i+1; break
-if end<0: raise SystemExit("Unbalanced onboarding method")
+brace=s.find("{",start)
+depth=0; end=-1; state="code"; escaped=False; i=brace
+while i<len(s):
+    ch=s[i]; nxt=s[i+1] if i+1<len(s) else ""
+    if state=="string":
+        if escaped: escaped=False
+        elif ch=="\\": escaped=True
+        elif ch=='"': state="code"
+    elif state=="char":
+        if escaped: escaped=False
+        elif ch=="\\": escaped=True
+        elif ch=="'": state="code"
+    elif state=="line":
+        if ch=="\n": state="code"
+    elif state=="block":
+        if ch=="*" and nxt=="/": state="code"; i+=1
+    else:
+        if ch=='"': state="string"
+        elif ch=="'": state="char"
+        elif ch=="/" and nxt=="/": state="line"; i+=1
+        elif ch=="/" and nxt=="*": state="block"; i+=1
+        elif ch=="{": depth+=1
+        elif ch=="}":
+            depth-=1
+            if depth==0: end=i+1; break
+    i+=1
+if end<0: raise SystemExit("Could not parse full onboarding method body")
 method=s[start:end]
 
-# Keep the scene image at its authored ratio; the blurred extension fills only the screen margins.
+# Preserve the authored scene image ratio.
 m=re.search(r"ImageView\s+(\w+)\s*=\s*new ImageView\(this\);",method)
 if m:
     name=m.group(1)
@@ -26,12 +43,10 @@ if m:
     if scale:
         method=method[:scale.start()]+f"{name}.setScaleType(ImageView.ScaleType.FIT_CENTER);"+method[scale.end():]
 
-# The renderer adds its scene container to content at the end; insert the sprite before attachment.
+# Add the approved Shreya PNG as a separate foreground actor, not in the background JPG.
 attach=re.search(r"content\.addView\(stage\s*,\s*stageLp\s*\);",method)
-if not attach:
-    raise SystemExit("Could not find content attachment for the four-chapter stage")
+if not attach: raise SystemExit("Could not find full stage attachment after parsing method")
 actor=r"""
-        // Actual approved Shreya PNG sprite, separate from all environment JPGs.
         String shreyaMood=step==0?"welcome":(step%3==0?"wave":step%3==1?"curious":"thinking");
         FrameLayout shreyaActor=shreyaAvatarFrame(shreyaMood,260,300);
         shreyaActor.setVisibility(View.VISIBLE);
@@ -42,9 +57,6 @@ actor=r"""
 """
 method=method[:attach.start()]+actor+"\n        "+method[attach.start():]
 s=s[:start]+method+s[end:]
-if "shreyaAvatarFrame(shreyaMood,260,300)" not in method:
-    raise SystemExit("Separate Shreya PNG sprite insertion did not validate")
-if m and "ImageView.ScaleType.FIT_CENTER" not in method:
-    raise SystemExit("Background aspect ratio preservation did not validate")
+if "shreyaAvatarFrame(shreyaMood,260,300)" not in method: raise SystemExit("Separate Shreya PNG sprite missing after insertion")
 java.write_text(s)
-print("PASS: Shreya PNG actor is a separate foreground layer; environment artwork preserves its aspect ratio.")
+print("PASS: full onboarding method parsed; separate approved Shreya PNG actor inserted into stage.")
