@@ -31,7 +31,7 @@ insert = r"""
             .setInterpolator(new android.view.animation.DecelerateInterpolator(1.25f)).start();
 """
 s = s.replace(anchor, insert + "\n        " + anchor, 1)
-if 'FrameLayout questionBubble' not in s:
-    raise SystemExit("Dialogue layer anchor missing")
+if 'FrameLayout questionCard' not in s:
+    raise SystemExit("Question-card dialogue layer anchor missing")
 java.write_text(s)
 print("PASS: Shreya foreground character layer inserted before the dialogue layer.")
