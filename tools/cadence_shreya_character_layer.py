@@ -30,7 +30,7 @@ insert = r"""
             .setStartDelay(80).setDuration(620)
             .setInterpolator(new android.view.animation.DecelerateInterpolator(1.25f)).start();
 """
-s = s.replace(anchor, anchor + "\n" + insert, 1)
+s = s.replace(anchor, insert + "\n        " + anchor, 1)
 if 'FrameLayout questionBubble' not in s:
     raise SystemExit("Dialogue layer anchor missing")
 java.write_text(s)
