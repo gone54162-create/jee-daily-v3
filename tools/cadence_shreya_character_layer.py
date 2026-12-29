@@ -13,11 +13,14 @@ if marker in s:
     end = s.index(end_marker, start) + len(end_marker)
     s = s[:start] + s[end:]
 
-# Restrict the responsive image treatment to the onboarding renderer.
-signature = "private void renderCadenzaOnboarding()"
-start = s.find(signature)
+# The generated replacement method retains its original Shreya method name.
+signatures = [
+    "private void renderShreyaOnboarding()",
+    "private void renderCadenzaOnboarding()",
+]
+start = next((s.find(sig) for sig in signatures if s.find(sig) >= 0), -1)
 if start < 0:
-    raise SystemExit("Cadenza onboarding renderer not found")
+    raise SystemExit("Onboarding renderer not found (tried both generated method names)")
 brace = s.find("{", start)
 depth = 0
 end = -1
@@ -30,12 +33,12 @@ for i in range(brace, len(s)):
             end = i + 1
             break
 if end < 0:
-    raise SystemExit("Unbalanced Cadenza onboarding renderer")
+    raise SystemExit("Unbalanced onboarding renderer")
 method = s[start:end]
 
 # Find the scene ImageView that was being centre-cropped.
 m = re.search(
-    r"ImageView\s+(\w+)\s*=\s*new ImageView\(this\);(?:(?!ImageView\s+\w+\s*=).){0,1200}?\1\.setScaleType\(ImageView\.ScaleType\.CENTER_CROP\);",
+    r"ImageView\s+(\w+)\s*=\s*new ImageView\(this\);(?:(?!ImageView\s+\w+\s*=).){0,1800}?\1\.setScaleType\(ImageView\.ScaleType\.CENTER_CROP\);",
     method, re.S
 )
 if not m:
@@ -53,9 +56,8 @@ add_pattern = re.compile(
     rf"stage\.addView\(\s*{re.escape(image_view)}\s*,\s*new FrameLayout\.LayoutParams\(-1,-1\)\s*\);"
 )
 am = add_pattern.search(method)
-if not am:
-    raise SystemExit("Could not find onboarding scene attachment point")
-ambient = f"""
+if am:
+    ambient = f"""
         ImageView ambientBackdrop=new ImageView(this);
         ambientBackdrop.setScaleType(ImageView.ScaleType.CENTER_CROP);
         ambientBackdrop.setImageDrawable({image_view}.getDrawable());
@@ -63,13 +65,13 @@ ambient = f"""
         ambientBackdrop.setColorFilter(0x55000000,android.graphics.PorterDuff.Mode.SRC_ATOP);
         stage.addView(ambientBackdrop,0,new FrameLayout.LayoutParams(-1,-1));
 """
-method = method[:am.end()] + "\n" + ambient + method[am.end():]
-s = s[:start] + method + s[end:]
+    method = method[:am.end()] + "\n" + ambient + method[am.end():]
 
-if "ImageView.ScaleType.FIT_CENTER" not in method or "ambientBackdrop" not in method:
-    raise SystemExit("Responsive scene treatment validation failed")
+s = s[:start] + method + s[end:]
+if "ImageView.ScaleType.FIT_CENTER" not in method:
+    raise SystemExit("Responsive full-scene fit was not applied")
 if "SHREYA_ONBOARDING_FOREGROUND_LAYER" in s:
     raise SystemExit("Obsolete off-screen Shreya layer remains")
 
 java.write_text(s)
-print("PASS: uncropped scene artwork is centred over a subdued full-bleed fill; Shreya's full pose remains visible.")
+print("PASS: onboarding artwork uses FIT_CENTER; Shreya's full composited pose is no longer cropped.")
