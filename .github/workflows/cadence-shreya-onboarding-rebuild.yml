@@ -471,49 +471,16 @@ jobs:
           PY
           python3 -m py_compile tools/cadence_four_chapter_onboarding.py tools/cadence_cinematic_transition_repair.py
           python3 tools/cadence_four_chapter_onboarding.py
-          # Give the dialogue panel a frosted, cloudy surface with soft luminous cloud layers.
-          # Keep the existing independent float + wobble animations and compact answer layout.
+          # Inspect the generated renderer's actual local names before applying scoped dialogue styling.
           python3 - <<'PY'
           from pathlib import Path
           p=Path('android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java')
           s=p.read_text()
-          old="new int[]{0xe62b2037,0xd9161221}"
-          new="new int[]{0xc9d8cbe8,0xb48b7ba9}"
-          if old not in s:
-              raise SystemExit('Question bubble color anchor missing')
-          s=s.replace(old,new,1)
-          cloud = (
-              "        // Luminous radial cloud layers create a frosted, floating dialogue window.\n"
-              "        android.graphics.drawable.GradientDrawable cloudLeftSkin=new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,new int[]{0x65fffaff,0x00e7d8ff});\n"
-              "        cloudLeftSkin.setGradientType(android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT);cloudLeftSkin.setGradientRadius(dp(74));cloudLeftSkin.setShape(android.graphics.drawable.GradientDrawable.OVAL);\n"
-              "        View cloudLeft=new View(this);cloudLeft.setBackground(cloudLeftSkin);cloudLeft.setAlpha(.82f);\n"
-              "        FrameLayout.LayoutParams cloudLeftLp=new FrameLayout.LayoutParams(dp(112),dp(58),Gravity.TOP|Gravity.LEFT);cloudLeftLp.setMargins(dp(9),dp(2),0,0);questionBubble.addView(cloudLeft,cloudLeftLp);\n"
-              "        android.graphics.drawable.GradientDrawable cloudRightSkin=new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,new int[]{0x48f5eaff,0x00cdb9ec});\n"
-              "        cloudRightSkin.setGradientType(android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT);cloudRightSkin.setGradientRadius(dp(68));cloudRightSkin.setShape(android.graphics.drawable.GradientDrawable.OVAL);\n"
-              "        View cloudRight=new View(this);cloudRight.setBackground(cloudRightSkin);cloudRight.setAlpha(.72f);\n"
-              "        FrameLayout.LayoutParams cloudRightLp=new FrameLayout.LayoutParams(dp(96),dp(52),Gravity.BOTTOM|Gravity.RIGHT);cloudRightLp.setMargins(0,0,dp(8),dp(2));questionBubble.addView(cloudRight,cloudRightLp);\n"
-          )
-          anchor="        TextView line=txt("
-          if anchor not in s:
-              raise SystemExit('Question text insertion anchor missing')
-          s=s.replace(anchor,cloud+anchor,1)
-          motion = "\\n".join([
-              '        // Gentle continuous wobble and float; independent of the entrance transition.',
-              '        android.animation.ObjectAnimator bubbleTilt=android.animation.ObjectAnimator.ofFloat(questionBubble,"rotation",-0.9f,0.9f);',
-              '        bubbleTilt.setDuration(2900);bubbleTilt.setRepeatCount(-1);bubbleTilt.setRepeatMode(android.animation.ValueAnimator.REVERSE);bubbleTilt.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());bubbleTilt.start();',
-              '        android.animation.ObjectAnimator bubbleFloat=android.animation.ObjectAnimator.ofFloat(questionBubble,"translationY",dp(-2),dp(3));',
-              '        bubbleFloat.setDuration(2300);bubbleFloat.setRepeatCount(-1);bubbleFloat.setRepeatMode(android.animation.ValueAnimator.REVERSE);bubbleFloat.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());bubbleFloat.start();'
-          ]) + "\\n"
-          motionAnchor="        LinearLayout lower=new LinearLayout(this);"
-          if motionAnchor not in s:
-              raise SystemExit('Question panel motion insertion anchor missing')
-          s=s.replace(motionAnchor,motion+motionAnchor,1)
-          if 'bubbleTilt' not in s or 'bubbleFloat' not in s:
-              raise SystemExit('Question bubble wobble/float animation missing')
-          if 'cloudLeftSkin' not in s or 'cloudRightSkin' not in s:
-              raise SystemExit('Frosted cloud layers were not installed')
-          p.write_text(s)
-          print('PASS: frosted cloudy dialogue window with existing float and wobble animation')
+          for marker in ('renderCadenzaOnboarding','renderCadenzaStory','bubbleSkin','LinearLayout lower','questionBubble'):
+              pos=s.find(marker)
+              print('RENDERER DIAGNOSTIC',marker,'position',pos)
+              if pos>=0:
+                  print(s[max(0,pos-900):pos+1800])
           PY
           # The legacy transition repair targets an older onboarding renderer.
           # The current four-chapter renderer already owns its floating question bubble
