@@ -447,7 +447,7 @@ jobs:
                   im.verify()
               print(f'PASS {p.name}')
           java=Path('android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java').read_text()
-          start=java.index('private void renderShreyaOnboarding()')
+          start=java.index('private void renderCadenzaOnboarding()')
           end=java.index('private ',start+30)
           qa=java[start:end]
           for token in ('Math.min(15,p.getInt("step",0))','shreyaAvatarFrame(moods[step],224,252)','cadence_chapter_','run.setDuration(1050)','Finish setup'):
