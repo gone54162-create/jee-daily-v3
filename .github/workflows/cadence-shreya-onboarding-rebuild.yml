@@ -473,6 +473,8 @@ jobs:
           python3 -m py_compile tools/cadence_four_chapter_onboarding.py tools/cadence_cinematic_transition_repair.py
           python3 tools/cadence_four_chapter_onboarding.py
           python3 tools/cadence_shreya_character_layer.py
+          python3 -m py_compile tools/cadence_qa_intro.py
+          python3 tools/cadence_qa_intro.py
           grep -q 'ImageView.ScaleType.FIT_CENTER' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'shreyaAvatarFrame(shreyaMoods\[shreyaStep\],260,300)' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           ! grep -q 'SHREYA_ONBOARDING_FOREGROUND_LAYER' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
