@@ -32,7 +32,7 @@ while i<len(s):
     i+=1
 if end<0: raise SystemExit("Could not parse onboarding method")
 method=s[start:end]
-attach=re.search(r"content\\.addView\\(stage\\s*,\\s*(?:new\\s+)?(?:FrameLayout|LinearLayout)\\.LayoutParams\\([^;]*\\)\\s*\\);|content\\.addView\\(stage\\s*,\\s*stageLp\\s*\\);",method)
+attach=re.search(r"content\.addView\(stage\s*,\s*(?:new\s+)?(?:FrameLayout|LinearLayout)\.LayoutParams\([^;]*\)\s*\);|content\.addView\(stage\s*,\s*stageLp\s*\);",method)
 if not attach: raise SystemExit("Could not find actual full-screen onboarding stage attachment")
 actor=r"""
         String shreyaMood=step==0?"welcome":(step%3==0?"wave":step%3==1?"curious":"thinking");
