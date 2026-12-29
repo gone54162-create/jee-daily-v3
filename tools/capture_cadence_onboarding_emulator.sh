@@ -11,10 +11,32 @@ read -r SCREEN_W SCREEN_H < <(adb shell wm size | sed -n 's/.*: \([0-9]*\)x\([0-
 SCREEN_W=${SCREEN_W:-1080}; SCREEN_H=${SCREEN_H:-2400}
 tap_pct() { adb shell input tap "$((SCREEN_W * $1 / 100))" "$((SCREEN_H * $2 / 100))"; }
 dismiss_startup_overlays() {
-  tap_pct 86 26  # Android "Got it" immersive-mode confirmation
-  sleep 1
-  tap_pct 32 56  # Pixel Launcher "Wait" action, never "Close app"
-  sleep 3
+  # System/launcher ANR windows can reappear after every force-stop/relaunch.
+  # Inspect focus first so taps never hit an ordinary onboarding choice.
+  for attempt in 1 2 3 4 5; do
+    focused="$(adb shell dumpsys window 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp' | head -2 || true)"
+    if printf '%s' "$focused" | grep -qi 'Application Not Responding'; then
+      tap_pct 32 59  # "Wait" in the Android system ANR dialog
+      sleep 2
+    elif printf '%s' "$focused" | grep -qi 'ImmersiveModeConfirmation'; then
+      tap_pct 86 26  # one-time immersive-mode "Got it"
+      sleep 2
+    else
+      break
+    fi
+  done
+  focused="$(adb shell dumpsys window 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp' | head -2 || true)"
+  if printf '%s' "$focused" | grep -qi 'Application Not Responding'; then
+    echo "System ANR dialog remained visible after five Wait attempts: $focused"
+    return 1
+  fi
+}
+assert_cadence_foreground() {
+  focused="$(adb shell dumpsys window 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp' | head -2 || true)"
+  if ! printf '%s' "$focused" | grep -q "$PACKAGE"; then
+    echo "Cadence is not the focused window before evidence capture: $focused"
+    return 1
+  fi
 }
 
 adb wait-for-device
@@ -45,6 +67,8 @@ for scene in $(seq 0 16); do
   adb logcat -c
   adb shell monkey -p "$PACKAGE" 1 >/dev/null
   sleep 12
+  dismiss_startup_overlays
+  assert_cadence_foreground
   adb logcat -d -v threadtime > "$OUT/logcat-step-$scene.txt"
   if grep -q "FATAL EXCEPTION" "$OUT/logcat-step-$scene.txt" && grep -q "Process: $PACKAGE" "$OUT/logcat-step-$scene.txt"; then
     echo "Cadence crashed at onboarding step $scene; AndroidRuntime trace follows:"
@@ -71,6 +95,8 @@ for goal in "NEET" "School / board exams" "College / university" "General produc
     printf "$BRANCH_PREFS" "$scene" "$goal" "$subject" "$resources" | adb shell "run-as $PACKAGE sh -c 'mkdir -p shared_prefs && cat > shared_prefs/cadence_shreya.xml'"
     adb shell monkey -p "$PACKAGE" 1 >/dev/null
     sleep 12
+    dismiss_startup_overlays
+    assert_cadence_foreground
     safe_goal=$(printf '%s' "$goal" | tr ' /' '__')
     adb exec-out screencap -p > "$OUT/branch-${safe_goal}-step-${scene}.png"
     test -s "$OUT/branch-${safe_goal}-step-${scene}.png"
@@ -83,6 +109,8 @@ printf "$PREFS" 9 | adb shell "run-as $PACKAGE sh -c 'mkdir -p shared_prefs && c
 adb shell am force-stop "$PACKAGE"
 adb shell monkey -p "$PACKAGE" 1 >/dev/null
 sleep 5
+dismiss_startup_overlays
+assert_cadence_foreground
 adb shell screenrecord --time-limit 18 /sdcard/cadence-onboarding-scenes.mp4 >/dev/null 2>&1 &
 sleep 2
 for _ in 1 2 3; do
