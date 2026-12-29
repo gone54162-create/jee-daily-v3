@@ -120,9 +120,10 @@ method = r'''
 
         // Separate approved Shreya PNG layer; the character is never baked into the background.
         FrameLayout actor=shreyaAvatarFrame(moods[step],224,252);
+        final int actorBottomMargin=(int)(getResources().getDisplayMetrics().heightPixels*.285f);
         FrameLayout.LayoutParams actorLp=new FrameLayout.LayoutParams(dp(224),dp(252),Gravity.BOTTOM|Gravity.LEFT);
         actorLp.leftMargin=dp(2);
-        actorLp.bottomMargin=(int)(getResources().getDisplayMetrics().heightPixels*.285f);
+        actorLp.bottomMargin=actorBottomMargin;
         root.addView(actor,actorLp);
         boolean entrance=(step%4)==0;
         if(entrance){
@@ -138,25 +139,55 @@ method = r'''
             actor.animate().alpha(1f).translationX(0f).setDuration(300).start();
         }
 
-        FrameLayout bubble=new FrameLayout(this);
-        android.graphics.drawable.GradientDrawable bubbleBg=new android.graphics.drawable.GradientDrawable(
+        // Cloud-like speech card sits directly above Shreya; the question is typed word by word.
+        LinearLayout speech=new LinearLayout(this);
+        speech.setOrientation(LinearLayout.VERTICAL);
+        speech.setPadding(dp(13),dp(9),dp(13),dp(11));
+        speech.setBackground(new android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-            new int[]{0xe9f1e8f6,0xd9d5c5e6});
-        bubbleBg.setCornerRadius(dp(25));bubbleBg.setStroke(dp(1),0xffd9b9f2);
-        bubble.setBackground(bubbleBg);bubble.setElevation(dp(8));
-        TextView q=txt(questions[step],14,0xff261d31,true);
-        q.setGravity(Gravity.CENTER);q.setLineSpacing(dp(2),1f);
-        q.setPadding(dp(15),dp(12),dp(15),dp(12));
-        bubble.addView(q,new FrameLayout.LayoutParams(-1,-2));
-        FrameLayout.LayoutParams bubbleLp=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL);
-        bubbleLp.setMargins(dp(18),dp(100),dp(18),0);
-        root.addView(bubble,bubbleLp);
-        bubble.setAlpha(0f);bubble.setTranslationY(dp(12));bubble.setScaleX(.94f);bubble.setScaleY(.94f);
-        bubble.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f).setStartDelay(120).setDuration(440)
-            .setInterpolator(new android.view.animation.OvershootInterpolator(.85f)).start();
-        android.animation.ObjectAnimator wobble=android.animation.ObjectAnimator.ofFloat(bubble,"rotation",-0.55f,0.55f);
-        wobble.setDuration(3300);wobble.setRepeatCount(-1);wobble.setRepeatMode(android.animation.ValueAnimator.REVERSE);
-        wobble.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());wobble.start();
+            new int[]{0xf4f4eaf8,0xe6d9cbe9}));
+        android.graphics.drawable.GradientDrawable speechBg=(android.graphics.drawable.GradientDrawable)speech.getBackground();
+        speechBg.setCornerRadius(dp(23));speechBg.setStroke(dp(1),0xffd8b6ef);
+        speech.setElevation(dp(9));
+        LinearLayout voiceTag=new LinearLayout(this);
+        voiceTag.setGravity(Gravity.CENTER_VERTICAL);
+        TextView sparkle=txt("✦",13,0xff8655b4,true);
+        voiceTag.addView(sparkle,new LinearLayout.LayoutParams(dp(19),dp(20)));
+        TextView speaker=txt("SHREYA SAYS",9,0xff77528e,true);
+        voiceTag.addView(speaker,new LinearLayout.LayoutParams(0,dp(20),1f));
+        TextView dots=txt("·  ·  ·",11,0xff9b77b3,true);
+        voiceTag.addView(dots,new LinearLayout.LayoutParams(-2,dp(20)));
+        speech.addView(voiceTag,new LinearLayout.LayoutParams(-1,dp(20)));
+        TextView q=txt("",14,0xff261d31,true);
+        q.setGravity(Gravity.CENTER_VERTICAL);q.setLineSpacing(dp(2),1f);
+        q.setPadding(dp(3),dp(5),dp(3),dp(2));
+        speech.addView(q,new LinearLayout.LayoutParams(-1,-2));
+        TextView tail=txt("✧",14,0xffd8b6ef,true);
+        tail.setGravity(Gravity.CENTER);
+        speech.addView(tail,new LinearLayout.LayoutParams(dp(25),dp(13)));
+        FrameLayout.LayoutParams speechLp=new FrameLayout.LayoutParams(dp(276),-2,Gravity.BOTTOM|Gravity.LEFT);
+        speechLp.leftMargin=dp(18);
+        speechLp.bottomMargin=actorBottomMargin+dp(252)+dp(7);
+        root.addView(speech,speechLp);
+        speech.setAlpha(0f);speech.setTranslationY(dp(9));speech.setScaleX(.96f);speech.setScaleY(.96f);
+        speech.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f).setStartDelay(90).setDuration(350)
+            .setInterpolator(new android.view.animation.OvershootInterpolator(.8f)).start();
+        final String questionText=questions[step];
+        final android.os.Handler typingHandler=new android.os.Handler(android.os.Looper.getMainLooper());
+        final String[] questionWords=questionText.split("\\s+");
+        final StringBuilder typedQuestion=new StringBuilder();
+        q.setText("");
+        for(int wi=0;wi<questionWords.length;wi++){
+            final int wordIndex=wi;
+            typingHandler.postDelayed(()->{
+                if(wordIndex>0)typedQuestion.append(" ");
+                typedQuestion.append(questionWords[wordIndex]);
+                q.setText(typedQuestion.toString());
+            },180L*wi+180L);
+        }
+        android.animation.ObjectAnimator cloudWobble=android.animation.ObjectAnimator.ofFloat(speech,"rotation",-0.45f,0.45f);
+        cloudWobble.setDuration(3600);cloudWobble.setRepeatCount(-1);cloudWobble.setRepeatMode(android.animation.ValueAnimator.REVERSE);
+        cloudWobble.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());cloudWobble.start();
 
         LinearLayout dock=new LinearLayout(this);
         dock.setOrientation(LinearLayout.VERTICAL);
@@ -167,8 +198,63 @@ method = r'''
             new int[]{0xe925202e,0xf0121019});
         dockBg.setCornerRadius(dp(22));dockBg.setStroke(dp(1),0x9b9c79b8);
         dock.setBackground(dockBg);dock.setElevation(dp(12));
-        if(multi[step])shreyaMultiChoices(dock,p,keys[step],options[step]);
-        else shreyaSingleChoices(dock,p,keys[step],options[step]);
+        TextView chooseHint=txt(multi[step]?"✧  PICK ALL THAT FIT":"✦  CHOOSE ONE",8,0xffc6acd9,true);
+        chooseHint.setPadding(dp(4),0,0,dp(7));
+        dock.addView(chooseHint,new LinearLayout.LayoutParams(-1,dp(19)));
+        android.widget.GridLayout choiceGrid=new android.widget.GridLayout(this);
+        choiceGrid.setColumnCount(2);
+        choiceGrid.setUseDefaultMargins(false);
+        choiceGrid.setAlignmentMode(android.widget.GridLayout.ALIGN_BOUNDS);
+        final java.util.LinkedHashSet<String> selectedChoices=new java.util.LinkedHashSet<>();
+        if(multi[step]){
+            try{
+                org.json.JSONArray saved=new org.json.JSONArray(p.getString(keys[step],"[]"));
+                for(int i=0;i<saved.length();i++)selectedChoices.add(saved.optString(i));
+            }catch(Exception ignored){}
+        }else if(p.contains(keys[step])) selectedChoices.add(p.getString(keys[step],""));
+        final TextView[] choiceViews=new TextView[options[step].length];
+        final String[] choiceMarks={"✦","◇","✧","◈","☾","⌁"};
+        for(int oi=0;oi<options[step].length;oi++){
+            final String option=options[step][oi];
+            TextView chip=txt(choiceMarks[oi%choiceMarks.length]+"  "+option,10,0xffe9dff2,true);
+            chip.setGravity(Gravity.CENTER_VERTICAL);
+            chip.setMinHeight(dp(34));
+            chip.setPadding(dp(9),dp(6),dp(8),dp(6));
+            android.graphics.drawable.GradientDrawable chipBg=new android.graphics.drawable.GradientDrawable();
+            chipBg.setColor(selectedChoices.contains(option)?0xff59416e:0x8e292432);
+            chipBg.setCornerRadius(dp(12));
+            chipBg.setStroke(dp(1),selectedChoices.contains(option)?0xffc49add:0x766d5b7c);
+            chip.setBackground(chipBg);
+            chip.setElevation(dp(2));
+            choiceViews[oi]=chip;
+            chip.setOnClickListener(v->{
+                if(multi[step]){
+                    if(selectedChoices.contains(option))selectedChoices.remove(option);else selectedChoices.add(option);
+                    org.json.JSONArray arr=new org.json.JSONArray();
+                    for(String value:selectedChoices)arr.put(value);
+                    p.edit().putString(keys[step],arr.toString()).apply();
+                }else{
+                    selectedChoices.clear();selectedChoices.add(option);
+                    p.edit().putString(keys[step],option).apply();
+                }
+                for(int ci=0;ci<choiceViews.length;ci++){
+                    String value=options[step][ci];
+                    boolean chosen=selectedChoices.contains(value);
+                    android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();
+                    d.setColor(chosen?0xff59416e:0x8e292432);d.setCornerRadius(dp(12));
+                    d.setStroke(dp(1),chosen?0xffc49add:0x766d5b7c);
+                    choiceViews[ci].setBackground(d);
+                    choiceViews[ci].setTextColor(chosen?0xffffffff:0xffe9dff2);
+                    choiceViews[ci].setScaleX(chosen?1.015f:1f);choiceViews[ci].setScaleY(chosen?1.015f:1f);
+                }
+                CadenceUiSounds.play(this,"select");
+            });
+            android.widget.GridLayout.LayoutParams cp=new android.widget.GridLayout.LayoutParams(
+                android.widget.GridLayout.spec(oi/2),android.widget.GridLayout.spec(oi%2,1f));
+            cp.width=0;cp.height=-2;cp.setMargins(dp(3),dp(3),dp(3),dp(3));
+            choiceGrid.addView(chip,cp);
+        }
+        dock.addView(choiceGrid,new LinearLayout.LayoutParams(-1,-2));
 
         LinearLayout actions=new LinearLayout(this);
         actions.setGravity(Gravity.CENTER_VERTICAL);
