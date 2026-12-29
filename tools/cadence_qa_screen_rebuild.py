@@ -18,8 +18,7 @@ for i, name in enumerate(names, 1):
     if not src.is_file() or src.stat().st_size < 50000:
         raise SystemExit(f"Missing/invalid approved chapter background: {src}")
     shutil.copy2(src, res / f"cadence_chapter_{i}.png")
-# The working introduction uses this resource name; it now points to the real bedroom art.
-shutil.copy2(assets / names[0], res / "cadence_scene_0.png")
+# Keep the existing cadence_scene_0 resource; do not add a second extension with the same Android resource name.
 
 s = activity.read_text(encoding="utf-8")
 
