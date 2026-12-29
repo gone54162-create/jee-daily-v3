@@ -7,9 +7,9 @@ if 'private android.widget.FrameLayout shreyaAvatarFrame(' not in s:
 
 # Insert immediately before the generated question bubble.
 # The dialogue container is part of the actual four-chapter renderer.
-anchor = 'FrameLayout questionBubble'
+anchor = 'FrameLayout questionCard'
 if s.count(anchor) != 1:
-    raise SystemExit(f"Expected one question-bubble insertion point, found {s.count(anchor)}")
+    raise SystemExit(f"Expected one question-card insertion point, found {s.count(anchor)}")
 if 'SHREYA_ONBOARDING_FOREGROUND_LAYER' in s:
     raise SystemExit("Shreya foreground layer already exists")
 
