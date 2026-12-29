@@ -12,7 +12,7 @@ if s.count(anchor) != 1:
     raise SystemExit("Expected exactly one generated stage attachment; found %d. Candidates: %r" % (s.count(anchor),candidates))
 
 actor="""        String shreyaMood=step==0?"welcome":(step%3==0?"wave":step%3==1?"curious":"thinking");
-        FrameLayout shreyaActor=shreyaAvatarFrame(shreyaMood,260,300);
+        FrameLayout shreyaActor=shreyaAvatarFrame(moods[step],260,300);
         shreyaActor.setVisibility(View.VISIBLE);
         shreyaActor.setAlpha(1f);
         FrameLayout.LayoutParams shreyaActorLp=new FrameLayout.LayoutParams(dp(260),dp(300),Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
