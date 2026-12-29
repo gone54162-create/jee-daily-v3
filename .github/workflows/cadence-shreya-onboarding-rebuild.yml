@@ -471,8 +471,29 @@ jobs:
               'LinearLayout.LayoutParams stageLp=new LinearLayout.LayoutParams(-1,(int)(getResources().getDisplayMetrics().heightPixels*.79f));content.addView(stage,stageLp);')
           Path('tools/cadence_four_chapter_onboarding.py').write_text(source)
           PY
-          python3 -m py_compile tools/cadence_four_chapter_onboarding.py
+          python3 -m py_compile tools/cadence_four_chapter_onboarding.py tools/cadence_cinematic_transition_repair.py
           python3 tools/cadence_four_chapter_onboarding.py
+          # The cinematic repair was previously present in the repository but never
+          # executed by this workflow. Apply it after the storyboard renderer exists.
+          python3 tools/cadence_cinematic_transition_repair.py android-project
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java')
+          s=p.read_text()
+          changes=[
+              ('lp.height=dp(40);','lp.height=dp(36);'),
+              ('lp.setMargins(dp(2),dp(2),dp(2),dp(2));','lp.setMargins(dp(5),dp(5),dp(5),dp(5));'),
+              ('heightPixels*0.27f','heightPixels*0.23f'),
+          ]
+          for old,new in changes:
+              if old not in s:
+                  raise SystemExit('Missing expected compact-choice layout anchor: '+old)
+              s=s.replace(old,new)
+          if 'dialogueShell.animate()' not in s or 'outgoingFrame.recycle()' not in s:
+              raise SystemExit('Cinematic dialogue/crossfade repair did not apply')
+          p.write_text(s)
+          print('PASS: compact separated answer tiles, reduced answer dock, floating dialogue shell and cinematic scene crossfade')
+          PY
           python3 - <<'PY'
           from pathlib import Path
           import re
@@ -492,6 +513,10 @@ jobs:
           assert 'versionCode 95' in g and "versionName '1.95'" in g
           print('PASS: 16 fixed questions, four chapters, four dynamic cutscenes, 20 storyboard panels; Cadence v1.95')
           PY
+          grep -q 'dialogueShell.animate()' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'outgoingFrame.recycle()' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'lp.height=dp(36)' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'heightPixels\*0.23f' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
