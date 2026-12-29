@@ -497,13 +497,13 @@ jobs:
           if anchor not in s:
               raise SystemExit('Question text insertion anchor missing')
           s=s.replace(anchor,cloud+anchor,1)
-          motion = (
-              "        // Gentle continuous wobble and float; independent of the entrance transition.\\n"
-              "        android.animation.ObjectAnimator bubbleTilt=android.animation.ObjectAnimator.ofFloat(questionBubble,\\"rotation\\",-0.9f,0.9f);\\n"
-              "        bubbleTilt.setDuration(2900);bubbleTilt.setRepeatCount(-1);bubbleTilt.setRepeatMode(android.animation.ValueAnimator.REVERSE);bubbleTilt.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());bubbleTilt.start();\\n"
-              "        android.animation.ObjectAnimator bubbleFloat=android.animation.ObjectAnimator.ofFloat(questionBubble,\\"translationY\\",dp(-2),dp(3));\\n"
-              "        bubbleFloat.setDuration(2300);bubbleFloat.setRepeatCount(-1);bubbleFloat.setRepeatMode(android.animation.ValueAnimator.REVERSE);bubbleFloat.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());bubbleFloat.start();\\n"
-          )
+          motion = "\\n".join([
+              '        // Gentle continuous wobble and float; independent of the entrance transition.',
+              '        android.animation.ObjectAnimator bubbleTilt=android.animation.ObjectAnimator.ofFloat(questionBubble,"rotation",-0.9f,0.9f);',
+              '        bubbleTilt.setDuration(2900);bubbleTilt.setRepeatCount(-1);bubbleTilt.setRepeatMode(android.animation.ValueAnimator.REVERSE);bubbleTilt.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());bubbleTilt.start();',
+              '        android.animation.ObjectAnimator bubbleFloat=android.animation.ObjectAnimator.ofFloat(questionBubble,"translationY",dp(-2),dp(3));',
+              '        bubbleFloat.setDuration(2300);bubbleFloat.setRepeatCount(-1);bubbleFloat.setRepeatMode(android.animation.ValueAnimator.REVERSE);bubbleFloat.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());bubbleFloat.start();'
+          ]) + "\\n"
           motionAnchor="        LinearLayout lower=new LinearLayout(this);"
           if motionAnchor not in s:
               raise SystemExit('Question panel motion insertion anchor missing')
