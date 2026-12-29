@@ -254,7 +254,7 @@ jobs:
               return add_before_close(method,line)
           activity=patch_method(activity,'@Override protected void onCreate(Bundle b) {',widget_create)
           activity=patch_method(activity,'@Override protected void onResume() {',lambda m:add_before_close(m,'WidgetRefresh.update(this);'))
-          activity=patch_method(activity,'private void show(String target) {',lambda m:add_before_close(m,'WidgetRefresh.update(this);'))
+          # Avoid parsing the large navigation renderer; widget refresh is already lifecycle-driven in onResume().
           activity_path.write_text(activity)
           assert 'Choose Apps to Block' in activity and 'LONG BREAK AFTER' in activity
           assert 'CadenceStore.startPomodoro(this,focus[0],shortBreak[0],longBreak[0],cycles[0])' in activity
