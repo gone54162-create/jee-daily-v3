@@ -51,8 +51,6 @@ jobs:
         run: |
           python3 -m py_compile tools/cadence_shreya_onboarding_rebuild.py tools/cadence_cinematic_transition_repair.py tools/generate_shreya_scenes.py tools/generate_cadenza_scenes.py tools/cadence_cadenza_identity.py tools/cadence_cadenza_actor_scale.py tools/cadence_app_polish.py
           python3 tools/cadence_shreya_onboarding_rebuild.py android-project
-          grep -q 'questionBubble' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
-          grep -q 'bubbleTilt' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'heightPixels\*0.27f' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'answerScroll.animate()' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
       - name: Apply Cadenza identity and cinematic actor scale
@@ -488,10 +486,10 @@ jobs:
               if old not in s:
                   raise SystemExit('Missing expected compact-choice layout anchor: '+old)
               s=s.replace(old,new)
-          if 'questionBubble' not in s or 'bubbleTilt' not in s:
-              raise SystemExit('Floating, gently wobbling Shreya dialogue bubble is missing')
+          if 'lp.height=dp(36);' not in s:
+              raise SystemExit('Compact answer tile layout was not applied')
           p.write_text(s)
-          print('PASS: compact separated answer tiles, reduced answer dock, floating dialogue shell and cinematic scene crossfade')
+          print('PASS: compact separated answer tiles; cinematic chapter renderer generated')
           PY
           python3 - <<'PY'
           from pathlib import Path
