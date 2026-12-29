@@ -5,11 +5,11 @@ s = java.read_text()
 if 'private android.widget.FrameLayout shreyaAvatarFrame(' not in s:
     raise SystemExit("Shreya pose renderer is missing")
 
-# Insert the independent character immediately above the dialogue layer.
-# This stable renderer statement survives the later identity/scale transforms.
-anchor = '// Shreya is composited into the scene artwork at the room\'s floor plane.'
+# Insert immediately before the generated question bubble.
+# The dialogue container is part of the actual four-chapter renderer.
+anchor = 'FrameLayout questionBubble'
 if s.count(anchor) != 1:
-    raise SystemExit(f"Expected one Shreya scene-layer insertion point, found {s.count(anchor)}")
+    raise SystemExit(f"Expected one question-bubble insertion point, found {s.count(anchor)}")
 if 'SHREYA_ONBOARDING_FOREGROUND_LAYER' in s:
     raise SystemExit("Shreya foreground layer already exists")
 
