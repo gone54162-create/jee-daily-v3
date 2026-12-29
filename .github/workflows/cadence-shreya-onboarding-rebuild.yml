@@ -548,7 +548,7 @@ jobs:
           g=re.sub(r'versionCode\s+\d+', 'versionCode 99', g, count=1)
           g=re.sub(r"""versionName\s+['"][^'"]+['"]""", "versionName '1.99'", g, count=1)
           gradle.write_text(g)
-          assert 'versionCode 98' in g and "versionName '1.99'" in g
+          assert 'versionCode 99' in g and "versionName '1.99'" in g
           print('PASS: 16 fixed questions, four chapters, four dynamic cutscenes, 20 storyboard panels; Cadence v1.97')
           PY
           grep -q 'lp.height=dp(32)' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
