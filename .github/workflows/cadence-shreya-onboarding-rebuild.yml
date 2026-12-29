@@ -154,7 +154,7 @@ jobs:
           import base64, zlib
           from pathlib import Path
           encoded=Path('../tools/cadence_precision_feature_upgrade.py.zlib.b64').read_text().strip()
-          source=zlib.decompress(base64.b64decode(encoded)).decode('utf-8')
+          source=zlib.decompress(base64.b64decode(encoded))
           # Emit the exact failed patch anchor and nearby generated Java context for repair.
           decoded=source.decode('utf-8')
           import re
