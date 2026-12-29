@@ -6,7 +6,7 @@ import runpy
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/"android-project/app/src/main/res/drawable-nodpi"
-W,H=1080,1920
+W,H=1080,2400
 runpy.run_path(str(ROOT/"tools/generate_shreya_scenes.py"))
 
 # Replace the generated chapter environments with the approved uploaded backgrounds.
@@ -45,8 +45,8 @@ POSES=[0,3,1,2,4,7,5,6,2,1,7,5,4,8,3,6,8]
 MOODS=["welcome","wave","curious","thoughtful","explaining","concerned","guiding","questioning","pointing","listening","reflective","planning","encouraging","celebrating","playful","determined","triumphant"]
 CHAPTERS=[0 if i<=3 else 1 if i<=7 else 2 if i<=10 else 3 if i<=13 else 4 for i in range(17)]
 CENTERS=[690,735,350,760,335,690,760,360,700,350,730,340,740,360,710,365,700]
-GROUNDS=[1300,1310,1290,1305,1300,1320,1300,1310,1300,1320,1305,1310,1300,1315,1300,1310,1300]
-HEIGHTS=[560,570,550,560,550,580,570,550,580,570,550,590,580,600,560,580,600]
+GROUNDS=[1625,1638,1613,1631,1625,1650,1625,1638,1625,1650,1631,1638,1625,1644,1625,1638,1625]
+HEIGHTS=[700,713,688,700,688,725,713,688,725,713,688,738,725,750,700,725,750]
 # Small camera reframes only: the location, perspective and lighting stay coherent
 # throughout each chapter rather than changing through random geometric overlays.
 # Preserve the entire authored composition; no second-stage zoom or pan crop.

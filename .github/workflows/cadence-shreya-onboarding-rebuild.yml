@@ -123,10 +123,10 @@ jobs:
               p=Path(f"android-project/app/src/main/res/drawable-nodpi/cadence_scene_step_{i}.jpg")
               assert p.is_file() and p.stat().st_size > 180000, f"Missing/low-detail composited scene: {p}"
               with Image.open(p) as im:
-                  assert im.size == (1080, 1920), f"Wrong dimensions: {p} {im.size}"
+                  assert im.size == (1080, 2400), f"Wrong dimensions: {p} {im.size}"
                   im.verify()
               hashes.add(hashlib.sha256(p.read_bytes()).hexdigest())
-              print(f"PASS {p.name}: 1080x1920, {p.stat().st_size} bytes")
+              print(f"PASS {p.name}: 1080x2400, {p.stat().st_size} bytes")
           assert len(hashes)==17, f"Expected 17 distinct composites, got {len(hashes)}"
           java=Path('android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java').read_text()
           assert 'Cadenza' in java and '196,218' not in java
@@ -476,6 +476,9 @@ jobs:
           from pathlib import Path
           p=Path('android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java')
           s=p.read_text()
+          # Remove the residual 3.5% image-view zoom; scene canvases now match the phone portrait ratio.
+          zoom='backdrop.setScaleX(1.035f);backdrop.setScaleY(1.035f);'
+          if zoom in s: s=s.replace(zoom,'backdrop.setScaleX(1f);backdrop.setScaleY(1f);',1)
           old='questionCard.setBackground(qbg);questionCard.setPadding(dp(17),dp(15),dp(17),dp(15));'
           new='''questionCard.setBackground(qbg);questionCard.setPadding(dp(17),dp(15),dp(17),dp(15));
           // Soft radial cloud highlights sit behind the question text.
