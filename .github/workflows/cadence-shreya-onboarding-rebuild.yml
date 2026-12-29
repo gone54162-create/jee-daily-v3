@@ -471,7 +471,6 @@ jobs:
           java=(root/'java/com/jeedaily/v3/CadenceActivity.java').read_text()
           assert 'Math.min(15,p.getInt("step",0))' in java
           assert 'Math.min(3,p.getInt("story_step",0))' in java
-          assert 'QUESTION '+ in java if False else True
           assert 'MEASURED DEVICE CHECK' in java
           assert 'CHAPTER 4' in java
           images=list((root/'res/drawable-nodpi').glob('shreya_story_c*_*.jpg'))
