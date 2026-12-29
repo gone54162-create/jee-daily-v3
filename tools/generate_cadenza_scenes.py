@@ -18,7 +18,8 @@ BACKGROUND_MAP={
     2: ART/"chapter_3_library.png",
     3: ART/"chapter_4_sunrise.png",
 }
-for chapter, source in BACKGROUND_MAP.items():
+for chapter in range(5):
+    source=BACKGROUND_MAP.get(chapter,OUT/f"cadence_scene_{chapter}.jpg")
     if not source.is_file():
         raise SystemExit(f"Missing approved chapter background: {source}")
     with Image.open(source) as image:
@@ -35,7 +36,7 @@ for chapter, source in BACKGROUND_MAP.items():
         canvas=backdrop.copy()
         canvas.paste(fitted,((W-fitted.width)//2,(H-fitted.height)//2))
         canvas.save(OUT/f"cadence_scene_{chapter}.jpg","JPEG",quality=97,subsampling=0,optimize=True)
-    print(f"PASS clean chapter background {chapter}: {source.name}")
+    print(f"PASS clean chapter background {chapter+1}: {source.name}")
 
 # Map the 17 question screens to five stable environment backgrounds.
 chapters=[0 if i<=3 else 1 if i<=7 else 2 if i<=10 else 3 if i<=13 else 4 for i in range(17)]
