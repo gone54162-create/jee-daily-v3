@@ -4,20 +4,17 @@ java = Path("android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.j
 s = java.read_text()
 if 'private android.widget.FrameLayout shreyaAvatarFrame(' not in s:
     raise SystemExit("Shreya pose renderer is missing")
-anchor = 'stage.addView(shade,new FrameLayout.LayoutParams(-1,-1));'
+# The current renderer deliberately documents the point where Shreya was only
+# composited into the background artwork. Insert a real transparent actor there.
+anchor = '// Shreya is composited into the scene artwork at the room\'s floor plane.'
 if s.count(anchor) != 1:
-    raise SystemExit(f"Expected one onboarding shade insertion point, found {s.count(anchor)}")
+    raise SystemExit(f"Expected one Shreya scene placeholder, found {s.count(anchor)}")
 if 'SHREYA_ONBOARDING_FOREGROUND_LAYER' in s:
     raise SystemExit("Shreya foreground layer already exists")
 insert = r'''
         // SHREYA_ONBOARDING_FOREGROUND_LAYER
-        // The environment is background-only. Render Shreya as a separate transparent pose.
-        final String[] onboardingMoods = {
-            "welcome","wave","curious","thinking","explain","thinking","guide",
-            "curious","point","listen","thinking","guide","explain","celebrate",
-            "curious","explain","celebrate"
-        };
-        android.widget.FrameLayout shreyaCharacter = shreyaAvatarFrame(onboardingMoods[step], 260, 300);
+        // Render Shreya independently of the environment artwork on every question.
+        android.widget.FrameLayout shreyaCharacter = shreyaAvatarFrame(moods[step], 260, 300);
         shreyaCharacter.setContentDescription("Shreya, your Cadence guide");
         shreyaCharacter.setElevation(dp(5));
         shreyaCharacter.setAlpha(0f);
@@ -32,7 +29,7 @@ insert = r'''
             .setInterpolator(new android.view.animation.DecelerateInterpolator(1.25f)).start();
 '''
 s=s.replace(anchor,anchor+"\n"+insert,1)
-if 'FrameLayout questionBubble' not in s and 'FrameLayout questionCard' not in s:
+if 'FrameLayout questionBubble' not in s:
     raise SystemExit("Dialogue layer anchor missing")
 java.write_text(s)
-print("PASS: Shreya foreground character layer added.")
+print("PASS: Shreya foreground character layer added to all 17 onboarding questions.")
