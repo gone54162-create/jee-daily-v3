@@ -471,16 +471,39 @@ jobs:
           PY
           python3 -m py_compile tools/cadence_four_chapter_onboarding.py tools/cadence_cinematic_transition_repair.py
           python3 tools/cadence_four_chapter_onboarding.py
-          # Inspect the generated renderer's actual local names before applying scoped dialogue styling.
+          # Apply the frosted cloud dialogue treatment to the actual generated questionCard.
           python3 - <<'PY'
           from pathlib import Path
           p=Path('android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java')
           s=p.read_text()
-          for marker in ('renderCadenzaOnboarding','renderCadenzaStory','bubbleSkin','LinearLayout lower','questionBubble'):
-              pos=s.find(marker)
-              print('RENDERER DIAGNOSTIC',marker,'position',pos)
-              if pos>=0:
-                  print(s[max(0,pos-900):pos+1800])
+          old='questionCard.setBackground(qbg);questionCard.setPadding(dp(17),dp(15),dp(17),dp(15));'
+          new='''questionCard.setBackground(qbg);questionCard.setPadding(dp(17),dp(15),dp(17),dp(15));
+          // Soft radial cloud highlights sit behind the question text.
+          android.graphics.drawable.GradientDrawable cloudLeftSkin=new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,new int[]{0x65fffaff,0x00e7d8ff});
+          cloudLeftSkin.setGradientType(android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT);cloudLeftSkin.setGradientRadius(dp(82));cloudLeftSkin.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+          View cloudLeft=new View(this);cloudLeft.setBackground(cloudLeftSkin);cloudLeft.setAlpha(.78f);
+          FrameLayout.LayoutParams cloudLeftLp=new FrameLayout.LayoutParams(dp(128),dp(68),Gravity.TOP|Gravity.LEFT);cloudLeftLp.setMargins(dp(8),dp(2),0,0);questionCard.addView(cloudLeft,cloudLeftLp);
+          android.graphics.drawable.GradientDrawable cloudRightSkin=new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,new int[]{0x48f5eaff,0x00cdb9ec});
+          cloudRightSkin.setGradientType(android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT);cloudRightSkin.setGradientRadius(dp(72));cloudRightSkin.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+          View cloudRight=new View(this);cloudRight.setBackground(cloudRightSkin);cloudRight.setAlpha(.70f);
+          FrameLayout.LayoutParams cloudRightLp=new FrameLayout.LayoutParams(dp(110),dp(60),Gravity.BOTTOM|Gravity.RIGHT);cloudRightLp.setMargins(0,0,dp(8),dp(2));questionCard.addView(cloudRight,cloudRightLp);
+          // Slow, subtle wobble and float keep the dialogue card visibly suspended.
+          android.animation.ObjectAnimator bubbleTilt=android.animation.ObjectAnimator.ofFloat(questionCard,"rotation",-0.85f,0.85f);
+          bubbleTilt.setDuration(3000);bubbleTilt.setRepeatCount(-1);bubbleTilt.setRepeatMode(android.animation.ValueAnimator.REVERSE);bubbleTilt.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());bubbleTilt.start();
+          android.animation.ObjectAnimator bubbleFloat=android.animation.ObjectAnimator.ofFloat(questionCard,"translationY",dp(-2),dp(3));
+          bubbleFloat.setDuration(2400);bubbleFloat.setRepeatCount(-1);bubbleFloat.setRepeatMode(android.animation.ValueAnimator.REVERSE);bubbleFloat.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());bubbleFloat.start();'''
+          if old not in s:
+              raise SystemExit('Actual questionCard styling anchor missing')
+          s=s.replace(old,new,1)
+          oldColors='new int[]{0xe62b2037,0xd9161221});qbg.setCornerRadius(dp(23))'
+          newColors='new int[]{0xc9d8cbe8,0xb48b7ba9});qbg.setCornerRadius(dp(23))'
+          if oldColors not in s:
+              raise SystemExit('Question card surface color anchor missing')
+          s=s.replace(oldColors,newColors,1)
+          for token in ('cloudLeftSkin','cloudRightSkin','bubbleTilt','bubbleFloat'):
+              if token not in s: raise SystemExit('Missing dialogue treatment: '+token)
+          p.write_text(s)
+          print('PASS: frosted questionCard, radial cloud highlights, subtle wobble and float')
           PY
           # The legacy transition repair targets an older onboarding renderer.
           # The current four-chapter renderer already owns its floating question bubble
@@ -519,7 +542,7 @@ jobs:
           g=re.sub(r"""versionName\s+['"][^'"]+['"]""", "versionName '1.96'", g, count=1)
           gradle.write_text(g)
           assert 'versionCode 96' in g and "versionName '1.96'" in g
-          print('PASS: 16 fixed questions, four chapters, four dynamic cutscenes, 20 storyboard panels; Cadence v1.95')
+          print('PASS: 16 fixed questions, four chapters, four dynamic cutscenes, 20 storyboard panels; Cadence v1.96')
           PY
           grep -q 'lp.height=dp(32)' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'lp.setMargins(dp(7),dp(7),dp(7),dp(7));' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
