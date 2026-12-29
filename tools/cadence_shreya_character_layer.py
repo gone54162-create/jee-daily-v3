@@ -50,23 +50,6 @@ method = method.replace(
     1
 )
 
-# Add a subdued full-bleed duplicate behind the complete, sharp foreground
-# illustration. This fills landscape side space without cropping Shreya out.
-add_pattern = re.compile(
-    rf"stage\.addView\(\s*{re.escape(image_view)}\s*,\s*new FrameLayout\.LayoutParams\(-1,-1\)\s*\);"
-)
-am = add_pattern.search(method)
-if am:
-    ambient = f"""
-        ImageView ambientBackdrop=new ImageView(this);
-        ambientBackdrop.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        ambientBackdrop.setImageDrawable({image_view}.getDrawable());
-        ambientBackdrop.setAlpha(0.42f);
-        ambientBackdrop.setColorFilter(0x55000000,android.graphics.PorterDuff.Mode.SRC_ATOP);
-        stage.addView(ambientBackdrop,0,new FrameLayout.LayoutParams(-1,-1));
-"""
-    method = method[:am.end()] + "\n" + ambient + method[am.end():]
-
 s = s[:start] + method + s[end:]
 if "ImageView.ScaleType.FIT_CENTER" not in method:
     raise SystemExit("Responsive full-scene fit was not applied")
