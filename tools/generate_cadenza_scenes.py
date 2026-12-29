@@ -86,6 +86,20 @@ def add_expression(sprite, full_size, crop_box, mood):
 for i in range(17):
     chapter=CHAPTERS[i]
     base=Image.open(OUT/f"cadence_scene_{chapter}.jpg").convert("RGB")
+    # Normalize the five base environments to the 9:20 phone canvas without cropping
+    # the authored image: blurred cover fills the screen; the full scene stays centered.
+    if base.size != (W,H):
+        original=base
+        cover_scale=max(W/original.width,H/original.height)
+        cover=original.resize((round(original.width*cover_scale),round(original.height*cover_scale)),Image.Resampling.LANCZOS)
+        left=(cover.width-W)//2; top=(cover.height-H)//2
+        backdrop=cover.crop((left,top,left+W,top+H)).filter(ImageFilter.GaussianBlur(34))
+        backdrop=ImageEnhance.Brightness(backdrop).enhance(0.48)
+        fit_scale=min(W/original.width,H/original.height)
+        fitted=original.resize((round(original.width*fit_scale),round(original.height*fit_scale)),Image.Resampling.LANCZOS)
+        canvas=backdrop.copy()
+        canvas.paste(fitted,((W-fitted.width)//2,(H-fitted.height)//2))
+        base=canvas
     base=frame_scene(base,ZOOMS[i],X_OFFSETS[i]).convert("RGBA")
 
     sprite_path=OUT/f"shreya_pose_{POSES[i]}.png"
