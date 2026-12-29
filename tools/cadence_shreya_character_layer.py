@@ -7,9 +7,9 @@ if 'private android.widget.FrameLayout shreyaAvatarFrame(' not in s:
 
 # Insert the independent character immediately above the dialogue layer.
 # This stable renderer statement survives the later identity/scale transforms.
-anchor = 'stage.addView(shade,new FrameLayout.LayoutParams(-1,-1));'
+anchor = '// Shreya is composited into the scene artwork at the room\'s floor plane.'
 if s.count(anchor) != 1:
-    raise SystemExit(f"Expected one scene shade insertion point, found {s.count(anchor)}")
+    raise SystemExit(f"Expected one Shreya scene-layer insertion point, found {s.count(anchor)}")
 if 'SHREYA_ONBOARDING_FOREGROUND_LAYER' in s:
     raise SystemExit("Shreya foreground layer already exists")
 
