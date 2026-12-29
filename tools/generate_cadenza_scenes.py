@@ -9,6 +9,31 @@ OUT=ROOT/"android-project/app/src/main/res/drawable-nodpi"
 W,H=1080,1920
 runpy.run_path(str(ROOT/"tools/generate_shreya_scenes.py"))
 
+# Replace the generated chapter environments with the approved uploaded backgrounds.
+# Chapter 1 keeps the existing bedroom scene; the uploaded files supply the remaining locations.
+ART=ROOT/"art/onboarding/backgrounds"
+BACKGROUND_MAP={
+    1: ART/"chapter_2_classroom.png",
+    2: ART/"chapter_3_library.png",
+    3: ART/"chapter_4_sunrise.png",
+    4: ART/"chapter_4_sunrise.png",
+}
+for chapter, source in BACKGROUND_MAP.items():
+    if not source.is_file():
+        raise SystemExit(f"Missing uploaded onboarding background: {source}")
+    with Image.open(source) as im:
+        im=im.convert("RGB")
+        # Cover the 9:16 canvas without distortion, then centre-crop.
+        scale=max(W/im.width,H/im.height)
+        size=(round(im.width*scale),round(im.height*scale))
+        im=im.resize(size,Image.Resampling.LANCZOS)
+        left=(im.width-W)//2
+        top=(im.height-H)//2
+        im=im.crop((left,top,left+W,top+H))
+        im.save(OUT/f"cadence_scene_{chapter}.jpg","JPEG",quality=97,subsampling=0,optimize=True)
+    print(f"PASS uploaded chapter background {chapter}: {source.name}")
+
+
 POSES=[0,3,1,2,4,7,5,6,2,1,7,5,4,8,3,6,8]
 MOODS=["welcome","wave","curious","thoughtful","explaining","concerned","guiding","questioning","pointing","listening","reflective","planning","encouraging","celebrating","playful","determined","triumphant"]
 CHAPTERS=[0 if i<=3 else 1 if i<=7 else 2 if i<=10 else 3 if i<=13 else 4 for i in range(17)]
