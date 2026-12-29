@@ -17,7 +17,7 @@ actor="""        String shreyaMood=step==0?"welcome":(step%3==0?"wave":step%3==1
         shreyaActor.setAlpha(1f);
         FrameLayout.LayoutParams shreyaActorLp=new FrameLayout.LayoutParams(dp(260),dp(300),Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
         shreyaActorLp.bottomMargin=dp(8);
-        stage.addView(shreyaActor,Math.min(1,stage.getChildCount()),shreyaActorLp);
+        stage.addView(shreyaActor,shreyaActorLp);
 """
 s=s.replace(anchor,actor+"\n        "+anchor,1)
 
