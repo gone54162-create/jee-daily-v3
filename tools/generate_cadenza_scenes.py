@@ -21,16 +21,23 @@ BACKGROUND_MAP={
 for chapter, source in BACKGROUND_MAP.items():
     if not source.is_file():
         raise SystemExit(f"Missing uploaded onboarding background: {source}")
-    with Image.open(source) as im:
-        im=im.convert("RGB")
-        # Cover the 9:16 canvas without distortion, then centre-crop.
-        scale=max(W/im.width,H/im.height)
-        size=(round(im.width*scale),round(im.height*scale))
-        im=im.resize(size,Image.Resampling.LANCZOS)
-        left=(im.width-W)//2
-        top=(im.height-H)//2
-        im=im.crop((left,top,left+W,top+H))
-        im.save(OUT/f"cadence_scene_{chapter}.jpg","JPEG",quality=97,subsampling=0,optimize=True)
+    with Image.open(source) as original:
+        original=original.convert("RGB")
+        # Preserve the complete authored composition. Fill the portrait canvas
+        # with a softly blurred, darkened copy; fit the full artwork above it.
+        scale=max(W/original.width,H/original.height)
+        cover=original.resize((round(original.width*scale),round(original.height*scale)),Image.Resampling.LANCZOS)
+        left=(cover.width-W)//2
+        top=(cover.height-H)//2
+        backdrop=cover.crop((left,top,left+W,top+H)).filter(ImageFilter.GaussianBlur(34))
+        backdrop=ImageEnhance.Brightness(backdrop).enhance(0.48)
+        fit_scale=min(W/original.width,H/original.height)
+        fitted=original.resize((round(original.width*fit_scale),round(original.height*fit_scale)),Image.Resampling.LANCZOS)
+        x=(W-fitted.width)//2
+        y=(H-fitted.height)//2
+        canvas=backdrop.copy()
+        canvas.paste(fitted,(x,y))
+        canvas.save(OUT/f"cadence_scene_{chapter}.jpg","JPEG",quality=97,subsampling=0,optimize=True)
     print(f"PASS uploaded chapter background {chapter}: {source.name}")
 
 
