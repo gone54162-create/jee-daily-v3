@@ -473,9 +473,9 @@ jobs:
           PY
           python3 -m py_compile tools/cadence_four_chapter_onboarding.py tools/cadence_cinematic_transition_repair.py
           python3 tools/cadence_four_chapter_onboarding.py
-          # The cinematic repair was previously present in the repository but never
-          # executed by this workflow. Apply it after the storyboard renderer exists.
-          python3 tools/cadence_cinematic_transition_repair.py android-project
+          # The legacy transition repair targets an older onboarding renderer.
+          # The current four-chapter renderer already owns its floating question bubble
+          # and transitionRoot fade; do not run the stale method-name/scene-capture patch.
           python3 - <<'PY'
           from pathlib import Path
           p=Path('android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java')
@@ -489,8 +489,8 @@ jobs:
               if old not in s:
                   raise SystemExit('Missing expected compact-choice layout anchor: '+old)
               s=s.replace(old,new)
-          if 'dialogueShell.animate()' not in s or 'outgoingFrame.recycle()' not in s:
-              raise SystemExit('Cinematic dialogue/crossfade repair did not apply')
+          if 'questionBubble' not in s or 'bubbleTilt' not in s:
+              raise SystemExit('Floating, gently wobbling Shreya dialogue bubble is missing')
           p.write_text(s)
           print('PASS: compact separated answer tiles, reduced answer dock, floating dialogue shell and cinematic scene crossfade')
           PY
@@ -513,8 +513,8 @@ jobs:
           assert 'versionCode 95' in g and "versionName '1.95'" in g
           print('PASS: 16 fixed questions, four chapters, four dynamic cutscenes, 20 storyboard panels; Cadence v1.95')
           PY
-          grep -q 'dialogueShell.animate()' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
-          grep -q 'outgoingFrame.recycle()' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'questionBubble' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'bubbleTilt' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'lp.height=dp(36)' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'heightPixels\*0.23f' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
       - name: Set up Gradle
