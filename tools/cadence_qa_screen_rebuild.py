@@ -47,7 +47,7 @@ def replace_method(source, signature, replacement):
     raise SystemExit("Unbalanced Java method: " + signature)
 
 method = r'''
-    private void renderShreyaOnboarding(){
+    private void renderCadenzaOnboarding(){
         nav.setVisibility(View.GONE);
         content.removeAllViews();
         content.setPadding(0,0,0,0);
@@ -208,10 +208,10 @@ method = r'''
         content.addView(root,new LinearLayout.LayoutParams(-1,getResources().getDisplayMetrics().heightPixels));
     }
 '''
-s = replace_method(s, "    private void renderShreyaOnboarding()", method)
+s = replace_method(s, "    private void renderCadenzaOnboarding()", method)
 
 # Remove any stale story/cutscene routing from the Q&A renderer itself.
-a=s.index("    private void renderShreyaOnboarding()")
+a=s.index("    private void renderCadenzaOnboarding()")
 b=s.index("\n    }",a)+6
 segment=s[a:b]
 for token in ('show("shreya_story")','show("cadenza_story")','show("shreya_cutscene")','cadence_scene_step_'):
