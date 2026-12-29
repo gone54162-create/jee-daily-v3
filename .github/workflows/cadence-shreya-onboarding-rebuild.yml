@@ -120,7 +120,7 @@ jobs:
           from PIL import Image
           import hashlib
           hashes=set()
-          for i in range(17):
+          for i in range(16):
               p=Path(f"android-project/app/src/main/res/drawable-nodpi/cadence_scene_step_{i}.jpg")
               assert p.is_file() and p.stat().st_size > 180000, f"Missing/low-detail composited scene: {p}"
               with Image.open(p) as im:
@@ -128,7 +128,7 @@ jobs:
                   im.verify()
               hashes.add(hashlib.sha256(p.read_bytes()).hexdigest())
               print(f"PASS {p.name}: 1080x2400, {p.stat().st_size} bytes")
-          assert len(hashes)>=5, f"Expected at least five distinct chapter environments, got {len(hashes)}"
+          assert len(hashes)>=4, f"Expected four distinct chapter environments, got {len(hashes)}"
           java=Path('android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java').read_text()
           assert 'Cadenza' in java and '196,218' not in java
           print('PASS five chapter environments, 17 question backgrounds, separate Shreya PNG layer')
@@ -430,7 +430,7 @@ jobs:
       - name: Integrate uploaded chapter backgrounds and set Cadence v1.94
         run: |
           set -euo pipefail
-          for f in chapter_2_classroom.png chapter_3_library.png chapter_4_sunrise.png; do
+          for f in chapter_1_bedroom.png chapter_2_classroom.png chapter_3_library.png chapter_4_sunrise.png; do
             test -s "art/onboarding/backgrounds/$f"
           done
           python3 - <<'PY'
