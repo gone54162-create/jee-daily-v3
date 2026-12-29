@@ -428,6 +428,23 @@ jobs:
           grep -q 'animateBlockCard(navCard(' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'versionCode 93' app/build.gradle
           grep -q 'dp(270),dp(234)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+      - name: Integrate uploaded chapter backgrounds and set Cadence v1.94
+        run: |
+          set -euo pipefail
+          for f in chapter_2_classroom.png chapter_3_library.png chapter_4_sunrise.png; do
+            test -s "art/onboarding/backgrounds/$f"
+          done
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p=Path('android-project/app/build.gradle')
+          s=p.read_text()
+          s=re.sub(r'versionCode\\s+\\d+', 'versionCode 94', s, count=1)
+          s=re.sub(r"versionName\\s+['\\"][^'\\"]+['\\"]", "versionName '1.94'", s, count=1)
+          p.write_text(s)
+          assert 'versionCode 94' in s and "versionName '1.94'" in s
+          print('PASS Cadence v1.94 metadata and all three uploaded backgrounds present')
+          PY
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -478,6 +495,6 @@ jobs:
       - name: Upload rebuilt APK
         uses: actions/upload-artifact@v4
         with:
-          name: cadence-cadenza-v1.93
+          name: cadence-cadence-v1.94
           path: android-project/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
