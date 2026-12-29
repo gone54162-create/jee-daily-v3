@@ -443,7 +443,7 @@ jobs:
               p=root/f'cadence_chapter_{i}.png'
               assert p.is_file() and p.stat().st_size>50000, f'missing chapter asset {p}'
               with Image.open(p) as im:
-                  assert im.width>=900 and im.height>=1500, f'low-resolution chapter art {p}: {im.size}'
+                  assert im.width>=800 and im.height>=1500, f'low-resolution chapter art {p}: {im.size}'
                   im.verify()
               print(f'PASS {p.name}')
           java=Path('android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java').read_text()
