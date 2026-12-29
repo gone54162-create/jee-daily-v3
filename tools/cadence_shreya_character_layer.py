@@ -1,18 +1,8 @@
 from pathlib import Path
 import re
 
-java = Path("android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java")
-s = java.read_text()
-
-# The character is a separate transparent PNG sprite from the approved Shreya atlas.
-# Never use a storyboard/composite JPG as the source of Shreya.
-marker = "        // SHREYA_ONBOARDING_FOREGROUND_LAYER"
-if marker in s:
-    start=s.index(marker)
-    end_marker=".setInterpolator(new android.view.animation.DecelerateInterpolator(1.25f)).start();"
-    end=s.index(end_marker,start)+len(end_marker)
-    s=s[:start]+s[end:]
-
+java=Path("android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java")
+s=java.read_text()
 signatures=["private void renderShreyaOnboarding()","private void renderCadenzaOnboarding()"]
 start=next((s.find(sig) for sig in signatures if s.find(sig)>=0),-1)
 if start<0: raise SystemExit("Onboarding renderer not found")
@@ -25,34 +15,35 @@ for i in range(brace,len(s)):
 if end<0: raise SystemExit("Unbalanced onboarding renderer")
 method=s[start:end]
 
-# Scene art is environment-only. Use the entire portrait composition; cropping is reserved
-# only for the non-character environment and is not used for Shreya.
-if "ImageView backdrop=new ImageView(this);" not in method:
-    raise SystemExit("Onboarding background ImageView anchor missing")
-method=method.replace("backdrop.setScaleType(ImageView.ScaleType.CENTER_CROP);",
-                      "backdrop.setScaleType(ImageView.ScaleType.FIT_CENTER);",1)
-anchor="stage.addView(backdrop,new FrameLayout.LayoutParams(-1,-1));"
-if method.count(anchor)!=1: raise SystemExit("Backdrop attachment anchor missing or ambiguous")
+# Preserve the full 9:16 environment artwork. It is now character-free.
+# Only the environment ImageView is changed; the sprite remains its own PNG.
+m=re.search(r"ImageView\s+(\w+)\s*=\s*new ImageView\(this\);",method)
+if not m: raise SystemExit("Onboarding environment ImageView not found")
+image_view=m.group(1)
+scale=re.search(rf"{re.escape(image_view)}\.setScaleType\(ImageView\.ScaleType\.(?:CENTER_CROP|FIT_CENTER)\);",method)
+if scale:
+    method=method[:scale.start()]+f"{image_view}.setScaleType(ImageView.ScaleType.FIT_CENTER);"+method[scale.end():]
+
+# Add Shreya as a separate transparent sprite layer inside the full-screen scene.
+# Insert at child index 1: above the environment image, below the dialogue/header layers.
+anchor="content.addView(stage,stageLp);"
+if method.count(anchor)!=1: raise SystemExit("Final onboarding stage attachment anchor missing")
 actor=r"""
-        // Separate transparent sprite: actual approved Shreya PNG, not a character baked into the background.
+        // Shreya is the approved transparent PNG sprite, never baked into the background JPG.
         FrameLayout shreyaActor=shreyaAvatarFrame(moods[step],260,300);
         shreyaActor.setVisibility(View.VISIBLE);
         shreyaActor.setAlpha(1f);
         shreyaActor.setElevation(dp(5));
         FrameLayout.LayoutParams shreyaActorLp=new FrameLayout.LayoutParams(dp(260),dp(300),Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
-        shreyaActorLp.bottomMargin=dp(205);
-        stage.addView(shreyaActor,shreyaActorLp);
+        shreyaActorLp.bottomMargin=dp(8);
+        stage.addView(shreyaActor,Math.min(1,stage.getChildCount()),shreyaActorLp);
 """
-method=method.replace(anchor,anchor+"\n"+actor,1)
-method=method.replace("// Shreya is composited into the scene artwork at the room's floor plane.",
-                      "// Shreya is a separate transparent PNG actor layer above the environment.")
+method=method.replace(anchor,actor+"\n        "+anchor,1)
 s=s[:start]+method+s[end:]
 
 if "shreyaAvatarFrame(moods[step],260,300)" not in method:
     raise SystemExit("Separate Shreya PNG actor layer was not inserted")
 if "ImageView.ScaleType.FIT_CENTER" not in method:
     raise SystemExit("Full-scene background fit was not applied")
-if "SHREYA_ONBOARDING_FOREGROUND_LAYER" in s:
-    raise SystemExit("Obsolete foreground sprite layer remains")
 java.write_text(s)
-print("PASS: environment-only background plus separate approved Shreya PNG actor layer.")
+print("PASS: environment-only scene FIT_CENTER plus separate approved Shreya PNG sprite layer.")
