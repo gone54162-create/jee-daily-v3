@@ -474,7 +474,7 @@ jobs:
           python3 tools/cadence_four_chapter_onboarding.py
           python3 tools/cadence_shreya_character_layer.py
           grep -q 'ImageView.ScaleType.FIT_CENTER' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
-          grep -q 'shreyaAvatarFrame(moods\[step\],260,300)' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'shreyaAvatarFrame(shreyaMoods\[shreyaStep\],260,300)' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           ! grep -q 'SHREYA_ONBOARDING_FOREGROUND_LAYER' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           # Apply the frosted cloud dialogue treatment to the actual generated questionCard.
           python3 - <<'PY'
