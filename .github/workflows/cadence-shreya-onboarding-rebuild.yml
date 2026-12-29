@@ -472,6 +472,8 @@ jobs:
           PY
           python3 -m py_compile tools/cadence_four_chapter_onboarding.py tools/cadence_cinematic_transition_repair.py
           python3 tools/cadence_four_chapter_onboarding.py
+          python3 -m py_compile tools/cadence_qa_only_repair.py
+          python3 tools/cadence_qa_only_repair.py
           python3 tools/cadence_shreya_character_layer.py
           python3 -m py_compile tools/cadence_qa_intro.py
           python3 tools/cadence_qa_intro.py
