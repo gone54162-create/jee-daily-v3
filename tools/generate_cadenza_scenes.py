@@ -16,7 +16,7 @@ BACKGROUND_MAP={
     1: ART/"chapter_2_classroom.png",
     2: ART/"chapter_3_library.png",
     3: ART/"chapter_4_sunrise.png",
-    4: ART/"chapter_4_sunrise.png",
+    # Chapter 4 retains its own generated sunset environment.
 }
 for chapter, source in BACKGROUND_MAP.items():
     if not source.is_file():
@@ -49,8 +49,9 @@ GROUNDS=[1300,1310,1290,1305,1300,1320,1300,1310,1300,1320,1305,1310,1300,1315,1
 HEIGHTS=[560,570,550,560,550,580,570,550,580,570,550,590,580,600,560,580,600]
 # Small camera reframes only: the location, perspective and lighting stay coherent
 # throughout each chapter rather than changing through random geometric overlays.
-ZOOMS=[1.00,1.025,1.045,1.015,1.035,1.00,1.025,1.045,1.015,1.035,1.00,1.025,1.045,1.015,1.035,1.02,1.00]
-X_OFFSETS=[0,-12,14,8,-10,0,12,-14,8,-8,0,12,-12,8,-8,10,0]
+# Preserve the entire authored composition; no second-stage zoom or pan crop.
+ZOOMS=[1.00]*17
+X_OFFSETS=[0]*17
 
 def frame_scene(image, zoom, x_offset):
     if zoom <= 1.001 and x_offset == 0:
