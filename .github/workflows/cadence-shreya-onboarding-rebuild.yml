@@ -459,7 +459,7 @@ jobs:
           import base64, zlib
           from pathlib import Path
           encoded=Path('tools/cadence_four_chapter_onboarding.py.zlib.b64').read_text().strip()
-          source=zlib.decompress(base64.b64decode(encoded))
+          source=zlib.decompress(base64.b64decode(encoded)).decode('utf-8')
           source=source.replace(
               'FrameLayout.LayoutParams stageLp=new FrameLayout.LayoutParams(-1,(int)(getResources().getDisplayMetrics().heightPixels*.79f),Gravity.TOP);content.addView(stage,stageLp);',
               'LinearLayout.LayoutParams stageLp=new LinearLayout.LayoutParams(-1,(int)(getResources().getDisplayMetrics().heightPixels*.79f));content.addView(stage,stageLp);')
