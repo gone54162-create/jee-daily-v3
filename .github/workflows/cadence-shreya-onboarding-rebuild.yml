@@ -477,34 +477,26 @@ jobs:
           from pathlib import Path
           p=Path('android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java')
           s=p.read_text()
-          old='''        questionBubble.setClipChildren(false);
-        android.graphics.drawable.GradientDrawable bubbleSkin=new android.graphics.drawable.GradientDrawable(
-            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-            new int[]{0xe62b2037,0xd9161221});'''
-          new='''        questionBubble.setClipChildren(false);
-        android.graphics.drawable.GradientDrawable bubbleSkin=new android.graphics.drawable.GradientDrawable(
-            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-            new int[]{0xc9d8cbe8,0xb48b7ba9});
-          bubbleSkin.setGradientType(android.graphics.drawable.GradientDrawable.LINEAR_GRADIENT);
-          // Soft cloud-light layers sit behind the text, creating a frosted window effect.
-          android.graphics.drawable.GradientDrawable cloudLeftSkin=new android.graphics.drawable.GradientDrawable(
-              android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-              new int[]{0x65fffaff,0x00e7d8ff});
-          cloudLeftSkin.setGradientType(android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT);
-          cloudLeftSkin.setGradientRadius(dp(74));cloudLeftSkin.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-          View cloudLeft=new View(this);cloudLeft.setBackground(cloudLeftSkin);cloudLeft.setAlpha(.82f);
-          FrameLayout.LayoutParams cloudLeftLp=new FrameLayout.LayoutParams(dp(112),dp(58),Gravity.TOP|Gravity.LEFT);
-          cloudLeftLp.setMargins(dp(9),dp(2),0,0);questionBubble.addView(cloudLeft,cloudLeftLp);
-          android.graphics.drawable.GradientDrawable cloudRightSkin=new android.graphics.drawable.GradientDrawable(
-              android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-              new int[]{0x48f5eaff,0x00cdb9ec});
-          cloudRightSkin.setGradientType(android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT);
-          cloudRightSkin.setGradientRadius(dp(68));cloudRightSkin.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-          View cloudRight=new View(this);cloudRight.setBackground(cloudRightSkin);cloudRight.setAlpha(.72f);
-          FrameLayout.LayoutParams cloudRightLp=new FrameLayout.LayoutParams(dp(96),dp(52),Gravity.BOTTOM|Gravity.RIGHT);
-          cloudRightLp.setMargins(0,0,dp(8),dp(2));questionBubble.addView(cloudRight,cloudRightLp);'''
-          if old not in s: raise SystemExit('Question bubble skin anchor missing')
+          old="new int[]{0xe62b2037,0xd9161221}"
+          new="new int[]{0xc9d8cbe8,0xb48b7ba9}"
+          if old not in s:
+              raise SystemExit('Question bubble color anchor missing')
           s=s.replace(old,new,1)
+          cloud = (
+              "        // Luminous radial cloud layers create a frosted, floating dialogue window.\\n"
+              "        android.graphics.drawable.GradientDrawable cloudLeftSkin=new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,new int[]{0x65fffaff,0x00e7d8ff});\\n"
+              "        cloudLeftSkin.setGradientType(android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT);cloudLeftSkin.setGradientRadius(dp(74));cloudLeftSkin.setShape(android.graphics.drawable.GradientDrawable.OVAL);\\n"
+              "        View cloudLeft=new View(this);cloudLeft.setBackground(cloudLeftSkin);cloudLeft.setAlpha(.82f);\\n"
+              "        FrameLayout.LayoutParams cloudLeftLp=new FrameLayout.LayoutParams(dp(112),dp(58),Gravity.TOP|Gravity.LEFT);cloudLeftLp.setMargins(dp(9),dp(2),0,0);questionBubble.addView(cloudLeft,cloudLeftLp);\\n"
+              "        android.graphics.drawable.GradientDrawable cloudRightSkin=new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,new int[]{0x48f5eaff,0x00cdb9ec});\\n"
+              "        cloudRightSkin.setGradientType(android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT);cloudRightSkin.setGradientRadius(dp(68));cloudRightSkin.setShape(android.graphics.drawable.GradientDrawable.OVAL);\\n"
+              "        View cloudRight=new View(this);cloudRight.setBackground(cloudRightSkin);cloudRight.setAlpha(.72f);\\n"
+              "        FrameLayout.LayoutParams cloudRightLp=new FrameLayout.LayoutParams(dp(96),dp(52),Gravity.BOTTOM|Gravity.RIGHT);cloudRightLp.setMargins(0,0,dp(8),dp(2));questionBubble.addView(cloudRight,cloudRightLp);\\n"
+          )
+          anchor="        TextView line=txt("
+          if anchor not in s:
+              raise SystemExit('Question text insertion anchor missing')
+          s=s.replace(anchor,cloud+anchor,1)
           if 'bubbleTilt' not in s or 'bubbleFloat' not in s:
               raise SystemExit('Question bubble wobble/float animation missing')
           if 'cloudLeftSkin' not in s or 'cloudRightSkin' not in s:
