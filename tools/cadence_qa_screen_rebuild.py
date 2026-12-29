@@ -142,30 +142,22 @@ method = r'''
         // Cloud-like speech card sits directly above Shreya; the question is typed word by word.
         LinearLayout speech=new LinearLayout(this);
         speech.setOrientation(LinearLayout.VERTICAL);
-        speech.setPadding(dp(13),dp(9),dp(13),dp(11));
+        speech.setPadding(dp(11),dp(8),dp(11),dp(9));
         speech.setBackground(new android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
             new int[]{0xf4f4eaf8,0xe6d9cbe9}));
         android.graphics.drawable.GradientDrawable speechBg=(android.graphics.drawable.GradientDrawable)speech.getBackground();
         speechBg.setCornerRadius(dp(23));speechBg.setStroke(dp(1),0xffd8b6ef);
         speech.setElevation(dp(9));
-        LinearLayout voiceTag=new LinearLayout(this);
-        voiceTag.setGravity(Gravity.CENTER_VERTICAL);
-        TextView sparkle=txt("✦",13,0xff8655b4,true);
-        voiceTag.addView(sparkle,new LinearLayout.LayoutParams(dp(19),dp(20)));
-        TextView speaker=txt("SHREYA SAYS",9,0xff77528e,true);
-        voiceTag.addView(speaker,new LinearLayout.LayoutParams(0,dp(20),1f));
-        TextView dots=txt("·  ·  ·",11,0xff9b77b3,true);
-        voiceTag.addView(dots,new LinearLayout.LayoutParams(-2,dp(20)));
-        speech.addView(voiceTag,new LinearLayout.LayoutParams(-1,dp(20)));
-        TextView q=txt("",14,0xff261d31,true);
+        // No speaker label: Shreya's character and the floating cloud already identify the voice.
+        TextView q=txt("",13,0xff261d31,true);
         q.setGravity(Gravity.CENTER_VERTICAL);q.setLineSpacing(dp(2),1f);
         q.setPadding(dp(3),dp(5),dp(3),dp(2));
         speech.addView(q,new LinearLayout.LayoutParams(-1,-2));
         TextView tail=txt("✧",14,0xffd8b6ef,true);
         tail.setGravity(Gravity.CENTER);
         speech.addView(tail,new LinearLayout.LayoutParams(dp(25),dp(13)));
-        FrameLayout.LayoutParams speechLp=new FrameLayout.LayoutParams(dp(276),-2,Gravity.BOTTOM|Gravity.LEFT);
+        FrameLayout.LayoutParams speechLp=new FrameLayout.LayoutParams(dp(262),-2,Gravity.BOTTOM|Gravity.LEFT);
         speechLp.leftMargin=dp(18);
         speechLp.bottomMargin=actorBottomMargin+dp(252)+dp(7);
         root.addView(speech,speechLp);
@@ -195,8 +187,8 @@ method = r'''
         dock.setClipChildren(false);dock.setClipToPadding(false);
         android.graphics.drawable.GradientDrawable dockBg=new android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-            new int[]{0xe925202e,0xf0121019});
-        dockBg.setCornerRadius(dp(22));dockBg.setStroke(dp(1),0x9b9c79b8);
+            new int[]{0xe8171220,0xf00b0911});
+        dockBg.setCornerRadius(dp(22));dockBg.setStroke(dp(1),0x865a3d78);
         dock.setBackground(dockBg);dock.setElevation(dp(12));
         TextView chooseHint=txt(multi[step]?"✧  PICK ALL THAT FIT":"✦  CHOOSE ONE",8,0xffc6acd9,true);
         chooseHint.setPadding(dp(4),0,0,dp(7));
@@ -216,14 +208,14 @@ method = r'''
         final String[] choiceMarks={"✦","◇","✧","◈","☾","⌁"};
         for(int oi=0;oi<options[step].length;oi++){
             final String option=options[step][oi];
-            TextView chip=txt(choiceMarks[oi%choiceMarks.length]+"  "+option,10,0xffe9dff2,true);
+            TextView chip=txt(choiceMarks[oi%choiceMarks.length]+"  "+option,9,0xffe9dff2,true);
             chip.setGravity(Gravity.CENTER_VERTICAL);
-            chip.setMinHeight(dp(34));
-            chip.setPadding(dp(9),dp(6),dp(8),dp(6));
+            chip.setMinHeight(dp(31));
+            chip.setPadding(dp(7),dp(4),dp(6),dp(4));
             android.graphics.drawable.GradientDrawable chipBg=new android.graphics.drawable.GradientDrawable();
-            chipBg.setColor(selectedChoices.contains(option)?0xff59416e:0x8e292432);
+            chipBg.setColor(selectedChoices.contains(option)?0xff3e2b55:0x901b1724);
             chipBg.setCornerRadius(dp(12));
-            chipBg.setStroke(dp(1),selectedChoices.contains(option)?0xffc49add:0x766d5b7c);
+            chipBg.setStroke(dp(1),selectedChoices.contains(option)?0xff9a75c0:0x765d4778);
             chip.setBackground(chipBg);
             chip.setElevation(dp(2));
             choiceViews[oi]=chip;
@@ -241,8 +233,8 @@ method = r'''
                     String value=options[step][ci];
                     boolean chosen=selectedChoices.contains(value);
                     android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();
-                    d.setColor(chosen?0xff59416e:0x8e292432);d.setCornerRadius(dp(12));
-                    d.setStroke(dp(1),chosen?0xffc49add:0x766d5b7c);
+                    d.setColor(chosen?0xff3e2b55:0x901b1724);d.setCornerRadius(dp(12));
+                    d.setStroke(dp(1),chosen?0xff9a75c0:0x765d4778);
                     choiceViews[ci].setBackground(d);
                     choiceViews[ci].setTextColor(chosen?0xffffffff:0xffe9dff2);
                     choiceViews[ci].setScaleX(chosen?1.015f:1f);choiceViews[ci].setScaleY(chosen?1.015f:1f);
@@ -308,8 +300,8 @@ activity.write_text(s,encoding="utf-8")
 # Keep the first-run intro route and make its bedroom background the uploaded art.
 gradle=root/"app/build.gradle"
 g=gradle.read_text()
-g=re.sub(r"versionCode\s+\d+","versionCode 100",g,count=1)
-g=re.sub(r"""versionName\s+['"][^'"]+['"]""","versionName '2.00'",g,count=1)
+g=re.sub(r"versionCode\s+\d+","versionCode 101",g,count=1)
+g=re.sub(r"""versionName\s+['"][^'"]+['"]""","versionName '2.01'",g,count=1)
 gradle.write_text(g)
 for i in range(1,5):
     f=res/f"cadence_chapter_{i}.png"
