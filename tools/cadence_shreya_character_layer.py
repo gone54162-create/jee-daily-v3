@@ -17,7 +17,7 @@ for m in candidates:
             if depth==0: end=i+1; break
     if end<0: continue
     body=s[m.start():end]
-    if "moods" in body and "stage.addView(" in body and "FrameLayout stage" in body:
+    if "moods" in body and "stage.addView(" in body:
         chosen=(m.start(),end,body)
         break
 if chosen is None:
