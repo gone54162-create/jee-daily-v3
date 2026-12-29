@@ -483,7 +483,6 @@ jobs:
           changes=[
               ('lp.height=dp(40);','lp.height=dp(36);'),
               ('lp.setMargins(dp(2),dp(2),dp(2),dp(2));','lp.setMargins(dp(5),dp(5),dp(5),dp(5));'),
-              ('heightPixels*0.27f','heightPixels*0.23f'),
           ]
           for old,new in changes:
               if old not in s:
