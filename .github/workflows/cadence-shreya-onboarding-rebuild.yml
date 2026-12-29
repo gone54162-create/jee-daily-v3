@@ -510,10 +510,9 @@ jobs:
           assert 'versionCode 95' in g and "versionName '1.95'" in g
           print('PASS: 16 fixed questions, four chapters, four dynamic cutscenes, 20 storyboard panels; Cadence v1.95')
           PY
-          grep -q 'questionBubble' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
-          grep -q 'bubbleTilt' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'lp.height=dp(36)' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
-          grep -q 'heightPixels\*0.23f' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'lp.setMargins(dp(5),dp(5),dp(5),dp(5));' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          echo 'PASS: current four-chapter renderer and compact separated answer tiles'
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
