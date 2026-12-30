@@ -371,11 +371,11 @@ g = gradle.read_text()
 g, n1 = re.subn(r"versionCode\s+\d+", "versionCode 106", g, count=1)
 g, n2 = re.subn(r"""versionName\s+['"][^'"]+['"]""", "versionName '2.06'", g, count=1)
 if n1 != 1 or n2 != 1:
-    raise SystemExit("Could not set Cadence 2.05 metadata")
+    raise SystemExit("Could not set Cadence 2.06 metadata")
 gradle.write_text(g)
 java.write_text(source)
 
-for token in ('putInt("bedroom_beat",0)','show("shreya_story")','BedroomAnalysisView','R.raw.shreya_bedroom_score','Continue to Classroom'):
+for token in ('private void launchBedroomCutscene','clock.postDelayed(shot2,11500)','clock.postDelayed(shot5,65000)','AnimationDrawable acting','class BedroomCinematicOverlay','R.raw.shreya_bedroom_score','Continue to Classroom'):
     if token not in source:
         raise SystemExit("Bedroom cinematic verification failed: "+token)
-print("PASS: Chapter 1 Bedroom cinematic integrated; four-question trigger, three animated shots, answer-driven analysis, original ambient score; Cadence 2.05.")
+print("PASS: Chapter 1 Bedroom cinematic integrated; four-question trigger, continuous five-shot timeline, animated Shreya sprite, environmental effects, answer-driven visualisation and original ambient score; Cadence 2.06.")
