@@ -6,7 +6,7 @@ data=root/'app/src/main/java/com/jeedaily/v3/DailyData.java'
 s=activity.read_text(encoding='utf-8')
 d=data.read_text(encoding='utf-8')
 if 'import java.util.Calendar;' not in d:
-    d=d.replace('import java.util.Date;','import java.util.Date;\\nimport java.util.Calendar;')
+    d=d.replace('import java.util.Date;','import java.util.Date;\nimport java.util.Calendar;')
 
 def span(src, signature):
     a=src.find(signature)
