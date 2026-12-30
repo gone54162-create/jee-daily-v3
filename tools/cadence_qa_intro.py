@@ -77,7 +77,7 @@ intro=r"""
         FrameLayout.LayoutParams auraLp=new FrameLayout.LayoutParams(dp(330),dp(390),Gravity.CENTER);
         auraLp.topMargin=dp(75);root.addView(auraView,auraLp);
 
-        FrameLayout actor=shreyaAvatarFrame("wave",260,300);
+        FrameLayout actor=shreyaAvatarFrame("welcome",260,300);
         FrameLayout.LayoutParams actorLp=new FrameLayout.LayoutParams(dp(260),dp(300),Gravity.CENTER);
         actorLp.topMargin=dp(72);root.addView(actor,actorLp);
         float startX=-getResources().getDisplayMetrics().widthPixels-dp(280);
