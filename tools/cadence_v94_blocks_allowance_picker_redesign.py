@@ -84,7 +84,7 @@ picker = r'''
 
         android.content.pm.PackageManager pm=getPackageManager();
         final java.util.ArrayList<android.content.pm.ApplicationInfo> apps=cadenceSelectableApps(pm);
-        final java.util.ArrayList<String> chosen=new java.util.ArrayList<>(
+        final java.util.Set<String> chosen=new java.util.LinkedHashSet<>(
             focusMode ? CadenceEnforcement.focusSelectedPackages(this)
                       : CadenceEnforcement.allowancePackages(this));
 
@@ -155,7 +155,6 @@ picker = r'''
                 row.setOnClickListener(v->{
                     if(chosen.contains(pkg)) chosen.remove(pkg);
                     else chosen.add(pkg);
-                    java.util.Collections.sort(chosen,(x,y)->appLabel(x).compareToIgnoreCase(appLabel(y)));
                     if(focusMode) CadenceEnforcement.saveFocusSelectedPackages(this,chosen);
                     else CadenceEnforcement.saveAllowancePackages(this,chosen);
                     CadenceUiSounds.play(this,"select");
