@@ -1372,9 +1372,11 @@ jobs:
           set -euo pipefail
           python3 -m py_compile ../tools/cadence_youtube_regain_rebuild.py
           python3 ../tools/cadence_youtube_regain_rebuild.py
-          grep -q 'versionCode 111' app/build.gradle
+          grep -q 'versionCode 112' app/build.gradle
           grep -q 'TextWatcher' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'youtube_productive_channel_meta_v1' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'youtubei/v1/search' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'Add channel' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'if(isYoutubeHomeSelected())' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
           grep -q 'if(isYoutubeHomeSelected())' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
           grep -q 'private void launchBlock(String packageName,String reason)' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
@@ -1417,11 +1419,12 @@ jobs:
           grep -Fq 'youtube_productive_restricted' /tmp/cadence-dex-strings.txt
           grep -Fq 'PRODUCTIVE ON' /tmp/cadence-dex-strings.txt
           grep -Fq 'YouTube Productive Mode' /tmp/cadence-dex-strings.txt
-          grep -Fq 'Add Channels' /tmp/cadence-dex-strings.txt
+          grep -Fq 'Add channel' /tmp/cadence-dex-strings.txt
+          grep -Fq 'youtubei/v1/search' /tmp/cadence-dex-strings.txt
           echo 'PASS: packaged APK contains independent daily allowance and Focus app pickers plus YouTube Productive Mode.'
       - name: Upload rebuilt APK
         uses: actions/upload-artifact@v4
         with:
-          name: cadence-youtube-fix-v1.11
+          name: cadence-youtube-fix-v1.12
           path: android-project/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
