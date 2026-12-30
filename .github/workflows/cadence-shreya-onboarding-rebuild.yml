@@ -513,6 +513,31 @@ jobs:
           grep -q 'drawAnalysis(canvas,q)' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'drawSunrise(canvas,q)' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           echo 'PASS: five distinct animated Bedroom compositions, answer-led data scene, approved chapter art and score validated.'
+      - name: Apply v2.03 Blocks, Schedule, Progress and onboarding corrections
+        working-directory: android-project
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ../tools/cadence_v100_blocks_schedule_progress.py
+          python3 ../tools/cadence_v100_blocks_schedule_progress.py .
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          s=Path('app/src/main/java/com/jeedaily/v3/CadenceActivity.java').read_text()
+          def method(name):
+              a=s.index(name); b=s.index('    private ',a+len(name))
+              return s[a:b]
+          blocks=method('private void renderBlocks()')
+          schedule=method('private void renderSchedule()')
+          assert 'Choose apps to block' not in blocks and 'show("focus_apps")' not in blocks
+          assert 'INDIVIDUAL DAILY ALLOWANCES' in blocks or 'Daily app allowance' in blocks or 'allowancePackages' in blocks
+          assert 'cadenceSchedulePresetTile()' in schedule
+          assert '02  PROGRESS' in s and 'JEE TRACKER' not in s
+          assert '{"Competitive exams","School / board exams"' in s
+          assert '{"JEE","NEET"' not in s
+          g=Path('app/build.gradle').read_text()
+          assert 'versionCode 103' in g and "versionName '2.03'" in g
+          print('PASS: final source-level checks for Blocks, allowance retention, Schedule tile, Progress and Competitive Exams onboarding')
+          PY
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -551,6 +576,6 @@ jobs:
       - name: Upload rebuilt APK
         uses: actions/upload-artifact@v4
         with:
-          name: cadence-cadence-v1.99
+          name: cadence-cadence-v2.03
           path: android-project/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
