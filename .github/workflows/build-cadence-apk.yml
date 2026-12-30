@@ -3,9 +3,6 @@ name: Build Cadence V4 APK
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - "v4/**"
 
 permissions:
   contents: read
