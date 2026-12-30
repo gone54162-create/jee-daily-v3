@@ -607,40 +607,47 @@ jobs:
           import re
           p=Path('app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java')
           s=p.read_text()
-          # Accessibility events emitted by Cadence's own overlay must not replace YouTube
-          # as the tracked foreground package; doing so removes/re-adds the floating pill.
           old='String pkg=e.getPackageName().toString();foregroundPackage=pkg;'
           new='String pkg=e.getPackageName().toString();if(pkg.equals(getPackageName())){inspectAdvancedWindows();return;}foregroundPackage=pkg;'
           if old not in s:
               raise SystemExit('foreground package event anchor missing')
           s=s.replace(old,new,1)
-          # The Productive Mode state must be evaluated by the ordinary foreground-app
-          # enforcement path, not only by the Focus window overlay path.
-          a=s.index('private void evaluate(String pkg)')
-          b=s.index('private void inspectAdvancedWindows()',a)
-          m=s[a:b]
-          m2=re.sub(
-              r'String\\s+reason\\s*=\\s*CadenceEnforcement\\.\\w+\\([^;]+\\);',
-              'String reason=CadenceEnforcement.productiveBlockingReason(this,pkg,YOUTUBE.equals(pkg)&&isShortsPlayerVisible(),YOUTUBE.equals(pkg)&&isApprovedYoutubeChannelVisible());',
-              m, count=1)
-          if m2==m:
-              raise SystemExit('evaluate reason call anchor missing or already patched')
-          s=s[:a]+m2+s[b:]
-          # Evaluate the persisted toggle promptly after it changes; retain event-driven checks.
+          # Replace the whole evaluator; the previous patch guessed its internal
+          # reason-expression and failed to match the real method.
+          a=s.index('    private void evaluate(String pkg){')
+          b=s.index('    private void inspectAdvancedWindows()',a)
+          method='''    private void evaluate(String pkg){
+                  if(pkg==null||pkg.isEmpty())return;
+                  boolean youtube=YOUTUBE.equals(pkg);
+                  String reason=CadenceEnforcement.productiveBlockingReason(this,pkg,
+                      youtube&&isShortsPlayerVisible(),youtube&&isApprovedYoutubeChannelVisible());
+                  if(reason==null){lastBlockedPackage="";lastBlockedReason="";return;}
+                  long now=System.currentTimeMillis();
+                  if(pkg.equals(lastBlockedPackage)&&reason.equals(lastBlockedReason)&&now-lastLaunchAt<1800L)return;
+                  lastBlockedPackage=pkg;lastBlockedReason=reason;lastLaunchAt=now;
+                  try{
+                      Intent i=new Intent(this,CadenceBlockedActivity.class);
+                      i.putExtra("blocked_app",pkg);i.putExtra("blocked_reason",reason);
+                      i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                      startActivity(i);
+                  }catch(Exception ignored){}
+              }
+          '''
+          s=s[:a]+method+s[b:]
+          # Keep a single stable poll cadence. Never re-create the overlay on every event.
           s=s.replace('handler.postDelayed(this,5000L);','handler.postDelayed(this,900L);',1)
           s=s.replace('handler.postDelayed(youtubeTicker,10000L);','handler.postDelayed(youtubeTicker,900L);',1)
           p.write_text(s)
           g=Path('app/build.gradle')
           t=g.read_text()
-          t=re.sub(r'versionCode\\s+105', 'versionCode 106', t, count=1)
-          t=re.sub(r"versionName\\s+'1\\.05'", "versionName '1.06'", t, count=1)
+          t=re.sub(r'versionCode\s+\d+', 'versionCode 106', t, count=1)
+          t=re.sub(r"versionName\s+'[^']+'", "versionName '1.06'", t, count=1)
           if 'versionCode 106' not in t:
               raise SystemExit('could not bump app version to 106')
           g.write_text(t)
-          # Structural checks: service uses productive policy and ignores self-overlay events.
           assert 'productiveBlockingReason(this,pkg' in p.read_text()
           assert 'if(pkg.equals(getPackageName())){inspectAdvancedWindows();return;}' in p.read_text()
-          print('PASS: Productive Mode participates in foreground enforcement; Cadence overlay events no longer reset YouTube foreground state.')
+          print('PASS: evaluator uses Productive Mode policy and ignores Cadence overlay events.')
           PY
           grep -q 'versionCode 106' app/build.gradle
       - name: Set up Gradle
