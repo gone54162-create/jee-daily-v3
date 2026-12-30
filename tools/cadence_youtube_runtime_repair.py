@@ -56,11 +56,8 @@ event=r'''    @Override public void onAccessibilityEvent(AccessibilityEvent e){
             if(YOUTUBE.equals(pkg)){
                 updateYoutubeProductiveButton();
                 if(!youtubeTickerScheduled){youtubeTickerScheduled=true;handler.postDelayed(youtubeTicker,350L);}
-                handler.postDelayed(()->{
-                    if(YOUTUBE.equals(foregroundPackage)&&CadenceEnforcement.youtubeProductiveActive(this))
-                        openYoutubeSearch();
-                    else if(YOUTUBE.equals(foregroundPackage))evaluate(YOUTUBE);
-                },enteringYoutube?500L:250L);
+                handler.postDelayed(()->{if(YOUTUBE.equals(foregroundPackage))evaluate(YOUTUBE);},
+                    enteringYoutube?500L:250L);
             }else{
                 handler.removeCallbacks(youtubeTicker);youtubeTickerScheduled=false;
                 removeYoutubeProductiveButton();removeYoutubePrompt();
