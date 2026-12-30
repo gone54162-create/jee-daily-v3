@@ -172,6 +172,41 @@ s=replace_method(s,"private void evaluate(String pkg)",evaluate)
 
 # YouTube must never launch Cadence's blocked screen. Route every YouTube block
 # decision (including secondary Focus enforcement) back into YouTube Home.
+mini_player=r'''    private void dismissYoutubeMiniPlayer(int attempt){
+        if(!YOUTUBE.equals(foregroundPackage)||attempt>3)return;
+        AccessibilityNodeInfo root=null;
+        try{root=getRootInActiveWindow();}catch(Exception ignored){}
+        if(root!=null){
+            java.util.ArrayDeque<AccessibilityNodeInfo> q=new java.util.ArrayDeque<>();
+            q.add(root);int seen=0;
+            while(!q.isEmpty()&&seen++<1400){
+                AccessibilityNodeInfo n=q.removeFirst();
+                try{
+                    CharSequence tx=n.getText(),cd=n.getContentDescription();
+                    String label=((tx==null?"":tx.toString())+" "+(cd==null?"":cd.toString())).toLowerCase(java.util.Locale.ROOT);
+                    String id=n.getViewIdResourceName();
+                    String rid=id==null?"":id.toLowerCase(java.util.Locale.ROOT);
+                    boolean close=label.contains("close mini player")||label.contains("close miniplayer")||
+                        label.contains("dismiss mini player")||label.contains("dismiss miniplayer")||
+                        label.contains("close player")||rid.contains("miniplayer_close")||rid.contains("mini_player_close");
+                    if(close&&n.isVisibleToUser()&&n.isClickable()&&n.performAction(AccessibilityNodeInfo.ACTION_CLICK)){
+                        handler.postDelayed(()->dismissYoutubeMiniPlayer(attempt+1),250L);
+                        return;
+                    }
+                    for(int i=0;i<n.getChildCount();i++){
+                        AccessibilityNodeInfo child=n.getChild(i);
+                        if(child!=null)q.addLast(child);
+                    }
+                }catch(Exception ignored){}
+            }
+        }
+        if(attempt<3)handler.postDelayed(()->dismissYoutubeMiniPlayer(attempt+1),350L);
+    }'''
+if "private void dismissYoutubeMiniPlayer(int attempt)" not in s:
+    anchor="    private void launchBlock(String packageName,String reason)"
+    if anchor not in s: raise SystemExit("mini-player helper insertion anchor missing")
+    s=s.replace(anchor,mini_player+"\n"+anchor,1)
+
 launch=r'''    private void launchBlock(String packageName,String reason){
         if(YOUTUBE.equals(packageName)){
             returnToYoutubeHome();
