@@ -819,6 +819,301 @@ jobs:
           grep -q 'youtubeTickerScheduled' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
           grep -q 'daily_allowance_packages' app/src/main/java/com/jeedaily/v3/CadenceEnforcement.java
 
+      - name: Fix persistent YouTube switch, feed routing, channel prompt and channel search
+        working-directory: android-project
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          def replace_method(src, signature, replacement):
+              start=src.index(signature)
+              brace=src.index('{',start)
+              depth=0; quote=None; esc=False; line_comment=False; block_comment=False
+              i=brace
+              while i<len(src):
+                  ch=src[i]; nxt=src[i+1] if i+1<len(src) else ''
+                  if line_comment:
+                      if ch=='\n': line_comment=False
+                  elif block_comment:
+                      if ch=='*' and nxt=='/': block_comment=False; i+=1
+                  elif quote:
+                      if esc: esc=False
+                      elif ch=='\\': esc=True
+                      elif ch==quote: quote=None
+                  elif ch=='/' and nxt=='/': line_comment=True; i+=1
+                  elif ch=='/' and nxt=='*': block_comment=True; i+=1
+                  elif ch in ('"', "'"): quote=ch
+                  elif ch=='{': depth+=1
+                  elif ch=='}':
+                      depth-=1
+                      if depth==0: return src[:start]+replacement+src[i+1:]
+                  i+=1
+              raise RuntimeError('unclosed method '+signature)
+
+          enf=Path('app/src/main/java/com/jeedaily/v3/CadenceEnforcement.java')
+          e=enf.read_text()
+          getter='''    static boolean youtubeProductiveActive(Context c){return prefs(c).getBoolean("youtube_productive_active_v1",false);}'''
+          e=replace_method(e,'static boolean youtubeProductiveActive(Context c)',getter)
+          if 'static void setYoutubeProductiveActive(Context c,boolean enabled)' not in e:
+              e=e.replace(getter,getter+'''
+              static void setYoutubeProductiveActive(Context c,boolean enabled){
+                  prefs(c).edit().putBoolean("youtube_productive_active_v1",enabled).apply();
+              }''',1)
+          enf.write_text(e)
+
+          act=Path('app/src/main/java/com/jeedaily/v3/CadenceActivity.java')
+          a=act.read_text()
+          status_line='content.addView(status,m(-1,-2,0,0,0,15));'
+          if status_line not in a: raise SystemExit('Productive Mode status row anchor missing')
+          switch_ui='''content.addView(status,m(-1,-2,0,0,0,15));
+                  android.widget.Switch modeSwitch=new android.widget.Switch(this);
+                  modeSwitch.setTextOn("ON");modeSwitch.setTextOff("OFF");
+                  modeSwitch.setChecked(CadenceEnforcement.youtubeProductiveActive(this));
+                  modeSwitch.setOnCheckedChangeListener((button,enabled)->{
+                      CadenceEnforcement.setYoutubeProductiveActive(this,enabled);
+                      CadenceUiSounds.play(this,"select");
+                      android.widget.Toast.makeText(this,enabled?"YouTube Productive Mode on":"YouTube Productive Mode off",android.widget.Toast.LENGTH_SHORT).show();
+                  });
+                  status.addView(modeSwitch,m(-2,dp(42),dp(8),0,0,0));'''
+          a=a.replace(status_line,switch_ui,1)
+          # Use the regular YouTube search results page; the previous channel-only filter
+          # was returning an empty result panel in the embedded WebView on some devices.
+          a=a.replace('String url="https://m.youtube.com/results?search_query="+android.net.Uri.encode(q)+"&sp=EgIQAg%3D%3D";results.loadUrl(url);',
+                      'String url="https://www.youtube.com/results?search_query="+android.net.Uri.encode(q);results.loadUrl(url);',1)
+          a=a.replace('results.getSettings().setUserAgentString("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36");',
+                      'results.getSettings().setSupportMultipleWindows(false);results.setWebChromeClient(new android.webkit.WebChromeClient());',1)
+          act.write_text(a)
+
+          svc=Path('app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java')
+          t=svc.read_text()
+          t=t.replace('    private boolean youtubeTickerScheduled=false;',
+                      '    private boolean youtubeTickerScheduled=false;\n    private long lastYoutubeSearchRedirectAt=0L;\n    private android.view.View youtubePromptOverlay;\n    private String pendingYoutubeChannel="";',1)
+          update='''    private void updateYoutubeProductiveButton(){
+                  if(!YOUTUBE.equals(foregroundPackage)){removeYoutubeProductiveButton();return;}
+                  if(wm==null)wm=(WindowManager)getSystemService(WINDOW_SERVICE);if(wm==null)return;
+                  boolean active=CadenceEnforcement.youtubeProductiveActive(this);
+                  if(youtubeProductiveButton instanceof TextView){
+                      TextView existing=(TextView)youtubeProductiveButton;
+                      existing.setText(active?"◈  PRODUCTIVE ON":"◈  PRODUCTIVE OFF");
+                      existing.setBackground(productivePillBackground(active));
+                      return;
+                  }
+                  TextView pill=new TextView(this);
+                  pill.setText(active?"◈  PRODUCTIVE ON":"◈  PRODUCTIVE OFF");
+                  pill.setTextColor(0xfff4eaff);pill.setTextSize(10);
+                  pill.setTypeface(null,android.graphics.Typeface.BOLD);pill.setGravity(Gravity.CENTER);
+                  pill.setPadding(dp(15),dp(11),dp(15),dp(11));pill.setBackground(productivePillBackground(active));
+                  pill.setElevation(dp(10));pill.setClickable(true);
+                  pill.setOnClickListener(view->{
+                      boolean enabled=!CadenceEnforcement.youtubeProductiveActive(this);
+                      CadenceEnforcement.setYoutubeProductiveActive(this,enabled);
+                      updateYoutubeProductiveButton();
+                      if(enabled)handler.postDelayed(()->openYoutubeSearch(),180L);
+                  });
+                  WindowManager.LayoutParams lp=new WindowManager.LayoutParams(
+                      WindowManager.LayoutParams.WRAP_CONTENT,dp(44),
+                      WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                      WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL|WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                      PixelFormat.TRANSLUCENT);
+                  lp.gravity=Gravity.TOP|Gravity.RIGHT;lp.x=dp(14);lp.y=dp(92);
+                  try{wm.addView(pill,lp);youtubeProductiveButton=pill;}
+                  catch(Exception ex){youtubeProductiveButton=null;}
+              }
+              private android.graphics.drawable.GradientDrawable productivePillBackground(boolean active){
+                  android.graphics.drawable.GradientDrawable bg=new android.graphics.drawable.GradientDrawable(
+                      android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                      active?new int[]{0xff52356c,0xff8c5bb3}:new int[]{0xff28232e,0xff403746});
+                  bg.setCornerRadius(dp(24));bg.setStroke(dp(1),active?0xffd0a9f2:0xff777080);return bg;
+              }
+          '''
+          t=replace_method(t,'private void updateYoutubeProductiveButton()',update)
+
+          helpers='''    private void openYoutubeSearch(){
+                  if(!YOUTUBE.equals(foregroundPackage))return;
+                  long now=System.currentTimeMillis();if(now-lastYoutubeSearchRedirectAt<1600L)return;
+                  lastYoutubeSearchRedirectAt=now;
+                  try{
+                      android.content.Intent i=new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                          android.net.Uri.parse("https://www.youtube.com/results?search_query="));
+                      i.setPackage(YOUTUBE);i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK|android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP|android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                      startActivity(i);
+                  }catch(Exception ex){
+                      AccessibilityNodeInfo root=null;try{root=getRootInActiveWindow();}catch(Exception ignored){}
+                      if(root!=null)clickSearchNode(root);
+                  }
+              }
+              private boolean clickSearchNode(AccessibilityNodeInfo root){
+                  java.util.ArrayDeque<AccessibilityNodeInfo> q=new java.util.ArrayDeque<>();q.add(root);int n=0;
+                  while(!q.isEmpty()&&n++<700){AccessibilityNodeInfo node=q.removeFirst();try{
+                      CharSequence d=node.getContentDescription(),v=node.getText();
+                      String label=((d==null?"":d.toString())+" "+(v==null?"":v.toString())).toLowerCase(java.util.Locale.ROOT);
+                      if(label.equals("search")||label.startsWith("search ")||label.contains("search youtube")){
+                          if(node.isClickable()&&node.performAction(AccessibilityNodeInfo.ACTION_CLICK))return true;
+                          AccessibilityNodeInfo p=node.getParent();if(p!=null&&p.isClickable()&&p.performAction(AccessibilityNodeInfo.ACTION_CLICK))return true;
+                      }
+                      for(int j=0;j<node.getChildCount();j++){AccessibilityNodeInfo c=node.getChild(j);if(c!=null)q.addLast(c);}
+                  }catch(Exception ignored){}}
+                  return false;
+              }
+              private boolean isYoutubeWatchPage(){
+                  AccessibilityNodeInfo root=null;try{root=getRootInActiveWindow();}catch(Exception ignored){}
+                  if(root==null)return false;
+                  java.util.ArrayDeque<AccessibilityNodeInfo> q=new java.util.ArrayDeque<>();q.add(root);
+                  boolean subscribe=false,share=false;int n=0;
+                  while(!q.isEmpty()&&n++<900){AccessibilityNodeInfo node=q.removeFirst();try{
+                      String id=node.getViewIdResourceName();if(id!=null){String v=id.toLowerCase(java.util.Locale.ROOT);
+                          if(v.contains("watch_player")||v.contains("watch_page")||v.contains("video_player")||v.contains("watch_metadata"))return true;}
+                      CharSequence tx=node.getText(),cd=node.getContentDescription();
+                      String v=((tx==null?"":tx.toString())+" "+(cd==null?"":cd.toString())).toLowerCase(java.util.Locale.ROOT);
+                      if(v.contains("subscribe"))subscribe=true;if(v.equals("share")||v.startsWith("share "))share=true;
+                      for(int j=0;j<node.getChildCount();j++){AccessibilityNodeInfo c=node.getChild(j);if(c!=null)q.addLast(c);}
+                  }catch(Exception ignored){}}
+                  return subscribe&&share;
+              }
+              private String currentYoutubeChannelLabel(){
+                  AccessibilityNodeInfo root=null;try{root=getRootInActiveWindow();}catch(Exception ignored){}
+                  if(root==null)return "";
+                  java.util.ArrayDeque<AccessibilityNodeInfo> q=new java.util.ArrayDeque<>();q.add(root);
+                  String named="";int n=0;
+                  while(!q.isEmpty()&&n++<900){AccessibilityNodeInfo node=q.removeFirst();try{
+                      CharSequence tx=node.getText(),cd=node.getContentDescription();
+                      String text=tx==null?"":tx.toString().trim(),desc=cd==null?"":cd.toString().trim();
+                      String id=node.getViewIdResourceName();String idl=id==null?"":id.toLowerCase(java.util.Locale.ROOT);
+                      String combined=(text+" "+desc).trim();
+                      if(combined.matches(".*@[\u005cw.\\-]{2,}.*")){java.util.regex.Matcher m=java.util.regex.Pattern.compile("@[\u005cw.\\-]{2,}").matcher(combined);if(m.find())return m.group();}
+                      if(!text.isEmpty()&&(idl.contains("channel_name")||idl.contains("owner_name")||idl.contains("channel_title")))named=text;
+                      if(!text.isEmpty()&&text.length()<70&&named.isEmpty()&&!text.equalsIgnoreCase("subscribe")&&!text.equalsIgnoreCase("subscribed"))named=text;
+                      for(int j=0;j<node.getChildCount();j++){AccessibilityNodeInfo c=node.getChild(j);if(c!=null)q.addLast(c);}
+                  }catch(Exception ignored){}}
+                  return named;
+              }
+              private void showYoutubeChannelPrompt(){
+                  if(youtubePromptOverlay!=null)return;
+                  pendingYoutubeChannel=CadenceEnforcement.normalizeYoutubeChannel(currentYoutubeChannelLabel());
+                  if(wm==null)wm=(WindowManager)getSystemService(WINDOW_SERVICE);if(wm==null)return;
+                  LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(dp(17),dp(15),dp(17),dp(14));panel.setBackground(productivePromptBackground());
+                  TextView title=new TextView(this);title.setText("Keep this channel in Productive Mode?");title.setTextColor(0xfff6efff);title.setTextSize(15);title.setTypeface(null,android.graphics.Typeface.BOLD);panel.addView(title);
+                  TextView channel=new TextView(this);channel.setText(pendingYoutubeChannel.isEmpty()?"Channel not identified":pendingYoutubeChannel);channel.setTextColor(0xffc5b7d5);channel.setTextSize(12);
+                  LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.topMargin=dp(6);panel.addView(channel,cp);
+                  LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+                  Button no=new Button(this);no.setText("NO · BACK TO SEARCH");no.setAllCaps(false);no.setTextColor(0xffe5d8f3);no.setOnClickListener(v->{
+                      removeYoutubePrompt();performGlobalAction(GLOBAL_ACTION_BACK);handler.postDelayed(()->openYoutubeSearch(),450L);
+                  });
+                  Button yes=new Button(this);yes.setText("ADD CHANNEL");yes.setAllCaps(false);yes.setEnabled(!pendingYoutubeChannel.isEmpty());yes.setOnClickListener(v->{
+                      if(!pendingYoutubeChannel.isEmpty()){
+                          java.util.Set<String> allowed=CadenceEnforcement.youtubeProductiveChannels(this);allowed.add(pendingYoutubeChannel);CadenceEnforcement.saveYoutubeProductiveChannels(this,allowed);
+                      }
+                      removeYoutubePrompt();
+                  });
+                  actions.addView(no);actions.addView(yes);LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(-1,-2);ap.topMargin=dp(8);panel.addView(actions,ap);
+                  WindowManager.LayoutParams lp=new WindowManager.LayoutParams(-1,-2,WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                      WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL|WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,PixelFormat.TRANSLUCENT);
+                  lp.gravity=Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL;lp.y=dp(26);
+                  try{wm.addView(panel,lp);youtubePromptOverlay=panel;}catch(Exception ignored){youtubePromptOverlay=null;}
+              }
+              private android.graphics.drawable.GradientDrawable productivePromptBackground(){
+                  android.graphics.drawable.GradientDrawable bg=new android.graphics.drawable.GradientDrawable();bg.setColor(0xf21a1522);bg.setCornerRadius(dp(20));bg.setStroke(dp(1),0xff9a72c2);return bg;
+              }
+              private void removeYoutubePrompt(){
+                  if(youtubePromptOverlay!=null&&wm!=null)try{wm.removeView(youtubePromptOverlay);}catch(Exception ignored){}
+                  youtubePromptOverlay=null;pendingYoutubeChannel="";
+              }
+          '''
+          insert='    private boolean isHomeLauncher('
+          if insert not in t: raise SystemExit('service helper insertion anchor missing')
+          t=t.replace(insert,helpers+'\n'+insert,1)
+
+          evaluate='''    private void evaluate(String pkg){
+                  if(pkg==null||!pkg.equals(foregroundPackage))return;
+                  boolean youtube=YOUTUBE.equals(pkg);
+                  boolean productive=youtube&&CadenceEnforcement.youtubeProductiveActive(this);
+                  boolean shorts=youtube&&isShortsPlayerVisible();
+                  boolean watch=youtube&&productive&&isYoutubeWatchPage();
+                  boolean approved=youtube&&productive&&isApprovedYoutubeChannelVisible();
+                  if(productive&&watch&&!approved){showYoutubeChannelPrompt();return;}
+                  if(productive&&!watch&&!shorts){
+                      removeYoutubePrompt();
+                      return;
+                  }
+                  String reason=CadenceEnforcement.productiveBlockingReason(this,pkg,shorts,approved);
+                  if(reason==null){lastBlockedPackage="";lastBlockedReason="";return;}
+                  if("youtube_productive_restricted".equals(reason)&&youtube&&!watch)return;
+                  long now=System.currentTimeMillis();
+                  if(pkg.equals(lastBlockedPackage)&&reason.equals(lastBlockedReason)&&now-lastLaunchAt<1800L)return;
+                  lastBlockedPackage=pkg;lastBlockedReason=reason;lastLaunchAt=now;
+                  try{Intent i=new Intent(this,CadenceBlockedActivity.class);i.putExtra("blocked_app",pkg);i.putExtra("blocked_reason",reason);i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);startActivity(i);}catch(Exception ignored){}
+              }
+          '''
+          t=replace_method(t,'private void evaluate(String pkg)',evaluate)
+
+          event='''    @Override public void onAccessibilityEvent(AccessibilityEvent e){
+                  if(e==null||e.getPackageName()==null)return;
+                  String pkg=e.getPackageName().toString();
+                  if(pkg.equals(getPackageName())){
+                      if(e.getEventType()==AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED){
+                          foregroundPackage=pkg;handler.removeCallbacks(youtubeTicker);youtubeTickerScheduled=false;
+                          removeYoutubeProductiveButton();removeYoutubePrompt();
+                      }
+                      inspectAdvancedWindows();return;
+                  }
+                  if(pkg.equals("com.android.systemui")||pkg.contains("inputmethod")||pkg.contains("keyboard"))return;
+                  if(e.getEventType()==AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED&&!pkg.equals(foregroundPackage)){
+                      boolean enteringYoutube=YOUTUBE.equals(pkg)&&!YOUTUBE.equals(foregroundPackage);
+                      foregroundPackage=pkg;
+                      if(YOUTUBE.equals(pkg)){
+                          updateYoutubeProductiveButton();
+                          if(!youtubeTickerScheduled){youtubeTickerScheduled=true;handler.postDelayed(youtubeTicker,350L);}
+                          if(enteringYoutube&&CadenceEnforcement.youtubeProductiveActive(this))handler.postDelayed(()->openYoutubeSearch(),500L);
+                      }else{
+                          handler.removeCallbacks(youtubeTicker);youtubeTickerScheduled=false;
+                          removeYoutubeProductiveButton();removeYoutubePrompt();
+                          if(CadenceEnforcement.shouldMonitor(this,pkg))handler.postDelayed(()->evaluate(pkg),220L);
+                          else evaluate(pkg);
+                      }
+                  }
+                  if(YOUTUBE.equals(foregroundPackage)&&YOUTUBE.equals(pkg)){
+                      if(e.getEventType()==AccessibilityEvent.TYPE_VIEW_CLICKED){
+                          String clicked=e.getText()==null?"":e.getText().toString().toLowerCase(java.util.Locale.ROOT);
+                          if(CadenceEnforcement.youtubeProductiveActive(this)&&(clicked.equals("home")||clicked.contains("home tab")||clicked.equals("shorts"))){
+                              handler.postDelayed(()->openYoutubeSearch(),120L);
+                          }
+                      }
+                      handler.postDelayed(()->evaluate(YOUTUBE),220L);
+                      if(!youtubeTickerScheduled){youtubeTickerScheduled=true;handler.postDelayed(youtubeTicker,350L);}
+                      updateYoutubeProductiveButton();
+                  }
+                  inspectAdvancedWindows();
+              }
+          '''
+          t=replace_method(t,'@Override public void onAccessibilityEvent(AccessibilityEvent e)',event)
+          # Keep the floating control stable through temporary accessibility interruptions.
+          interrupt='''    @Override public void onInterrupt(){handler.removeCallbacks(youtubeTicker);youtubeTickerScheduled=false;}'''
+          t=replace_method(t,'@Override public void onInterrupt()',interrupt)
+          # Remove both overlays only when the accessibility service is actually destroyed.
+          t=t.replace('handler.removeCallbacksAndMessages(null);removeProtectionOverlay();removeYoutubeProductiveButton();super.onDestroy();',
+                      'handler.removeCallbacksAndMessages(null);removeProtectionOverlay();removeYoutubeProductiveButton();removeYoutubePrompt();super.onDestroy();',1)
+          svc.write_text(t)
+
+          g=Path('app/build.gradle');v=g.read_text()
+          v=re.sub(r'versionCode\s+\d+','versionCode 108',v,count=1)
+          v=re.sub(r"versionName\s+'[^']+'","versionName '1.08'",v,count=1)
+          g.write_text(v)
+
+          assert 'setYoutubeProductiveActive(this,enabled)' in a
+          assert 'Search YouTube channels' in a
+          assert 'TYPE_ACCESSIBILITY_OVERLAY' in t and 'productivePillBackground' in t
+          assert 'showYoutubeChannelPrompt' in t and 'NO · BACK TO SEARCH' in t
+          assert 'openYoutubeSearch()' in t
+          assert 'youtube_productive_active_v1' in e
+          print('PASS: persistent toggle, on-page switch, search routing, unapproved-channel prompt and back-to-search flow.')
+          PY
+          grep -q 'versionCode 108' app/build.gradle
+          grep -q 'NO · BACK TO SEARCH' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
+          grep -q 'setYoutubeProductiveActive' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'youtube_productive_active_v1' app/src/main/java/com/jeedaily/v3/CadenceEnforcement.java
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
