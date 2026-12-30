@@ -287,7 +287,7 @@ story_method = r'''
             if(mode==5){
                 color(0x22c49be9);canvas.drawRect(0,0,w,h,paint);
             }
-            postInvalidateDelayed(45);
+            if(active)postInvalidateDelayed(45);
         }
         private void drawAnalysis(android.graphics.Canvas c,float w,float h){
             float left=w*.47f,top=h*.22f,right=w*.94f,bottom=h*.67f;
