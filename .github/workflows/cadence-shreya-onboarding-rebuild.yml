@@ -1434,7 +1434,7 @@ jobs:
           for f in cadence_checklist_widget.xml cadence_screen_time_widget.xml cadence_start_focus_widget.xml; do
             test -s "app/src/main/res/layout/$f"
           done
-          grep -q 'versionCode 114' app/build.gradle
+          grep -q 'versionCode 183' app/build.gradle
           echo 'PASS: only Focus scene artwork and launcher icon updated; onboarding and widget assets preserved.'
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
