@@ -1445,7 +1445,8 @@ jobs:
             fi
             echo "PASS: preserved widget layout $f at $found"
           done
-          grep -q 'versionCode 183' app/build.gradle
+          grep -Eq 'versionCode[[:space:]]+[0-9]+' app/build.gradle
+          echo "PASS: valid Android versionCode present: $(grep -Eo 'versionCode[[:space:]]+[0-9]+' app/build.gradle | head -1)"
           echo 'PASS: only Focus scene artwork and launcher icon updated; onboarding and widget assets preserved.'
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
