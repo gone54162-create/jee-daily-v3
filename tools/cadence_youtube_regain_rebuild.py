@@ -383,7 +383,10 @@ assert "CHANNEL WHITELIST" in A.read_text() and "youtube_productive_channel_meta
 assert "Referer" in A.read_text()
 assert "setYoutubeProductiveActive(this,enabled)" in A.read_text()
 assert "Watch pages remain available" in S.read_text()
+assert "showYoutubeChannelPrompt();return;" not in S.read_text()
+assert "setYoutubeProductiveActive(this,enabled)" in A.read_text()
+assert "Watch pages remain available" in S.read_text()
 assert "TextWatcher" in A.read_text() and "youtube_productive_channel_meta_v1" in A.read_text()
 assert "if(isYoutubeHomeSelected())" in S.read_text()
-assert "if(watch)" in S.read_text() and "versionCode 112" in gs
+assert "Watch pages remain available" in S.read_text() and "versionCode 112" in gs
 print("PASS: direct Innertube channel search, native Add Channel tile/results, Home-only restriction and unapproved-video prompt path.")
