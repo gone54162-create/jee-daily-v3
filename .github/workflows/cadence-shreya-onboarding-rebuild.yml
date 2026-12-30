@@ -775,6 +775,7 @@ jobs:
           t=p.read_text()
           t=t.replace('    private android.view.View youtubeProductiveButton;','    private android.view.View youtubeProductiveButton;\n    private boolean youtubeTickerScheduled=false;',1)
           t=t.replace('if(YOUTUBE.equals(foregroundPackage)){updateYoutubeProductiveButton();evaluate(YOUTUBE);handler.postDelayed(this,5000L);}','if(YOUTUBE.equals(foregroundPackage)){youtubeTickerScheduled=false;updateYoutubeProductiveButton();evaluate(YOUTUBE);youtubeTickerScheduled=true;handler.postDelayed(this,1200L);}',1)
+          t=t.replace('if(YOUTUBE.equals(foregroundPackage)){updateYoutubeProductiveButton();evaluate(YOUTUBE);handler.postDelayed(this,900L);}','if(YOUTUBE.equals(foregroundPackage)){youtubeTickerScheduled=false;updateYoutubeProductiveButton();evaluate(YOUTUBE);youtubeTickerScheduled=true;handler.postDelayed(this,1200L);}',1)
           x=t.index('    @Override public void onAccessibilityEvent(AccessibilityEvent e){')
           z=t.index('    private boolean isHomeLauncher(',x)
           event='''    @Override public void onAccessibilityEvent(AccessibilityEvent e){
