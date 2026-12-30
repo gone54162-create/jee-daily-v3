@@ -100,6 +100,47 @@ evaluate=r'''    private void evaluate(String pkg){
     }'''
 s=replace_method(s,"private void evaluate(String pkg)",evaluate)
 
+# YouTube must never launch Cadence's blocked screen. Route every YouTube block
+# decision (including secondary Focus enforcement) back into YouTube Home.
+launch=r'''    private void launchBlock(String packageName,String reason){
+        if(YOUTUBE.equals(packageName)){
+            returnToYoutubeHome();
+            return;
+        }
+        long now=System.currentTimeMillis();
+        if(packageName.equals(lastBlockedPackage)&&reason.equals(lastBlockedReason)&&now-lastLaunchAt<1800L)return;
+        lastBlockedPackage=packageName;lastBlockedReason=reason;lastLaunchAt=now;
+        try{
+            Intent i=new Intent(this,CadenceBlockedActivity.class);
+            i.putExtra("blocked_app",packageName);i.putExtra("blocked_reason",reason);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            startActivity(i);
+        }catch(Exception ignored){}
+    }'''
+s=replace_method(s,"private void launchBlock(String packageName,String reason)",launch)
+
+# Return to YouTube Home directly; do not BACK out of the app or launch Cadence.
+helper=r'''    private void returnToYoutubeHome(){
+        if(!YOUTUBE.equals(foregroundPackage))return;
+        long now=System.currentTimeMillis();
+        if(now-lastYoutubeSearchRedirectAt<1100L)return;
+        lastYoutubeSearchRedirectAt=now;
+        removeYoutubePrompt();
+        try{
+            android.content.Intent home=new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                android.net.Uri.parse("https://www.youtube.com/"));
+            home.setPackage(YOUTUBE);
+            home.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK|
+                android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP|
+                android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            startActivity(home);
+        }catch(Exception ex){
+            android.util.Log.w("CadenceYouTube","Could not open YouTube Home",ex);
+        }
+    }'''
+s=replace_method(s,"private void returnToYoutubeHome()",helper)
+
+
 # Home is explicitly allowed: do not hijack the Home tab into a Search page.
 event=r'''    @Override public void onAccessibilityEvent(AccessibilityEvent e){
         if(e==null||e.getPackageName()==null)return;
