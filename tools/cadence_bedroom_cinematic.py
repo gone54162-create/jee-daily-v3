@@ -203,6 +203,7 @@ story_method = r'''
 
     private void playBedroomCinematicScore(){
         try{
+            if(cinematicScore!=null&&cinematicScore.isPlaying())return;
             stopCinematicScore();
             cinematicScore=android.media.MediaPlayer.create(this,R.raw.shreya_bedroom_score);
             if(cinematicScore!=null){cinematicScore.setLooping(true);cinematicScore.setVolume(.34f,.34f);cinematicScore.start();}
