@@ -25,6 +25,7 @@ def rep(src,sig,new):
     raise RuntimeError("unclosed "+sig)
 
 a=A.read_text()
+a=rep(a,"private void renderYoutubeProductive()","private void renderYoutubeProductiveLegacy(){}")
 helpers=r'''    private String youtubeTextValue(Object value){
         if(value==null)return "";
         if(value instanceof String)return (String)value;
