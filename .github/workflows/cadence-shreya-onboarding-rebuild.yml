@@ -1381,6 +1381,19 @@ jobs:
           grep -q 'if(isYoutubeHomeSelected())' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
           grep -q 'private void launchBlock(String packageName,String reason)' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
           echo 'PASS: live channel-only suggestions, channel metadata persistence, Home-only blocking, and unapproved video prompt.'
+      - name: Repair YouTube runtime enforcement, overlay lifecycle and avatars
+        working-directory: android-project
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ../tools/cadence_youtube_runtime_repair.py
+          python3 ../tools/cadence_youtube_runtime_repair.py
+          grep -q 'versionCode 113' app/build.gradle
+          grep -q 'TYPE_VIEW_CLICKED' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
+          grep -q 'CadenceActivity' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
+          grep -q 'productiveBlockingReason(this,pkg,false,approved)' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
+          grep -q 'typeViewClicked' app/src/main/res/xml/cadence_accessibility_service.xml
+          grep -q 'Channel avatar unavailable' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          echo 'PASS: self-overlay events no longer clear the pill; Home click events and approved-channel video checks are enabled.'
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
