@@ -174,12 +174,21 @@ s=replace_method(s,"private void evaluate(String pkg)",evaluate)
 # decision (including secondary Focus enforcement) back into YouTube Home.
 mini_player=r'''    private void dismissYoutubeMiniPlayer(int attempt){
         if(!YOUTUBE.equals(foregroundPackage)||attempt>3)return;
-        AccessibilityNodeInfo root=null;
-        try{root=getRootInActiveWindow();}catch(Exception ignored){}
-        if(root!=null){
-            java.util.ArrayDeque<AccessibilityNodeInfo> q=new java.util.ArrayDeque<>();
-            q.add(root);int seen=0;
-            while(!q.isEmpty()&&seen++<1400){
+        java.util.ArrayList<AccessibilityNodeInfo> roots=new java.util.ArrayList<>();
+        try{
+            for(AccessibilityWindowInfo window:getWindows()){
+                AccessibilityNodeInfo wr=window.getRoot();
+                if(wr!=null)roots.add(wr);
+            }
+        }catch(Exception ignored){}
+        try{
+            AccessibilityNodeInfo active=getRootInActiveWindow();
+            if(active!=null)roots.add(active);
+        }catch(Exception ignored){}
+        if(!roots.isEmpty()){
+            java.util.ArrayDeque<AccessibilityNodeInfo> q=new java.util.ArrayDeque<>(roots);
+            int seen=0;
+            while(!q.isEmpty()&&seen++<2600){
                 AccessibilityNodeInfo n=q.removeFirst();
                 try{
                     CharSequence tx=n.getText(),cd=n.getContentDescription();
@@ -242,6 +251,8 @@ helper=r'''    private void returnToYoutubeHome(){
         }catch(Exception ex){
             android.util.Log.w("CadenceYouTube","Could not open YouTube Home",ex);
         }
+        // Search all accessibility windows for the mini-player close control.
+        handler.postDelayed(()->dismissYoutubeMiniPlayer(0),350L);
     }'''
 s=replace_method(s,"private void returnToYoutubeHome()",helper)
 
@@ -295,113 +306,26 @@ approved=r'''    private boolean isApprovedYoutubeChannelVisible(){
         if(!YOUTUBE.equals(foregroundPackage))return false;
         java.util.Set<String> allowed=CadenceEnforcement.youtubeProductiveChannels(this);
         if(allowed.isEmpty())return false;
-
-        java.util.ArrayList<String> candidates=new java.util.ArrayList<>();
-        try{
-            String current=currentYoutubeChannelLabel();
-            if(current!=null&&!current.trim().isEmpty())candidates.add(current.trim());
-        }catch(Exception ex){android.util.Log.w("CadenceYouTube","Channel label not ready",ex);}
-
-        AccessibilityNodeInfo root=null;
-        try{root=getRootInActiveWindow();}catch(Exception ignored){}
-        if(root!=null){
-            java.util.ArrayDeque<AccessibilityNodeInfo> queue=new java.util.ArrayDeque<>();
-            queue.add(root);int visited=0;
-            while(!queue.isEmpty()&&visited++<2200){
-                AccessibilityNodeInfo node=queue.removeFirst();
-                try{
-                    CharSequence text=node.getText(),description=node.getContentDescription();
-                    if(text!=null&&!text.toString().trim().isEmpty())candidates.add(text.toString().trim());
-                    if(description!=null&&!description.toString().trim().isEmpty())candidates.add(description.toString().trim());
-                    String viewId=node.getViewIdResourceName();
-                    if(viewId!=null)candidates.add(viewId);
-                    for(int i=0;i<node.getChildCount();i++){
-                        AccessibilityNodeInfo child=node.getChild(i);
-                        if(child!=null)queue.addLast(child);
-                    }
-                }catch(Exception ignored){}
-            }
-        }
-
-        org.json.JSONObject metadata;
-        try{
-            metadata=new org.json.JSONObject(getSharedPreferences(
-                "youtube_productive_channel_meta_v1",MODE_PRIVATE).getString("items","{}"));
-        }catch(Exception ex){
-            android.util.Log.w("CadenceYouTube","Approved channel metadata unavailable",ex);
-            return false;
-        }
-
-        java.util.HashSet<String> visibleIds=new java.util.HashSet<>();
-        java.util.regex.Pattern idPattern=java.util.regex.Pattern.compile("UC[A-Za-z0-9_-]{22}");
-        for(String candidate:candidates){
-            if(candidate==null)continue;
-            java.util.regex.Matcher matcher=idPattern.matcher(candidate);
-            while(matcher.find())visibleIds.add(matcher.group());
-        }
-
+        String label=currentYoutubeChannelLabel();
+        if(label==null||label.trim().isEmpty())return false;
+        label=label.trim();
+        String normalized=CadenceEnforcement.normalizeYoutubeChannel(label);
         for(String channel:allowed){
-            if(channel==null||channel.trim().isEmpty())continue;
-            org.json.JSONObject item=metadata.optJSONObject(channel);
-            String title=item==null?"":item.optString("title","").trim();
-            String url=item==null?"":item.optString("url","").trim();
-            String channelId=item==null?"":item.optString("channelId","").trim();
+            if(channel==null||channel.isEmpty())continue;
             String saved=CadenceEnforcement.normalizeYoutubeChannel(channel);
-            String savedUrl=CadenceEnforcement.normalizeYoutubeChannel(url);
-            String savedTitle=CadenceEnforcement.normalizeYoutubeChannel(title);
-
-            // Metadata may have been keyed by a normalized URL in an older build.
-            // Resolve it by channel ID or URL before deciding that the channel is unknown.
-            if(item==null||channelId.isEmpty()||title.isEmpty()){
-                java.util.Iterator<String> keys=metadata.keys();
-                while(keys.hasNext()){
-                    String key=keys.next();
-                    org.json.JSONObject candidateMeta=metadata.optJSONObject(key);
-                    if(candidateMeta==null)continue;
-                    String candidateId=candidateMeta.optString("channelId","").trim();
-                    String candidateUrl=candidateMeta.optString("url","").trim();
-                    boolean sameId=!channelId.isEmpty()&&channelId.equals(candidateId);
-                    boolean sameUrl=!url.isEmpty()&&CadenceEnforcement.normalizeYoutubeChannel(url)
-                        .equalsIgnoreCase(CadenceEnforcement.normalizeYoutubeChannel(candidateUrl));
-                    boolean keyMatch=CadenceEnforcement.normalizeYoutubeChannel(key).equalsIgnoreCase(saved);
-                    if(sameId||sameUrl||keyMatch){
-                        if(title.isEmpty())title=candidateMeta.optString("title","").trim();
-                        if(url.isEmpty())url=candidateUrl;
-                        if(channelId.isEmpty())channelId=candidateId;
-                        savedUrl=CadenceEnforcement.normalizeYoutubeChannel(url);
-                        savedTitle=CadenceEnforcement.normalizeYoutubeChannel(title);
-                        break;
-                    }
-                }
-            }
-
-            if(!channelId.isEmpty()&&visibleIds.contains(channelId))return true;
-
-            String handle="";
-            String source=url.isEmpty()?channel:url;
-            if(source.contains("/@"))handle=source.substring(source.indexOf("/@")+2);
-            handle=handle.replaceAll("[/?#].*$","").replaceFirst("^@","");
-            String savedHandle=CadenceEnforcement.normalizeYoutubeChannel(handle).replaceFirst("^@","");
-
-            for(String candidate:candidates){
-                if(candidate==null||candidate.trim().isEmpty())continue;
-                String value=candidate.trim().replaceAll("\\s+"," ");
-                String normalized=CadenceEnforcement.normalizeYoutubeChannel(value);
-                String label=normalized.replaceFirst("(?i)^(channel|by|creator)\\s*[:·-]?\\s*","");
-                String bareLabel=label.replaceFirst("^@","");
-                if(!normalized.isEmpty()&&normalized.equalsIgnoreCase(saved))return true;
-                if(!normalized.isEmpty()&&!savedUrl.isEmpty()&&normalized.equalsIgnoreCase(savedUrl))return true;
-                if(!normalized.isEmpty()&&!savedTitle.isEmpty()&&normalized.equalsIgnoreCase(savedTitle))return true;
-                if(!label.isEmpty()&&!savedTitle.isEmpty()&&label.equalsIgnoreCase(savedTitle))return true;
-                if(!savedHandle.isEmpty()&&(bareLabel.equalsIgnoreCase(savedHandle)||
-                    bareLabel.equalsIgnoreCase("@"+savedHandle)||normalized.contains("@"+savedHandle)))return true;
-                if(!savedTitle.isEmpty()&&label.startsWith(savedTitle)){
-                    String tail=label.substring(savedTitle.length());
-                    if(tail.matches("^(\\s*[·,|—-]\\s*.*|\\s+.*(subscriber|videos|channel|verified).*)$"))return true;
-                }
-            }
+            if(!normalized.isEmpty()&&normalized.equalsIgnoreCase(saved))return true;
+            if(label.equalsIgnoreCase(saved))return true;
         }
-        android.util.Log.d("CadenceYouTube","No approved channel match; visible labels="+candidates.size());
+        try{
+            org.json.JSONObject metadata=new org.json.JSONObject(
+                getSharedPreferences("youtube_productive_channel_meta_v1",MODE_PRIVATE).getString("items","{}"));
+            for(String channel:allowed){
+                org.json.JSONObject item=metadata.optJSONObject(channel);
+                if(item==null)continue;
+                String title=item.optString("title","").trim();
+                if(!title.isEmpty()&&title.equalsIgnoreCase(label))return true;
+            }
+        }catch(Exception ignored){}
         return false;
     }'''
 s=replace_method(s,"private boolean isApprovedYoutubeChannelVisible()",approved)
@@ -595,3 +519,10 @@ assert "watch_pending_since" in s
 assert "isYoutubeNavigationDrawerOpen" in s
 assert "dismissYoutubeMiniPlayer" in s
 print("PASS: YouTube drawer scrolling is exempt from watch redirects; unapproved videos return Home and mini-player close is attempted; Shorts remain immediate.")
+
+# Increment the Android version so this repair installs as an update over v1.15.
+g=Path("app/build.gradle")
+gs=g.read_text()
+gs=re.sub(r"versionCode\\s+\\d+","versionCode 114",gs,count=1)
+gs=re.sub(r"versionName\\s+'[^']+'","versionName '1.16'",gs,count=1)
+g.write_text(gs)
