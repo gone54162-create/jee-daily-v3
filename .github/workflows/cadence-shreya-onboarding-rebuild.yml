@@ -1405,6 +1405,15 @@ jobs:
           grep -q 'CHANNEL WHITELIST' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'modeLabel=txt("Productive Mode"' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           echo 'PASS: unapproved videos return to YouTube Home; discovery pages remain allowed; tile uses a two-row layout.'
+      - name: Stop YouTube scroll redirects and expose channel subscriber counts
+        working-directory: android-project
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ../tools/cadence_youtube_scroll_subscriber_repair.py
+          python3 ../tools/cadence_youtube_scroll_subscriber_repair.py
+          grep -q 'TYPE_VIEW_SCROLLED' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
+          grep -q 'Subscriber count unavailable' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          echo 'PASS: sidebar scroll grace and subscriber-count labels applied.'
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
