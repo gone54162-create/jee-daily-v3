@@ -176,7 +176,7 @@ mini_player=r'''    private void dismissYoutubeMiniPlayer(int attempt){
         if(!YOUTUBE.equals(foregroundPackage)||attempt>3)return;
         java.util.ArrayList<AccessibilityNodeInfo> roots=new java.util.ArrayList<>();
         try{
-            for(AccessibilityWindowInfo window:getWindows()){
+            for(android.view.accessibility.AccessibilityWindowInfo window:getWindows()){
                 AccessibilityNodeInfo wr=window.getRoot();
                 if(wr!=null)roots.add(wr);
             }
@@ -523,6 +523,6 @@ print("PASS: YouTube drawer scrolling is exempt from watch redirects; unapproved
 # Increment the Android version so this repair installs as an update over v1.15.
 g=Path("app/build.gradle")
 gs=g.read_text()
-gs=re.sub(r"versionCode\\s+\\d+","versionCode 114",gs,count=1)
-gs=re.sub(r"versionName\\s+'[^']+'","versionName '1.16'",gs,count=1)
+gs=re.sub(r"versionCode\s+\d+","versionCode 114",gs,count=1)
+gs=re.sub(r"versionName\s+'[^']+'","versionName '1.16'",gs,count=1)
 g.write_text(gs)
