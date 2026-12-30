@@ -521,6 +521,7 @@ assert "dismissYoutubeMiniPlayer" in s
 print("PASS: YouTube drawer scrolling is exempt from watch redirects; unapproved videos return Home and mini-player close is attempted; Shorts remain immediate.")
 
 # Increment the Android version so this repair installs as an update over v1.15.
+# The close-control scan covers every interactive accessibility window, including PiP.
 g=Path("app/build.gradle")
 gs=g.read_text()
 gs=re.sub(r"versionCode\s+\d+","versionCode 114",gs,count=1)
