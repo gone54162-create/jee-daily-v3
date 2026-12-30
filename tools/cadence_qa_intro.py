@@ -4,6 +4,38 @@ import re
 p=Path("android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java")
 s=p.read_text()
 
+# Generate a standalone Cadence intro backdrop: near-black charcoal with a restrained violet aura.
+from PIL import Image, ImageFilter
+import math, random
+random.seed(41)
+asset=Path("android-project/app/src/main/res/drawable-nodpi/cadence_intro_bg.png")
+asset.parent.mkdir(parents=True,exist_ok=True)
+W,H=1080,1920
+im=Image.new("RGB",(W,H))
+pix=im.load()
+for y in range(H):
+    for x in range(W):
+        nx=(x-W*.51)/(W*.72); ny=(y-H*.48)/(H*.62)
+        r=math.sqrt(nx*nx+ny*ny)
+        glow=max(0.0,1.0-r)
+        lower=max(0.0,1.0-abs((y-H*.72)/(H*.55)))
+        grain=random.uniform(-1.6,1.6)
+        pix[x,y]=(max(0,min(255,int(7+7*glow+2*lower+grain))),
+                  max(0,min(255,int(6+3*glow+1.5*lower+grain))),
+                  max(0,min(255,int(13+22*glow+13*lower+grain))))
+# Broad, soft violet light bloom; no character, text, objects or scenery.
+bloom=Image.new("RGBA",(W,H),(0,0,0,0)); bp=bloom.load()
+for y in range(H):
+    for x in range(W):
+        nx=(x-W*.50)/(W*.50); ny=(y-H*.52)/(H*.42)
+        d=math.sqrt(nx*nx+ny*ny)
+        a=int(62*math.exp(-d*d*3.1))
+        bp[x,y]=(91,43,151,a)
+bloom=bloom.filter(ImageFilter.GaussianBlur(42))
+im=Image.alpha_composite(im.convert("RGBA"),bloom).convert("RGB")
+im.save(asset,"PNG",optimize=True)
+if asset.stat().st_size<50000: raise SystemExit("Intro backdrop generation failed")
+
 # Locate the actual four-chapter QA renderer by its fixed 16-question clamp.
 marker='Math.min(15,p.getInt("step",0))'
 pos=s.find(marker)
@@ -24,15 +56,26 @@ intro=r"""
         FrameLayout root=new FrameLayout(this);
         root.setBackgroundColor(0xff090711);
         ImageView backdrop=new ImageView(this);
-        backdrop.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        int bgId=getResources().getIdentifier("cadence_scene_0","drawable",getPackageName());
-        if(bgId!=0)backdrop.setImageResource(bgId);
+        backdrop.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        int bgId=getResources().getIdentifier("cadence_intro_bg","drawable",getPackageName());
+        if(bgId==0)throw new IllegalStateException("Missing standalone Cadence intro backdrop");
+        backdrop.setImageResource(bgId);
         root.addView(backdrop,new FrameLayout.LayoutParams(-1,-1));
         View shade=new View(this);
         shade.setBackground(new android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
             new int[]{0x26080612,0x35080612,0x98080612,0xe8080610}));
         root.addView(shade,new FrameLayout.LayoutParams(-1,-1));
+        // A restrained violet radial aura sits behind Shreya as a separate layer.
+        android.graphics.drawable.GradientDrawable auraPaint=new android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            new int[]{0x9b7c45c4,0x554d287e,0x00201230});
+        auraPaint.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        auraPaint.setGradientType(android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT);
+        auraPaint.setGradientRadius(dp(190));
+        View auraView=new View(this);auraView.setBackground(auraPaint);
+        FrameLayout.LayoutParams auraLp=new FrameLayout.LayoutParams(dp(330),dp(390),Gravity.CENTER);
+        auraLp.topMargin=dp(75);root.addView(auraView,auraLp);
 
         FrameLayout actor=shreyaAvatarFrame("wave",260,300);
         FrameLayout.LayoutParams actorLp=new FrameLayout.LayoutParams(dp(260),dp(300),Gravity.CENTER);
