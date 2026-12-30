@@ -982,7 +982,7 @@ jobs:
                       String text=tx==null?"":tx.toString().trim(),desc=cd==null?"":cd.toString().trim();
                       String id=node.getViewIdResourceName();String idl=id==null?"":id.toLowerCase(java.util.Locale.ROOT);
                       String combined=(text+" "+desc).trim();
-                      if(combined.matches(".*@[\u005cw.\\-]{2,}.*")){java.util.regex.Matcher m=java.util.regex.Pattern.compile("@[\u005cw.\\-]{2,}").matcher(combined);if(m.find())return m.group();}
+                      int at=combined.indexOf("@");if(at>=0){int end=at+1;while(end<combined.length()){char ch=combined.charAt(end);if(Character.isLetterOrDigit(ch)||ch=='.'||ch=='_'||ch=='-')end++;else break;}if(end-at>=3)return combined.substring(at,end);}
                       if(!text.isEmpty()&&(idl.contains("channel_name")||idl.contains("owner_name")||idl.contains("channel_title")))named=text;
                       if(!text.isEmpty()&&text.length()<70&&named.isEmpty()&&!text.equalsIgnoreCase("subscribe")&&!text.equalsIgnoreCase("subscribed"))named=text;
                       for(int j=0;j<node.getChildCount();j++){AccessibilityNodeInfo c=node.getChild(j);if(c!=null)q.addLast(c);}
