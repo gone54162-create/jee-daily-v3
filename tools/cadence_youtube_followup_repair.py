@@ -174,7 +174,7 @@ approved=r'''    private boolean isApprovedYoutubeChannelVisible(){
 s=replace_method(s,"private boolean isApprovedYoutubeChannelVisible()",approved)
 
 # Rebuild the status tile as two clear rows; keep the switch compact and stop text wrapping vertically.
-ui=r'''avatar_helper=r'''    private void resolveYoutubeAvatar(String channel,android.widget.ImageView image,TextView fallback){
+avatar_helper=r'''    private void resolveYoutubeAvatar(String channel,android.widget.ImageView image,TextView fallback){
         if(channel==null||channel.trim().isEmpty())return;
         String target=channel.trim();
         if(!target.startsWith("http"))target="https://www.youtube.com/"+(target.startsWith("@")?target:("@"+target));
@@ -211,7 +211,7 @@ ui=r'''avatar_helper=r'''    private void resolveYoutubeAvatar(String channel,an
         }).start();
     }'''
 
-    private void renderYoutubeProductive(){
+ui=r'''    private void renderYoutubeProductive(){
         content.setPadding(dp(18),dp(17),dp(18),dp(24));
         header("YouTube Productive Mode"," ");
         java.util.Set<String> channels=CadenceEnforcement.youtubeProductiveChannels(this);
