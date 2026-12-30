@@ -72,7 +72,9 @@ dialog=r'''    private void showYoutubeChannelSearchDialog(){
         scroll.addView(results);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         android.app.Dialog dialog=new android.app.Dialog(this);dialog.setContentView(root);
         android.webkit.WebView scraper=new android.webkit.WebView(this);
-        scraper.setVisibility(android.view.View.GONE);scraper.getSettings().setJavaScriptEnabled(true);
+        scraper.setVisibility(android.view.View.INVISIBLE);scraper.setAlpha(0.01f);
+        root.addView(scraper,new LinearLayout.LayoutParams(1,1));
+        scraper.getSettings().setJavaScriptEnabled(true);
         scraper.getSettings().setDomStorageEnabled(true);scraper.getSettings().setLoadsImagesAutomatically(false);
         scraper.addJavascriptInterface(new Object(){
             @android.webkit.JavascriptInterface public void onResults(String raw){
@@ -132,7 +134,7 @@ dialog=r'''    private void showYoutubeChannelSearchDialog(){
         scraper.setWebViewClient(new android.webkit.WebViewClient(){
             @Override public void onPageFinished(android.webkit.WebView view,String url){
                 String js="(function(){try{var out=[],seen={};function val(x){if(!x)return '';if(typeof x==='string')return x;if(x.simpleText)return x.simpleText;if(x.runs)return x.runs.map(function(r){return r.text||''}).join('');return '';}function walk(o){if(!o||typeof o!=='object')return;if(Array.isArray(o)){o.forEach(walk);return;}['channelRenderer','gridChannelRenderer'].forEach(function(k){var c=o[k];if(c){var title=val(c.title)||val(c.displayName),id=c.channelId||'',ep=c.navigationEndpoint&&c.navigationEndpoint.commandMetadata&&c.navigationEndpoint.commandMetadata.webCommandMetadata,u=ep&&ep.url?ep.url:(c.navigationEndpoint&&c.navigationEndpoint.browseEndpoint&&c.navigationEndpoint.browseEndpoint.canonicalBaseUrl)||'';if(!u&&id)u='/channel/'+id;var th=c.thumbnail&&c.thumbnail.thumbnails,img=th&&th.length?th[th.length-1].url:'';if(title&&u&&!seen[u]){seen[u]=1;out.push({title:title,url:u,thumb:img});}}});Object.keys(o).forEach(function(k){if(k!=='channelRenderer'&&k!=='gridChannelRenderer')walk(o[k]);});}if(window.ytInitialData)walk(window.ytInitialData);document.querySelectorAll('ytd-channel-renderer,ytm-compact-channel-renderer,ytd-grid-channel-renderer').forEach(function(n){var l=n.querySelector('a[href*=\"/@\"],a[href*=\"/channel/\"],a[href*=\"/c/\"],a[href*=\"/user/\"]');if(!l)return;var im=n.querySelector('img'),title=(n.querySelector('#channel-title')||n.querySelector('yt-formatted-string')||l).textContent||'',u=l.href||l.getAttribute('href')||'',th=im?(im.src||im.getAttribute('data-src')||''):'';title=title.trim();if(title&&u&&!seen[u]){seen[u]=1;out.push({title:title,url:u,thumb:th});}});window.CadenceSearch.onResults(JSON.stringify(out));}catch(e){window.CadenceSearch.onResults('[]');}})();";
-                view.evaluateJavascript(js,null);
+                view.postDelayed(()->view.evaluateJavascript(js,null),700L);
             }
         });
         android.os.Handler debounce=new android.os.Handler(android.os.Looper.getMainLooper());
@@ -144,7 +146,7 @@ dialog=r'''    private void showYoutubeChannelSearchDialog(){
                 String q=s.toString().trim();results.removeAllViews();
                 if(q.length()<2){status.setText("Start typing a channel name");return;}
                 status.setText("Finding channels…");
-                pending[0]=()->scraper.loadUrl("https://www.youtube.com/results?search_query="+android.net.Uri.encode(q)+"&sp=EgIQAg%3D%3D");
+                pending[0]=()->scraper.loadUrl("https://www.youtube.com/results?search_query="+android.net.Uri.encode(q));
                 debounce.postDelayed(pending[0],450L);
             }
             public void afterTextChanged(android.text.Editable e){}
@@ -205,10 +207,8 @@ event=r'''    @Override public void onAccessibilityEvent(AccessibilityEvent e){
         if(e==null||e.getPackageName()==null)return;
         String pkg=e.getPackageName().toString();int type=e.getEventType();
         if(pkg.equals(getPackageName())){
-            if(type==AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED){
-                foregroundPackage=pkg;handler.removeCallbacks(youtubeTicker);youtubeTickerScheduled=false;
-                removeYoutubeProductiveButton();removeYoutubePrompt();
-            }
+            // Accessibility overlay events are reported under Cadence package.
+            // Do not tear down the YouTube pill in response: that caused its blink loop.
             inspectAdvancedWindows();return;
         }
         if(pkg.equals("com.android.systemui")||pkg.contains("inputmethod")||pkg.contains("keyboard"))return;
