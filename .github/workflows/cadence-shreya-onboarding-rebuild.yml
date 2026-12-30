@@ -463,7 +463,7 @@ jobs:
           assert 'CadenceQuestionScore.stop()' in qa_script
           assert 'CadenceQuestionScore.java' in qa_script
           score=Path('android-project/app/src/main/java/com/jeedaily/v3/CadenceQuestionScore.java')
-          assert score.is_file() and 'setDuration(1400)' in score.read_text() and '.58f*v' in score.read_text()
+          assert score.is_file() and 'setDuration(1800)' in score.read_text() and '.42f*v' in score.read_text()
           assert 'playWordTick(this,wordIndex)' in java
           assert (Path('android-project/app/src/main/res/raw')/'cadence_word_reveal.wav').is_file()
           for mood in ('calm','playful','intense'):
@@ -471,8 +471,8 @@ jobs:
               assert track.is_file() and track.stat().st_size>1000000
 
           gradle=Path('android-project/app/build.gradle').read_text()
-          assert 'versionCode 103' in gradle and "versionName '2.03'" in gradle
-          print('PASS: 16 behaviour questions, 4 chapters, separate Shreya sprite, no cinematic cutscene routing; Cadence 2.03')
+          assert 'versionCode 104' in gradle and "versionName '2.04'" in gradle
+          print('PASS: 16 behaviour questions, 4 chapters, separate Shreya sprite, no cinematic cutscene routing; Cadence 2.04')
           PY
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
