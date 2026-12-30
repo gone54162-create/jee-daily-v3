@@ -257,24 +257,10 @@ dialog=r'''    private void renderYoutubeProductive(){
         query.postDelayed(()->{try{((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(query,android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);}catch(Exception ignored){}},220L);
     }'''
 a=rep(a,"private void showYoutubeChannelSearchDialog()",dialog)
-# Replace the old search strip with a clear Add Channel tile; keep the approved-channel list below it.
-pattern=r'LinearLayout search=new LinearLayout\(this\);.*?content\.addView\(section\("APPROVED CHANNELS"\),m\(-1,-2,0,0,0,8\)\);'
-tile=r'''LinearLayout addTile=new LinearLayout(this);addTile.setGravity(Gravity.CENTER_VERTICAL);
-        addTile.setPadding(dp(15),dp(13),dp(13),dp(13));
-        addTile.setBackground(bg(0xff211a2b,17));
-        android.graphics.drawable.GradientDrawable tileStroke=bg(0xff211a2b,17);tileStroke.setStroke(dp(1),0xff72558e);addTile.setBackground(tileStroke);
-        TextView plus=txt("＋",23,0xffdfc5ff,true);plus.setGravity(Gravity.CENTER);plus.setBackground(bg(0xff39284a,dp(14)));
-        addTile.addView(plus,m(dp(43),dp(43),0,0,dp(12),0));
-        LinearLayout addLabels=new LinearLayout(this);addLabels.setOrientation(LinearLayout.VERTICAL);
-        addLabels.addView(txt("Add channel",14,WHITE,true));
-        addLabels.addView(txt("Search YouTube and add a study channel",9,MUTED,false),m(-1,-2,0,4,0,0));
-        addTile.addView(addLabels,new LinearLayout.LayoutParams(0,-2,1));
-        TextView addArrow=txt("›",25,0xffd4b4f5,true);addTile.addView(addArrow);
-        addTile.setOnClickListener(v->{CadenceUiSounds.play(this,"select");showYoutubeChannelSearchDialog();});
-        content.addView(addTile,m(-1,-2,0,0,0,17));
-        content.addView(section("APPROVED CHANNELS"),m(-1,-2,0,0,0,8));'''
-a,n=re.subn(pattern,tile,a,count=1,flags=re.S)
-if n!=1 and "addTile" not in a: raise SystemExit("Could not install Add Channel tile")
+# renderYoutubeProductive() above already builds the Add Channel tile.
+# Do not regex-rewrite the same UI again: earlier workflow steps may have changed its layout.
+if "Add channel" not in a or "showYoutubeChannelSearchDialog();" not in a:
+    raise SystemExit("Add Channel tile/dialog missing from generated renderer")
 A.write_text(a)
 
 t=S.read_text()
