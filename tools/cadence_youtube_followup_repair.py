@@ -147,28 +147,63 @@ approved=r'''    private boolean isApprovedYoutubeChannelVisible(){
         if(!YOUTUBE.equals(foregroundPackage))return false;
         java.util.Set<String> allowed=CadenceEnforcement.youtubeProductiveChannels(this);
         if(allowed.isEmpty())return false;
-        String label=currentYoutubeChannelLabel();
-        if(label==null||label.trim().isEmpty())return false;
-        label=label.trim();
-        String normalized=CadenceEnforcement.normalizeYoutubeChannel(label);
+
+        java.util.ArrayList<String> candidates=new java.util.ArrayList<>();
         try{
-            org.json.JSONObject metadata=new org.json.JSONObject(
-                getSharedPreferences("youtube_productive_channel_meta_v1",MODE_PRIVATE).getString("items","{}"));
-            for(String channel:allowed){
-                if(channel==null||channel.trim().isEmpty())continue;
-                String saved=CadenceEnforcement.normalizeYoutubeChannel(channel);
-                if(!normalized.isEmpty()&&normalized.equalsIgnoreCase(saved))return true;
-                org.json.JSONObject item=metadata.optJSONObject(channel);
-                if(item==null)continue;
-                String title=item.optString("title","").trim();
-                String url=item.optString("url","").trim();
-                String savedUrl=CadenceEnforcement.normalizeYoutubeChannel(url);
-                if(!title.isEmpty()&&title.equalsIgnoreCase(label))return true;
-                if(!savedUrl.isEmpty()&&savedUrl.equalsIgnoreCase(normalized))return true;
-                String handle=item.optString("handle","").trim();
-                if(!handle.isEmpty()&&CadenceEnforcement.normalizeYoutubeChannel(handle).equalsIgnoreCase(normalized))return true;
+            String current=currentYoutubeChannelLabel();
+            if(current!=null&&!current.trim().isEmpty())candidates.add(current.trim());
+        }catch(Exception ex){android.util.Log.w("CadenceYouTube","Channel label not ready",ex);}
+
+        // YouTube's accessibility tree often exposes the channel identity on a different
+        // node from the video title. Collect exact node labels rather than relying on one node.
+        AccessibilityNodeInfo root=null;
+        try{root=getRootInActiveWindow();}catch(Exception ignored){}
+        if(root!=null){
+            java.util.ArrayDeque<AccessibilityNodeInfo> queue=new java.util.ArrayDeque<>();
+            queue.add(root);int visited=0;
+            while(!queue.isEmpty()&&visited++<1400){
+                AccessibilityNodeInfo node=queue.removeFirst();
+                try{
+                    CharSequence text=node.getText(),description=node.getContentDescription();
+                    if(text!=null&&!text.toString().trim().isEmpty())candidates.add(text.toString().trim());
+                    if(description!=null&&!description.toString().trim().isEmpty())candidates.add(description.toString().trim());
+                    for(int i=0;i<node.getChildCount();i++){
+                        AccessibilityNodeInfo child=node.getChild(i);
+                        if(child!=null)queue.addLast(child);
+                    }
+                }catch(Exception ignored){}
             }
-        }catch(Exception ex){android.util.Log.w("CadenceYouTube","Could not read approved channel metadata",ex);}
+        }
+
+        org.json.JSONObject metadata;
+        try{
+            metadata=new org.json.JSONObject(getSharedPreferences(
+                "youtube_productive_channel_meta_v1",MODE_PRIVATE).getString("items","{}"));
+        }catch(Exception ex){
+            android.util.Log.w("CadenceYouTube","Approved channel metadata unavailable",ex);
+            return false;
+        }
+
+        for(String channel:allowed){
+            if(channel==null||channel.trim().isEmpty())continue;
+            org.json.JSONObject item=metadata.optJSONObject(channel);
+            String title=item==null?"":item.optString("title","").trim();
+            String url=item==null?"":item.optString("url","").trim();
+            String handle=item==null?"":item.optString("handle","").trim();
+            String saved=CadenceEnforcement.normalizeYoutubeChannel(channel);
+            String savedUrl=CadenceEnforcement.normalizeYoutubeChannel(url);
+            String savedHandle=CadenceEnforcement.normalizeYoutubeChannel(handle);
+            for(String candidate:candidates){
+                if(candidate==null||candidate.trim().isEmpty())continue;
+                String value=candidate.trim().replaceAll("\\s+"," ");
+                String normalized=CadenceEnforcement.normalizeYoutubeChannel(value);
+                if(!title.isEmpty()&&value.equalsIgnoreCase(title))return true;
+                if(!normalized.isEmpty()&&normalized.equalsIgnoreCase(saved))return true;
+                if(!normalized.isEmpty()&&!savedUrl.isEmpty()&&normalized.equalsIgnoreCase(savedUrl))return true;
+                if(!normalized.isEmpty()&&!savedHandle.isEmpty()&&normalized.equalsIgnoreCase(savedHandle))return true;
+                if(!normalized.isEmpty()&&normalized.equalsIgnoreCase(saved))return true;
+            }
+        }
         return false;
     }'''
 s=replace_method(s,"private boolean isApprovedYoutubeChannelVisible()",approved)
