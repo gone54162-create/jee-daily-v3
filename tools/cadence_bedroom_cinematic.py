@@ -46,225 +46,286 @@ if source.count(old) != 1:
 source = source.replace(old, new, 1)
 
 story_method = r'''
-    private void launchBedroomCutscene(android.content.SharedPreferences p){
-        p.edit().putInt("story_step",0).putInt("bedroom_beat",0).putInt("resume_step",4).apply();
-        show("shreya_story");
-    }
-
     private void renderShreyaStory(){
         nav.setVisibility(View.GONE);
         content.removeAllViews();
         content.setPadding(0,0,0,0);
         final android.content.SharedPreferences p=getSharedPreferences("cadence_shreya",MODE_PRIVATE);
-        final int beat=Math.max(0,Math.min(2,p.getInt("bedroom_beat",0)));
         final String goal=p.getString("goal","your goal");
         final String phone=p.getString("phone_time","Not sure");
         final String distractions=shreyaStoryMulti(p,"distractions","the usual digital interruptions");
         final String displaced=shreyaStoryMulti(p,"interrupted","the things you want to make time for");
         playBedroomCinematicScore();
 
-        FrameLayout stage=new FrameLayout(this);
+        final FrameLayout stage=new FrameLayout(this);
         stage.setClipChildren(true);
         stage.setBackgroundColor(0xff08070d);
-        ImageView backdrop=new ImageView(this);
+        final ImageView backdrop=new ImageView(this);
         backdrop.setScaleType(ImageView.ScaleType.CENTER_CROP);
         int bgId=getResources().getIdentifier("cadence_chapter_1","drawable",getPackageName());
         if(bgId==0)throw new IllegalStateException("Missing approved Bedroom environment");
         backdrop.setImageResource(bgId);
         stage.addView(backdrop,new FrameLayout.LayoutParams(-1,-1));
 
-        View atmosphere=new View(this);
+        final View atmosphere=new View(this);
         atmosphere.setBackground(new android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-            new int[]{0x24080512,0x18080512,0x9c08070d}));
+            new int[]{0x18080512,0x10080512,0x55080512,0x9c08070d}));
         stage.addView(atmosphere,new FrameLayout.LayoutParams(-1,-1));
 
-        // Slow camera movement is applied to the environment, while Shreya stays
-        // on her own sprite layer and can be animated independently.
-        float zoom=beat==0?1.035f:beat==1?1.15f:1.24f;
-        float pan=beat==0?dp(0):beat==1?-dp(18):dp(22);
-        backdrop.setScaleX(zoom);backdrop.setScaleY(zoom);backdrop.setTranslationX(pan);
-        backdrop.setCameraDistance(dp(1800));
-        backdrop.setAlpha(0f);
-        backdrop.animate().alpha(1f).setDuration(850).setInterpolator(
-            new android.view.animation.DecelerateInterpolator()).start();
-        android.animation.ObjectAnimator cameraDrift=android.animation.ObjectAnimator.ofFloat(
-            backdrop,"translationX",pan,pan+(beat%2==0?dp(12):-dp(12)));
-        cameraDrift.setDuration(10500);cameraDrift.setRepeatCount(-1);
-        cameraDrift.setRepeatMode(android.animation.ValueAnimator.REVERSE);
-        cameraDrift.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
-        cameraDrift.start();
+        final BedroomCinematicOverlay effects=new BedroomCinematicOverlay(this,phone,distractions,displaced);
+        stage.addView(effects,new FrameLayout.LayoutParams(-1,-1));
 
-        LinearLayout heading=new LinearLayout(this);
-        heading.setOrientation(LinearLayout.VERTICAL);
-        heading.setPadding(dp(19),dp(19),dp(19),0);
-        heading.addView(txt("CADENCE  /  SHREYA'S FIELD NOTES",9,0xffe4d5f2,true));
-        TextView chapter=txt("CHAPTER 01  ·  BEDROOM",9,0xffc9a5ef,true);
-        chapter.setPadding(0,dp(7),0,0);
-        heading.addView(chapter);
-        stage.addView(heading,new FrameLayout.LayoutParams(-1,-2,Gravity.TOP));
+        // Independent sprite layer: the approved Shreya pose atlas is animated
+        // continuously while the environment and camera move independently.
+        final FrameLayout actor=new FrameLayout(this);
+        actor.setClipChildren(false);actor.setClipToPadding(false);
+        View aura=new View(this);
+        android.graphics.drawable.GradientDrawable auraShape=new android.graphics.drawable.GradientDrawable();
+        auraShape.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        auraShape.setGradientType(android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT);
+        auraShape.setGradientRadius(dp(190));
+        auraShape.setColors(new int[]{0x665d348e,0x225d348e,0x005d348e});
+        aura.setBackground(auraShape);
+        actor.addView(aura,new FrameLayout.LayoutParams(dp(220),dp(220),Gravity.CENTER));
+        final ImageView sprite=new ImageView(this);
+        sprite.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        android.graphics.drawable.AnimationDrawable acting=new android.graphics.drawable.AnimationDrawable();
+        acting.setOneShot(false);acting.setEnterFadeDuration(180);acting.setExitFadeDuration(180);
+        int[] poses={R.drawable.shreya_pose_1,R.drawable.shreya_pose_0,R.drawable.shreya_pose_7,
+            R.drawable.shreya_pose_2,R.drawable.shreya_pose_3,R.drawable.shreya_pose_4,
+            R.drawable.shreya_pose_5,R.drawable.shreya_pose_6,R.drawable.shreya_pose_8};
+        int[] holds={650,1050,720,850,900,820,1000,900,1250};
+        for(int i=0;i<poses.length;i++)acting.addFrame(getResources().getDrawable(poses[i],getTheme()),holds[i]);
+        sprite.setImageDrawable(acting);
+        actor.addView(sprite,new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));
+        FrameLayout.LayoutParams actorLp=new FrameLayout.LayoutParams(dp(205),dp(238),Gravity.BOTTOM|Gravity.LEFT);
+        actorLp.leftMargin=dp(8);actorLp.bottomMargin=dp(108);
+        stage.addView(actor,actorLp);
 
-        FrameLayout actor;
-        if(beat==0){
-            actor=shreyaAvatarFrame("wave",210,236);
-            FrameLayout.LayoutParams actorLp=new FrameLayout.LayoutParams(dp(210),dp(236),Gravity.BOTTOM|Gravity.LEFT);
-            actorLp.leftMargin=dp(4);actorLp.bottomMargin=dp(154);
-            stage.addView(actor,actorLp);
-            actor.setAlpha(0f);actor.setTranslationX(-getResources().getDisplayMetrics().widthPixels*.72f);
-            actor.animate().alpha(1f).translationX(0f).setStartDelay(180).setDuration(1250)
-                .setInterpolator(new android.view.animation.DecelerateInterpolator(1.15f)).start();
-            android.animation.ObjectAnimator bounce=android.animation.ObjectAnimator.ofFloat(actor,"translationY",dp(7),dp(-5),0f);
-            bounce.setDuration(1250);bounce.start();
-        }else if(beat==1){
-            actor=shreyaAvatarFrame("thinking",126,142);
-            FrameLayout.LayoutParams actorLp=new FrameLayout.LayoutParams(dp(126),dp(142),Gravity.TOP|Gravity.RIGHT);
-            actorLp.setMargins(0,dp(62),dp(5),0);
-            stage.addView(actor,actorLp);
-            actor.setAlpha(0f);actor.setTranslationX(dp(25));
-            actor.animate().alpha(1f).translationX(0f).setDuration(650).start();
-        }else{
-            actor=shreyaAvatarFrame("guide",218,244);
-            FrameLayout.LayoutParams actorLp=new FrameLayout.LayoutParams(dp(218),dp(244),Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
-            actorLp.bottomMargin=dp(176);
-            stage.addView(actor,actorLp);
-            actor.setAlpha(0f);actor.setScaleX(.88f);actor.setScaleY(.88f);
-            actor.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(780).start();
-        }
+        final TextView subtitle=txt("",14,0xfffbf7ff,true);
+        subtitle.setGravity(Gravity.CENTER);
+        subtitle.setMaxLines(3);
+        subtitle.setShadowLayer(dp(8),0,dp(2),0xff08060e);
+        subtitle.setPadding(dp(25),dp(8),dp(25),dp(14));
+        FrameLayout.LayoutParams subtitleLp=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);
+        subtitleLp.setMargins(dp(8),0,dp(8),dp(12));
+        stage.addView(subtitle,subtitleLp);
 
-        if(beat==1){
-            BedroomAnalysisView analysis=new BedroomAnalysisView(this,phone,distractions,displaced);
-            FrameLayout.LayoutParams graphLp=new FrameLayout.LayoutParams(-1,dp(258),Gravity.CENTER);
-            graphLp.setMargins(dp(12),dp(42),dp(12),dp(18));
-            stage.addView(analysis,graphLp);
-            analysis.setAlpha(0f);analysis.setTranslationY(dp(18));
-            analysis.animate().alpha(1f).translationY(0f).setStartDelay(220).setDuration(700).start();
-        }
+        final TextView chapterTag=txt("CADENCE  ·  CHAPTER 01",9,0xffe0c8f5,true);
+        chapterTag.setPadding(dp(16),dp(14),dp(16),dp(10));
+        stage.addView(chapterTag,new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.LEFT));
 
-        LinearLayout narration=new LinearLayout(this);
-        narration.setOrientation(LinearLayout.VERTICAL);
-        narration.setPadding(dp(17),dp(13),dp(17),dp(14));
-        android.graphics.drawable.GradientDrawable panel=new android.graphics.drawable.GradientDrawable(
-            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-            new int[]{0xf01b1725,0xf20c0a12});
-        panel.setCornerRadius(dp(20));
-        panel.setStroke(dp(1),0x887d5aa3);
-        narration.setBackground(panel);
-        narration.setElevation(dp(13));
+        final TextView skip=txt("SKIP  ›",10,0xffe8d9f3,true);
+        skip.setGravity(Gravity.CENTER);skip.setPadding(dp(15),dp(12),dp(15),dp(10));
+        stage.addView(skip,new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.RIGHT));
+        final LinearLayout footer=new LinearLayout(this);
+        footer.setGravity(Gravity.CENTER);
+        footer.setPadding(dp(14),dp(5),dp(14),dp(9));
+        footer.setBackgroundColor(0xff09070e);
+        final Button continueButton=button("Continue to Classroom  ›");
+        continueButton.setVisibility(View.GONE);
+        footer.addView(continueButton,new LinearLayout.LayoutParams(-1,dp(45)));
+        content.addView(stage,new LinearLayout.LayoutParams(-1,0,1f));
+        content.addView(footer,new LinearLayout.LayoutParams(-1,-2));
 
-        String titleText=beat==0?"A quiet room. A real starting point.":beat==1?"Let's look at what competes for your attention.":"The pattern is not a character flaw.";
-        String bodyText;
-        if(beat==0){
-            bodyText="You said you're working towards "+goal+". Before we talk about discipline, let's look at what your day is competing with.";
-        }else if(beat==1){
-            bodyText="Your estimate is "+phone.toLowerCase(java.util.Locale.ROOT)+". You named "+distractions+" as things that pull you away, while "+displaced+" can get pushed aside. This is your report—not a measurement or a verdict.";
-        }else{
-            bodyText="Here's the useful signal: "+distractions+" can take attention away from "+displaced+". The risk is that the things you care about get whatever time is left. For the next week, protect one small study window and make your biggest distraction less available during that window. Then review what actually happened before changing the plan.";
-        }
-        narration.addView(txt(titleText,18,0xfffaf6ff,true),m(-1,-2,0,0,0,7));
-        TextView body=txt(bodyText,12,0xffe4dceb,false);
-        body.setLineSpacing(dp(3),1.04f);
-        narration.addView(body,m(-1,-2,0,0,0,0));
-        FrameLayout.LayoutParams narrationLp=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);
-        narrationLp.setMargins(dp(11),0,dp(11),dp(66));
-        stage.addView(narration,narrationLp);
-        narration.setAlpha(0f);narration.setTranslationY(dp(15));
-        narration.animate().alpha(1f).translationY(0f).setStartDelay(260).setDuration(620)
-            .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
-
-        LinearLayout controls=new LinearLayout(this);
-        controls.setPadding(dp(16),dp(8),dp(16),dp(10));
-        controls.setGravity(Gravity.CENTER_VERTICAL);
-        controls.setBackgroundColor(0xff09070e);
-        Button next=button(beat==2?"Continue to Classroom  ›":"Continue  ›");
-        next.setOnClickListener(v->{
-            CadenceUiSounds.play(this,"page");
-            if(beat<2){
-                p.edit().putInt("bedroom_beat",beat+1).apply();
-                renderShreyaStory();
-            }else{
-                stopCinematicScore();
-                p.edit().putInt("step",4).remove("bedroom_beat").remove("story_step").remove("resume_step").apply();
-                show("shreya_onboarding");
-            }
-        });
-        controls.addView(next,new LinearLayout.LayoutParams(0,dp(46),1f));
-        TextView skip=txt("SKIP SCENE",9,0xffa99ab8,true);
-        skip.setGravity(Gravity.CENTER);skip.setPadding(dp(12),0,dp(8),0);
-        skip.setOnClickListener(v->{
+        final android.os.Handler clock=new android.os.Handler(android.os.Looper.getMainLooper());
+        final boolean[] finished={false};
+        final Runnable[] endScene={null};
+        Runnable leave=()->{
+            if(finished[0])return;
+            finished[0]=true;clock.removeCallbacksAndMessages(null);
+            acting.stop();effects.stop();
             stopCinematicScore();
             p.edit().putInt("step",4).remove("bedroom_beat").remove("story_step").remove("resume_step").apply();
             show("shreya_onboarding");
+        };
+        skip.setOnClickListener(v->{CadenceUiSounds.play(this,"page");leave.run();});
+        continueButton.setOnClickListener(v->{CadenceUiSounds.play(this,"page");leave.run();});
+
+        Runnable shot1=()->{
+            if(finished[0])return;
+            effects.setMode(0);
+            subtitle.setText("A quiet room. A thousand small choices waiting to happen.");
+            subtitle.animate().alpha(1f).setDuration(500).start();
+            backdrop.animate().scaleX(1.08f).scaleY(1.08f).translationX(-dp(8)).setDuration(11000).setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator()).start();
+            actor.animate().alpha(1f).translationX(0f).translationY(dp(-4)).setDuration(900).start();
+        };
+        Runnable shot2=()->{
+            if(finished[0])return;
+            effects.setMode(1);
+            subtitle.animate().alpha(0f).setDuration(180).withEndAction(()->{
+                subtitle.setText("You said your goal is "+goal+". That's the direction. Now let's look at what competes with it.");
+                subtitle.animate().alpha(1f).setDuration(420).start();
+            }).start();
+            backdrop.animate().scaleX(1.22f).scaleY(1.22f).translationX(dp(26)).translationY(dp(12))
+                .setDuration(12500).setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator()).start();
+            actor.animate().translationX(dp(32)).translationY(dp(-10)).rotation(-2f).setDuration(1100).start();
+        };
+        Runnable shot3=()->{
+            if(finished[0])return;
+            effects.setMode(2);
+            subtitle.animate().alpha(0f).setDuration(180).withEndAction(()->{
+                subtitle.setText("Your estimate: "+phone+". Your selected attention pulls: "+distractions+".");
+                subtitle.animate().alpha(1f).setDuration(420).start();
+            }).start();
+            backdrop.animate().scaleX(1.34f).scaleY(1.34f).translationX(-dp(24)).translationY(-dp(8))
+                .setDuration(14500).setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator()).start();
+            actor.animate().scaleX(.76f).scaleY(.76f).translationX(-dp(42)).translationY(-dp(6)).rotation(1f)
+                .setDuration(1000).start();
+        };
+        Runnable shot4=()->{
+            if(finished[0])return;
+            effects.setMode(3);
+            subtitle.animate().alpha(0f).setDuration(180).withEndAction(()->{
+                subtitle.setText("And this is what can get pushed aside: "+displaced+". The trade-off matters more than a screen-time label.");
+                subtitle.animate().alpha(1f).setDuration(420).start();
+            }).start();
+            backdrop.animate().scaleX(1.42f).scaleY(1.42f).translationX(dp(38)).translationY(dp(16))
+                .setDuration(12500).setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator()).start();
+            actor.animate().scaleX(1.18f).scaleY(1.18f).translationX(dp(54)).translationY(dp(16)).rotation(0f)
+                .setDuration(1150).start();
+        };
+        Runnable shot5=()->{
+            if(finished[0])return;
+            effects.setMode(4);
+            subtitle.animate().alpha(0f).setDuration(180).withEndAction(()->{
+                subtitle.setText("Protect one realistic study window. Make the biggest distraction less available. Review what changes after a week.");
+                subtitle.animate().alpha(1f).setDuration(500).start();
+            }).start();
+            backdrop.animate().scaleX(1.08f).scaleY(1.08f).translationX(0f).translationY(0f)
+                .setDuration(10500).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+            actor.animate().scaleX(.94f).scaleY(.94f).translationX(dp(12)).translationY(dp(-8)).rotation(0f)
+                .setDuration(1300).start();
+        };
+        endScene[0]=()->{
+            if(finished[0])return;
+            effects.setMode(5);
+            subtitle.animate().alpha(0f).setDuration(180).withEndAction(()->{
+                subtitle.setText("You don't need a perfect routine. You need a better next step.");
+                subtitle.animate().alpha(1f).setDuration(500).start();
+            }).start();
+            continueButton.setVisibility(View.VISIBLE);
+            continueButton.setAlpha(0f);
+            continueButton.animate().alpha(1f).setStartDelay(450).setDuration(650).start();
+            skip.setVisibility(View.GONE);
+        };
+
+        stage.setAlpha(0f);
+        stage.animate().alpha(1f).setDuration(850).withEndAction(()->{
+            acting.start();
+            actor.setAlpha(0f);
+            actor.setTranslationX(-getResources().getDisplayMetrics().widthPixels*.78f);
+            actor.setTranslationY(dp(9));
+            actor.animate().alpha(1f).translationX(0f).translationY(0f).setStartDelay(350).setDuration(1350)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator(1.2f)).start();
+            shot1.run();
+            clock.postDelayed(shot2,11500);
+            clock.postDelayed(shot3,27000);
+            clock.postDelayed(shot4,45500);
+            clock.postDelayed(shot5,65000);
+            clock.postDelayed(endScene[0],81500);
+        }).start();
+
+        stage.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
+            @Override public void onViewAttachedToWindow(View v){}
+            @Override public void onViewDetachedFromWindow(View v){
+                clock.removeCallbacksAndMessages(null);acting.stop();effects.stop();
+                backdrop.animate().cancel();actor.animate().cancel();subtitle.animate().cancel();
+            }
         });
-        controls.addView(skip,new LinearLayout.LayoutParams(-2,dp(42)));
-        content.addView(stage,new LinearLayout.LayoutParams(-1,getResources().getDisplayMetrics().heightPixels));
-        content.addView(controls,new LinearLayout.LayoutParams(-1,-2));
-        stage.setAlpha(0f);stage.animate().alpha(1f).setDuration(520).start();
     }
 
-    private void playBedroomCinematicScore(){
-        try{
-            if(cinematicScore!=null&&cinematicScore.isPlaying())return;
-            stopCinematicScore();
-            cinematicScore=android.media.MediaPlayer.create(this,R.raw.shreya_bedroom_score);
-            if(cinematicScore!=null){cinematicScore.setLooping(true);cinematicScore.setVolume(.34f,.34f);cinematicScore.start();}
-        }catch(Exception ignored){}
-    }
-
-    private class BedroomAnalysisView extends View{
+    private class BedroomCinematicOverlay extends View{
         private final android.graphics.Paint paint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         private final String phone,distractions,displaced;
-        private final long started=android.os.SystemClock.uptimeMillis();
-        private float reveal=0f;
-        BedroomAnalysisView(android.content.Context c,String p,String d,String x){super(c);phone=p;distractions=d;displaced=x;setLayerType(View.LAYER_TYPE_SOFTWARE,null);}
+        private android.animation.ValueAnimator animator;
+        private float phase=0f;
+        private int mode=0;
+        private boolean active=false;
+        BedroomCinematicOverlay(android.content.Context c,String p,String d,String x){
+            super(c);phone=p;distractions=d;displaced=x;setLayerType(View.LAYER_TYPE_SOFTWARE,null);
+        }
+        void setMode(int next){mode=next;invalidate();}
+        void stop(){active=false;if(animator!=null)animator.cancel();}
+        @Override protected void onAttachedToWindow(){
+            super.onAttachedToWindow();
+            if(animator==null){
+                animator=android.animation.ValueAnimator.ofFloat(0f,1f);
+                animator.setDuration(7200);animator.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+                animator.addUpdateListener(a->{phase=(Float)a.getAnimatedValue();invalidate();});
+            }
+            active=true;animator.start();
+        }
+        @Override protected void onDetachedFromWindow(){stop();super.onDetachedFromWindow();}
+        private void color(int c){paint.setColor(c);paint.setStyle(android.graphics.Paint.Style.FILL);paint.setShader(null);paint.clearShadowLayer();}
         @Override protected void onDraw(android.graphics.Canvas canvas){
             super.onDraw(canvas);
             float w=getWidth(),h=getHeight();if(w<=0||h<=0)return;
-            float t=Math.min(1f,(android.os.SystemClock.uptimeMillis()-started)/1150f);
-            reveal=t;
-            android.graphics.RectF card=new android.graphics.RectF(0,0,w,h);
-            paint.setColor(0xe914111d);paint.setStyle(android.graphics.Paint.Style.FILL);
-            canvas.drawRoundRect(card,dp(19),dp(19),paint);
-            paint.setColor(0x887f5da7);paint.setStyle(android.graphics.Paint.Style.STROKE);paint.setStrokeWidth(dp(1));
-            canvas.drawRoundRect(card,dp(19),dp(19),paint);paint.setStyle(android.graphics.Paint.Style.FILL);
-            paint.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.BOLD));
-            paint.setTextSize(dp(9));paint.setColor(0xffc9a5ef);
-            canvas.drawText("SELF-REPORTED PHONE USE",dp(15),dp(24),paint);
-            paint.setTypeface(android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.NORMAL));
-            paint.setTextSize(dp(16));paint.setColor(0xfffaf6ff);
-            canvas.drawText(phone,dp(15),dp(49),paint);
-            float barLeft=dp(15),barTop=dp(62),barWidth=w-dp(30),barHeight=dp(7);
-            paint.setColor(0xff332a3e);canvas.drawRoundRect(barLeft,barTop,barLeft+barWidth,barTop+barHeight,dp(4),dp(4),paint);
-            int level=phone.startsWith("Under")?1:phone.startsWith("2–4")?2:phone.startsWith("4–6")?3:phone.startsWith("6–8")?4:phone.startsWith("Over")?5:0;
-            if(level>0){
-                paint.setColor(0xffb78ae5);
-                float fraction=Math.min(1f,level/5f*reveal);
-                canvas.drawRoundRect(barLeft,barTop,barLeft+barWidth*fraction,barTop+barHeight,dp(4),dp(4),paint);
-            }else{
-                paint.setTextSize(dp(8));paint.setColor(0xffbdb0cb);canvas.drawText("No estimate yet",barLeft,barTop+dp(22),paint);
+            // Animated rain and floating dust give the bedroom a living atmosphere.
+            for(int i=0;i<34;i++){
+                float x=((i*83f+phase*w*1.8f)%w);
+                float y=((i*137f+phase*h*1.35f)%Math.max(1,h*.72f));
+                int alpha=mode==4||mode==5?22:38+(int)(28*(.5f+.5f*Math.sin(phase*6+i)));
+                color((alpha<<24)|0x00c7b9e7);
+                paint.setStrokeWidth(dp(1));
+                canvas.drawLine(x,y,x-dp(3),y+dp(12),paint);
             }
-            float y=dp(96);
-            paint.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.BOLD));
-            paint.setTextSize(dp(9));paint.setColor(0xffc9a5ef);canvas.drawText("ATTENTION PULLS",dp(15),y,paint);
-            paint.setTypeface(android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.NORMAL));
-            paint.setTextSize(dp(10));paint.setColor(0xffe6deed);
-            drawWrapped(canvas,distractions,dp(15),y+dp(17),w-dp(30),dp(14));
-            y+=dp(73);
-            paint.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.BOLD));
-            paint.setTextSize(dp(9));paint.setColor(0xffc9a5ef);canvas.drawText("WHAT GETS PUSHED ASIDE",dp(15),y,paint);
-            paint.setTypeface(android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.NORMAL));
-            paint.setTextSize(dp(10));paint.setColor(0xffe6deed);
-            drawWrapped(canvas,displaced,dp(15),y+dp(17),w-dp(30),dp(14));
-            postInvalidateDelayed(40);
+            for(int i=0;i<12;i++){
+                float x=w*(.08f+.84f*((i/12f+phase*.16f)%1f));
+                float y=h*(.18f+.62f*((i*.173f+phase*.11f)%1f));
+                color(0x665e3d91);paint.setShadowLayer(dp(8),0,0,0x665e3d91);
+                canvas.drawCircle(x,y,dp(1.3f+(i%3)*.55f),paint);paint.clearShadowLayer();
+            }
+            if(mode>=2&&mode<=4)drawAnalysis(canvas,w,h);
+            if(mode>=4){
+                android.graphics.drawable.Drawable glow=null;
+                paint.setShader(new android.graphics.LinearGradient(0,h*.48f,0,h,
+                    new int[]{0x00e6a66d,0x16e6a66d,0x55e6a66d},null,android.graphics.Shader.TileMode.CLAMP));
+                canvas.drawRect(0,h*.48f,w,h,paint);paint.setShader(null);
+            }
+            if(mode==5){
+                color(0x22c49be9);canvas.drawRect(0,0,w,h,paint);
+            }
+            postInvalidateDelayed(45);
         }
-        private void drawWrapped(android.graphics.Canvas c,String text,float x,float y,float max,float lineHeight){
-            String[] words=text.split("\\s+");String line="";
-            for(String word:words){
-                String candidate=line.isEmpty()?word:line+" "+word;
-                if(paint.measureText(candidate)>max&&!line.isEmpty()){
-                    c.drawText(line,x,y,paint);y+=lineHeight;line=word;
-                }else line=candidate;
+        private void drawAnalysis(android.graphics.Canvas c,float w,float h){
+            float left=w*.47f,top=h*.22f,right=w*.94f,bottom=h*.67f;
+            float pulse=(float)(.5+.5*Math.sin(phase*Math.PI*2));
+            // Flow diagram, not invented percentages: each node is an actual answer.
+            paint.setShader(new android.graphics.LinearGradient(left,top,right,bottom,
+                new int[]{0xdd20182c,0xdd110f1b},null,android.graphics.Shader.TileMode.CLAMP));
+            paint.setStyle(android.graphics.Paint.Style.FILL);
+            c.drawRoundRect(left,top,right,bottom,dp(16),dp(16),paint);paint.setShader(null);
+            paint.setStyle(android.graphics.Paint.Style.STROKE);paint.setStrokeWidth(dp(1));
+            color(0x997e5cad);paint.setStyle(android.graphics.Paint.Style.STROKE);
+            c.drawRoundRect(left,top,right,bottom,dp(16),dp(16),paint);paint.setStyle(android.graphics.Paint.Style.FILL);
+            color(0xffd2b2f2);paint.setTypeface(android.graphics.Typeface.create("sans-serif-medium",1));
+            paint.setTextSize(dp(9));c.drawText("YOUR ANSWERS",left+dp(12),top+dp(20),paint);
+            float[] ys={top+dp(55),top+dp(112),top+dp(169)};
+            String[] labels={"PHONE USE", "ATTENTION PULL", "PUSHED ASIDE"};
+            String[] values={phone,distractions,displaced};
+            for(int i=0;i<3;i++){
+                color(0x665f4b78);c.drawRoundRect(left+dp(10),ys[i]-dp(13),right-dp(10),ys[i]+dp(26),dp(9),dp(9),paint);
+                color(i==0?0xffc49be9:i==1?0xff9e83cf:0xffd8a6b8);
+                c.drawCircle(left+dp(22),ys[i]+dp(5),dp(3.2f)+dp(1.2f)*pulse,paint);
+                paint.setTypeface(android.graphics.Typeface.create("sans-serif-medium",1));
+                paint.setTextSize(dp(7));color(0xffbca9ce);c.drawText(labels[i],left+dp(33),ys[i],paint);
+                paint.setTypeface(android.graphics.Typeface.create("sans-serif",0));
+                paint.setTextSize(dp(8));color(0xfff1eaf8);
+                String value=values[i].length()>24?values[i].substring(0,22)+"…":values[i];
+                c.drawText(value,left+dp(33),ys[i]+dp(14),paint);
             }
-            if(!line.isEmpty())c.drawText(line,x,y,paint);
+            // Draw animated connecting path and travelling signal.
+            color(0x998b6ac0);paint.setStyle(android.graphics.Paint.Style.STROKE);paint.setStrokeWidth(dp(1.5f));
+            android.graphics.Path path=new android.graphics.Path();
+            path.moveTo(left+dp(22),ys[0]+dp(28));path.cubicTo(left+dp(5),ys[0]+dp(49),left+dp(5),ys[1]-dp(34),left+dp(22),ys[1]-dp(16));
+            path.cubicTo(left+dp(5),ys[1]+dp(40),left+dp(5),ys[2]-dp(35),left+dp(22),ys[2]-dp(16));
+            c.drawPath(path,paint);paint.setStyle(android.graphics.Paint.Style.FILL);
+            float signal=phase*2f%1f;float sy=ys[0]+dp(30)+(ys[2]-ys[0]-dp(30))*signal;
+            color(0xffe5c8ff);c.drawCircle(left+dp(22),sy,dp(2.4f),paint);
+            color(0xffc9a5ef);paint.setTextSize(dp(7));
+            c.drawText("SELF-REPORTED · NOT A SCORE",left+dp(12),bottom-dp(10),paint);
         }
     }
 '''
