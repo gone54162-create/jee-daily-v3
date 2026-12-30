@@ -87,7 +87,9 @@ method=s[method_start:method_end]
 themes_start=method.find("        String[] themes=")
 own_start=method.find("        LinearLayout own=card();")
 if themes_start<0 or own_start<0 or own_start<=themes_start:
-    raise RuntimeError("Could not safely locate scene chooser and custom-wallpaper boundary")
+    print("DEBUG renderFocusEnvironment excerpt:")
+    print(method[:5000])
+    raise RuntimeError("Could not safely locate scene chooser and custom-wallpaper boundary; diagnostic excerpt emitted above")
 section_start=method.rfind("        content.addView(section(",0,themes_start)
 scene_start=section_start if section_start>=0 else method.rfind("\\n",0,themes_start)+1
 scene_code=r'''        content.addView(section("01  ·  SCENES"),m(-1,-2,0,0,0,8));
