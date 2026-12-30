@@ -455,6 +455,7 @@ jobs:
           for token in ('show("shreya_story")','show("cadenza_story")','cadence_scene_step_'):
               assert token not in qa, f'legacy cinematic route/resource still in QA: {token}'
           assert 'renderCadenzaIntro()' in java and 'Hey! I\'m Shreya.' in java
+          assert 'shreyaAvatarFrame("welcome",260,300)' in java
           gradle=Path('android-project/app/build.gradle').read_text()
           assert 'versionCode 101' in gradle and "versionName '2.01'" in gradle
           print('PASS: 16 behaviour questions, 4 chapters, separate Shreya sprite, no cinematic cutscene routing; Cadence 2.01')
