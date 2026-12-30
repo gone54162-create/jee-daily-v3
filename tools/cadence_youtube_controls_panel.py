@@ -80,11 +80,11 @@ helpers=r"""
         master.setOnCheckedChangeListener((button,enabled)->{
             setYoutubeMaster(enabled);
             for(int i=0;i<3;i++){
-                android.view.View child=panel.getChildAt(i+2);
+                android.view.View child=panel.getChildAt(i+3);
                 if(child instanceof android.widget.Switch)child.setEnabled(enabled);
             }
             for(int i=0;i<3;i++){
-                android.view.View child=panel.getChildAt(i+2);
+                android.view.View child=panel.getChildAt(i+3);
                 if(child instanceof android.widget.Switch)((android.widget.Switch)child).setChecked(false);
             }
             updateYoutubeProductiveButton();
@@ -174,8 +174,9 @@ g=Path("app/build.gradle")
 gs=g.read_text()
 m=re.search(r"versionCode\s+(\d+)",gs)
 if not m: raise SystemExit("Gradle versionCode missing")
-gs=gs[:m.start()]+f"versionCode {int(m.group(1))+1}"+gs[m.end():]
-gs=re.sub(r"versionName\s+(['\"]).*?\1",lambda m:f"versionName '1.{(int(re.search(r'versionCode\s+(\d+)',gs).group(1))%100):02d}'",gs,count=1)
+version_number=int(m.group(1))+1
+gs=gs[:m.start()]+f"versionCode {version_number}"+gs[m.end():]
+gs=re.sub(r"versionName\\s+(['\\"]).*?\\1","versionName '1.%02d'"%(version_number%100),gs,count=1)
 g.write_text(gs)
 
 assert "showYoutubeControls()" in S.read_text()
