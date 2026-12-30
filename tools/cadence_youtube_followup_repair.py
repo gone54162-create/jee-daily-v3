@@ -93,7 +93,7 @@ drawer_guard=r'''    private boolean isYoutubeNavigationDrawerOpen(){
     }'''
 if "private boolean isYoutubeNavigationDrawerOpen()" not in s:
     anchor="    private boolean shouldBlockUnapprovedYoutubeWatch(boolean approved)"
-    if anchor not in s) throw new Error("drawer helper insertion anchor missing");
+    if anchor not in s: raise SystemExit("drawer helper insertion anchor missing")
     s=s.replace(anchor,drawer+"\n"+anchor,1)
 
 watch_guard=r'''    private boolean shouldBlockUnapprovedYoutubeWatch(boolean approved){
