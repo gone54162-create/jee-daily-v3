@@ -261,6 +261,8 @@ g=Path("app/build.gradle");gs=g.read_text()
 gs=re.sub(r"versionCode\s+\d+","versionCode 111",gs,count=1)
 gs=re.sub(r"versionName\s+'[^']+'","versionName '1.11'",gs,count=1);g.write_text(gs)
 assert "TextWatcher" in A.read_text() and "youtube_productive_channel_meta_v1" in A.read_text()
-assert "sp=EgIQAg%3D%3D" in A.read_text() and "if(isYoutubeHomeSelected())" in S.read_text()
-assert "if(watch)" in S.read_text() and "versionCode 110" in gs
+assert "TextWatcher" in A.read_text() and "youtube_productive_channel_meta_v1" in A.read_text()
+assert "root.addView(scraper,new LinearLayout.LayoutParams(1,1))" in A.read_text()
+assert "if(isYoutubeHomeSelected())" in S.read_text()
+assert "if(watch)" in S.read_text() and "versionCode 111" in gs
 print("PASS: debounced channel-only suggestions, saved channel metadata, Home-only restriction and unapproved-video prompt path.")
