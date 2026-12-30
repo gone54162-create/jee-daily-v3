@@ -368,4 +368,24 @@ a=a.replace('if(last!=null)thumb=last.optString("url","");',
 
 A.write_text(a)
 S.write_text(s)
+
+# Temporary build-log inspection: reveal the actual whitelist persistence and policy semantics.
+E=Path("app/src/main/java/com/jeedaily/v3/CadenceEnforcement.java")
+es=E.read_text()
+for name in ("youtubeProductiveChannels","saveYoutubeProductiveChannels","normalizeYoutubeChannel","productiveBlockingReason"):
+    marker=name+"("
+    pos=es.find(marker)
+    if pos<0:
+        print("YT_POLICY_MISSING",name)
+        continue
+    st=es.rfind("\\n",0,pos)+1
+    brace=es.find("{",pos)
+    depth=0; end=brace
+    while end<len(es):
+        if es[end]=="{":depth+=1
+        elif es[end]=="}":
+            depth-=1
+            if depth==0:break
+        end+=1
+    print("YT_POLICY_BEGIN",name,es[st:end+1])
 print("PASS: Home/discovery surfaces allowed; unapproved watch pages return to YouTube Home; approved channels pass; tile layout repaired.")
