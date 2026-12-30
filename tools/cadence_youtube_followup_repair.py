@@ -94,7 +94,7 @@ drawer_guard=r'''    private boolean isYoutubeNavigationDrawerOpen(){
 if "private boolean isYoutubeNavigationDrawerOpen()" not in s:
     anchor="    private void evaluate(String pkg)"
     if anchor not in s: raise SystemExit("drawer helper insertion anchor missing")
-    s=s.replace(anchor,drawer+"\n"+anchor,1)
+    s=s.replace(anchor,drawer_guard+"\n"+anchor,1)
 
 watch_guard=r'''    private boolean shouldBlockUnapprovedYoutubeWatch(boolean approved){
         android.content.SharedPreferences prefs=getSharedPreferences("youtube_productive_runtime_v1",MODE_PRIVATE);
