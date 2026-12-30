@@ -161,7 +161,7 @@ approved=r'''    private boolean isApprovedYoutubeChannelVisible(){
         if(root!=null){
             java.util.ArrayDeque<AccessibilityNodeInfo> queue=new java.util.ArrayDeque<>();
             queue.add(root);int visited=0;
-            while(!queue.isEmpty()&&visited++<1400){
+            while(!queue.isEmpty()&&visited++<1800){
                 AccessibilityNodeInfo node=queue.removeFirst();
                 try{
                     CharSequence text=node.getText(),description=node.getContentDescription();
@@ -193,28 +193,30 @@ approved=r'''    private boolean isApprovedYoutubeChannelVisible(){
             String savedUrl=CadenceEnforcement.normalizeYoutubeChannel(url);
             String savedTitle=CadenceEnforcement.normalizeYoutubeChannel(title);
             String handle="";
-            if(url.contains("/@"))handle=url.substring(url.indexOf("/@")+1);
-            else if(channel.contains("/@"))handle=channel.substring(channel.indexOf("/@")+1);
-            String savedHandle=CadenceEnforcement.normalizeYoutubeChannel(handle);
+            if(url.contains("/@"))handle=url.substring(url.indexOf("/@")+2);
+            else if(channel.contains("/@"))handle=channel.substring(channel.indexOf("/@")+2);
+            handle=handle.replaceAll("[/?#].*$","").replaceFirst("^@","");
+            String savedHandle=CadenceEnforcement.normalizeYoutubeChannel(handle).replaceFirst("^@","");
+
             for(String candidate:candidates){
                 if(candidate==null||candidate.trim().isEmpty())continue;
                 String value=candidate.trim().replaceAll("\\s+"," ");
                 String normalized=CadenceEnforcement.normalizeYoutubeChannel(value);
+                String label=normalized.replaceFirst("(?i)^(channel|by|creator)\\s*[:·-]?\\s*","");
+                String bareLabel=label.replaceFirst("^@","");
                 if(!normalized.isEmpty()&&normalized.equalsIgnoreCase(saved))return true;
                 if(!normalized.isEmpty()&&!savedUrl.isEmpty()&&normalized.equalsIgnoreCase(savedUrl))return true;
                 if(!normalized.isEmpty()&&!savedTitle.isEmpty()&&normalized.equalsIgnoreCase(savedTitle))return true;
-                if(!normalized.isEmpty()&&!savedHandle.isEmpty()&&normalized.equalsIgnoreCase(savedHandle))return true;
+                if(!label.isEmpty()&&!savedTitle.isEmpty()&&label.equalsIgnoreCase(savedTitle))return true;
+                if(!savedHandle.isEmpty()&&(bareLabel.equalsIgnoreCase(savedHandle)||
+                    bareLabel.equalsIgnoreCase("@"+savedHandle)||
+                    bareLabel.contains("@"+savedHandle)||
+                    normalized.contains("@"+savedHandle)))return true;
 
-                // YouTube may expose a channel row as "Name · subscribers" or
-                // "Name, 123K subscribers" rather than the bare channel title.
-                if(!savedTitle.isEmpty()&&normalized.startsWith(savedTitle)){
-                    String tail=normalized.substring(savedTitle.length());
-                    if(tail.matches("^(\\s*[·,|—-]\\s*.*|\\s+.*(subscriber|videos|channel).*)$"))return true;
-                }
-                if(!savedHandle.isEmpty()&&normalized.contains("@"+savedHandle))return true;
-                if(!savedUrl.isEmpty()){
-                    String path=savedUrl.replace("https://www.youtube.com/","").replace("https://youtube.com/","");
-                    if(!path.isEmpty()&&normalized.equalsIgnoreCase(CadenceEnforcement.normalizeYoutubeChannel(path)))return true;
+                // Creator labels may include a verification marker or subscriber suffix.
+                if(!savedTitle.isEmpty()&&label.startsWith(savedTitle)){
+                    String tail=label.substring(savedTitle.length());
+                    if(tail.matches("^(\\s*[·,|—-]\\s*.*|\\s+.*(subscriber|videos|channel|verified).*)$"))return true;
                 }
             }
         }
