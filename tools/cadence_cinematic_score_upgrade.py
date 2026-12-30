@@ -7,64 +7,92 @@ raw.mkdir(parents=True,exist_ok=True)
 java=root/"app/src/main/java/com/jeedaily/v3"
 java.mkdir(parents=True,exist_ok=True)
 rate=22050
-duration=24
+duration=30
 total=rate*duration
 tau=2*math.pi
 
-def fade(t):
-    return max(0.0,min(1.0,t/2.2,(duration-t)/2.5))
-def tri(f,t):
-    x=(f*t)%1.0
-    return 2.0*abs(2.0*x-1.0)-1.0
-def saw(f,t):
-    return 2.0*((f*t)%1.0)-1.0
-def pad(freqs,t,level):
+def envelope(t):
+    return max(0.0,min(1.0,t/4.0,(duration-t)/4.0))
+def sine(freq,t,phase=0.0):
+    return math.sin(tau*freq*t+phase)
+def warm_strings(freqs,t,level,brightness=.22):
+    # Smooth, rounded harmonics; deliberately avoid bright sawtooth and noisy transients.
     out=0.0
     for f in freqs:
-        vib=1.0+0.0025*math.sin(tau*5.1*t)
-        out += .42*math.sin(tau*f*vib*t)+.19*math.sin(tau*f*2.003*t+.3)+.10*tri(f*.5,t)
+        vibrato=1.0+0.0015*math.sin(tau*4.4*t)
+        out += .72*sine(f*vibrato,t)+brightness*.20*sine(2*f*vibrato,t+.03)+.06*sine(3*f,t)
     return level*out/len(freqs)
-def drum(t,offset):
-    pos=(t-offset)%2.0
-    if pos>.42:return 0.0
-    pitch=58+34*math.exp(-pos*13)
-    return .62*math.sin(tau*pitch*pos)*math.exp(-pos*8)+.36*math.sin(tau*43*pos)*math.exp(-pos*14)+.08*math.sin(tau*1733*pos)*math.exp(-pos*38)
+def slow_bloom(t,period=8.0):
+    return .38+.62*(.5-.5*math.cos(tau*(t%period)/period))
 def score(kind,t):
-    f=fade(t)
+    env=envelope(t)
     if kind=="calm":
-        chords=[[130.81,164.81,196,261.63],[110,146.83,174.61,220],[87.31,130.81,164.81,196],[98,146.83,174.61,233.08]]
-        c=chords[int(t/6)%4]
-        return f*(pad(c,t,.20)+.12*math.sin(tau*c[0]*.5*t)+.035*(math.sin(tau*523.25*t)+.6*math.sin(tau*659.25*t))+.018*math.sin(tau*2*t)*math.sin(tau*392*t))
+        chords=[[130.81,164.81,196.00,261.63],
+                [110.00,146.83,174.61,220.00],
+                [98.00,130.81,164.81,196.00],
+                [116.54,146.83,174.61,233.08]]
+        idx=int(t/7.5)%4
+        c=chords[idx]
+        pad=warm_strings(c,t,.19,.18)
+        low=.075*sine(c[0]/2,t)
+        airy=.035*(sine(c[2]*2,t)+.55*sine(c[3]*2,t))
+        slow_note=.025*sine(c[1],t*.5)
+        return env*(pad+low+airy+slow_note)
     if kind=="playful":
-        beat=.5;pos=t%beat;step=int(t/beat)%16
-        notes=[523.25,659.25,783.99,659.25,587.33,698.46,880,698.46,493.88,587.33,739.99,587.33,523.25,659.25,783.99,987.77]
-        n=notes[step]
-        return f*(.23*(math.sin(tau*n*pos)+.28*math.sin(tau*n*2.01*pos))*math.exp(-pos*5.5)+.11*math.sin(tau*130.81*pos)*math.exp(-pos*7)+pad([261.63,329.63,392],t,.055)+.025*math.sin(tau*n*2*t)*math.exp(-pos*1.8))
-    beat=.5;pos=t%beat;step=int(t/beat)%8
-    ost=[73.42,73.42,110,82.41,73.42,98,110,82.41]
-    n=ost[step];pulse=.5+.5*math.cos(tau*pos/beat)
-    chords=[[146.83,220,293.66],[130.81,196,261.63],[110,164.81,220],[123.47,185,246.94]]
-    return f*(.18*(.68*saw(n,t)+.32*saw(n*1.505,t))*pulse+.075*(math.sin(tau*n*4*t)+.42*math.sin(tau*n*6*t))*pulse+.12*pad(chords[int(t/6)%4],t,.85)*(.25+.75*(.5+.5*math.sin(tau*t/8)))+.055*(saw(55,t)+.45*saw(82.41,t))*min(1,(t%6)/1.7)+.20*drum(t,0)+.10*drum(t,1)+.10*math.sin(tau*41.2*t)*math.exp(-((t%2)/.28)*4))
+        chords=[[261.63,329.63,392.00],[293.66,349.23,440.00],
+                [246.94,329.63,392.00],[261.63,311.13,392.00]]
+        idx=int(t/6)%4
+        c=chords[idx]
+        # Rounded marimba-like notes with long, soft decays and no click attack.
+        beat=1.0
+        pos=t%beat
+        step=int(t/beat)%4
+        note=[c[2],c[1],c[0]*2,c[1]][step]
+        pluck=.10*sine(note,t)*(.35+.65*math.exp(-pos*1.7))
+        cushion=warm_strings(c,t,.105,.12)
+        bell=.018*sine(note*2,t)*(.25+.75*math.exp(-pos*1.2))
+        return env*(pluck+cushion+bell)
+    # Emotionally intense, but gentle: low cello-like bed, legato upper strings,
+    # slow harmonic rise and a soft repeating pulse. No drums, impacts or harsh attacks.
+    chords=[[73.42,110.00,146.83,220.00],
+            [65.41,98.00,130.81,196.00],
+            [58.27,87.31,116.54,174.61],
+            [69.30,103.83,138.59,207.65]]
+    idx=int(t/7.5)%4
+    c=chords[idx]
+    bed=warm_strings(c,t,.22,.16)
+    cello=.13*sine(c[0],t)+.055*sine(c[0]*1.5,t)
+    high=warm_strings([c[2]*2,c[3]*1.5],t,.065,.10)*slow_bloom(t,10)
+    pulse=.022*sine(c[1]/2,t)*(.5+.5*math.sin(tau*t/3.2))
+    swell=.045*warm_strings([c[1],c[2],c[3]],t,.8,.08)*slow_bloom(t,12)
+    return env*(bed+cello+high+pulse+swell)
 
+# Export at a deliberately restrained peak. All three moods share the same soft timbre.
 for mood in ("calm","playful","intense"):
     with wave.open(str(raw/f"cadence_score_{mood}.wav"),"wb") as w:
         w.setnchannels(2);w.setsampwidth(2);w.setframerate(rate)
         buf=bytearray()
         for i in range(total):
-            t=i/rate;v=score(mood,t)
-            l=max(-.94,min(.94,v*(.94+.035*math.sin(tau*.13*t))))
-            r=max(-.94,min(.94,v*(.94-.035*math.sin(tau*.13*t))))
-            buf.extend(struct.pack("<hh",int(l*32767),int(r*32767)))
+            t=i/rate
+            v=score(mood,t)*.72
+            spread=.012*math.sin(tau*.09*t)
+            left=max(-.75,min(.75,v*(.99+spread)))
+            right=max(-.75,min(.75,v*(.99-spread)))
+            buf.extend(struct.pack("<hh",int(left*32767),int(right*32767)))
         w.writeframes(buf)
 
-# A soft, warm transient for every word as it appears.
+# Very soft rounded felt-like cue: slow attack, sine-only tone, no click/noise.
 with wave.open(str(raw/"cadence_word_reveal.wav"),"wb") as w:
     w.setnchannels(1);w.setsampwidth(2);w.setframerate(rate)
     buf=bytearray()
-    for i in range(int(rate*.075)):
-        t=i/rate;env=math.exp(-t*48)
-        v=.42*env*(math.sin(tau*(760+180*math.exp(-t*30))*t)+.28*math.sin(tau*1520*t))+.045*(math.sin(tau*2317*t)+.4*math.sin(tau*3181*t))*math.exp(-t*75)
-        buf.extend(struct.pack("<h",int(max(-.92,min(.92,v))*32767)))
+    length=int(rate*.16)
+    for i in range(length):
+        t=i/rate
+        attack=min(1.0,t/.045)
+        release=math.exp(-max(0.0,t-.045)*24.0)
+        tone=math.sin(tau*493.88*t)+.18*math.sin(tau*739.99*t)
+        v=.105*attack*release*tone
+        buf.extend(struct.pack("<h",int(max(-.3,min(.3,v))*32767)))
     w.writeframes(buf)
 
 activity=java/"CadenceActivity.java"
@@ -94,16 +122,16 @@ public final class CadenceQuestionScore {
     private static void prepareWordTick(Context context){
         if(wordPool!=null)return;
         AudioAttributes attrs=new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
-        wordPool=new SoundPool.Builder().setMaxStreams(3).setAudioAttributes(attrs).build();
+        wordPool=new SoundPool.Builder().setMaxStreams(2).setAudioAttributes(attrs).build();
         wordPool.setOnLoadCompleteListener((pool,id,status)->{if(status==0&&id==wordSample)wordReady=true;});
         wordSample=wordPool.load(context.getApplicationContext(),R.raw.cadence_word_reveal,1);
     }
     public static synchronized void playWordTick(Context context,int index){
         prepareWordTick(context);
         long now=android.os.SystemClock.elapsedRealtime();
-        if(!wordReady||now-lastWordTick<95)return;
+        if(!wordReady||now-lastWordTick<115)return;
         lastWordTick=now;
-        try{float rate=.96f+(index%5)*.018f;wordPool.play(wordSample,.48f,.48f,1,0,rate);}catch(Exception ignored){}
+        try{wordPool.play(wordSample,.14f,.14f,1,0,1.0f+(index%3)*.012f);}catch(Exception ignored){}
     }
     public static synchronized void play(Context context,int mood){
         mood=Math.max(0,Math.min(2,mood));
@@ -118,8 +146,8 @@ public final class CadenceQuestionScore {
         if(transition!=null){transition.cancel();transition=null;}
         current=next;currentMood=mood;
         transition=ValueAnimator.ofFloat(0f,1f);
-        transition.setDuration(1400);transition.setInterpolator(new DecelerateInterpolator());
-        transition.addUpdateListener(a->{float v=(Float)a.getAnimatedValue();try{next.setVolume(.58f*v,.58f*v);}catch(Exception ignored){}if(previous!=null)try{previous.setVolume(.58f*(1f-v),.58f*(1f-v));}catch(Exception ignored){}});
+        transition.setDuration(1800);transition.setInterpolator(new DecelerateInterpolator());
+        transition.addUpdateListener(a->{float v=(Float)a.getAnimatedValue();try{next.setVolume(.42f*v,.42f*v);}catch(Exception ignored){}if(previous!=null)try{previous.setVolume(.42f*(1f-v),.42f*(1f-v));}catch(Exception ignored){}});
         transition.addListener(new android.animation.AnimatorListenerAdapter(){@Override public void onAnimationEnd(android.animation.Animator a){if(previous!=null&&previous!=current)try{previous.stop();previous.release();}catch(Exception ignored){}if(transition==a)transition=null;}});
         transition.start();
     }
@@ -135,7 +163,7 @@ for mood in ("calm","playful","intense"):
     assert (raw/f"cadence_score_{mood}.wav").stat().st_size>1_000_000
 assert (raw/"cadence_word_reveal.wav").stat().st_size>1000
 g=root/"app/build.gradle";v=g.read_text()
-v=re.sub(r"versionCode\s+\d+","versionCode 103",v,count=1)
-v=re.sub(r"versionName\s+['\"][^'\"]+['\"]","versionName '2.03'",v,count=1)
+v=re.sub(r"versionCode\s+\d+","versionCode 104",v,count=1)
+v=re.sub(r"versionName\s+['\"][^'\"]+['\"]","versionName '2.04'",v,count=1)
 g.write_text(v)
-print("PASS: layered 24-second orchestral-style mood scores, higher playback level, and per-word reveal sound.")
+print("PASS: warm legato cinematic soundtrack, softened word cue, no harsh percussion.")
