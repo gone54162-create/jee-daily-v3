@@ -1,5 +1,5 @@
 name: Cadence Cadenza Onboarding Rebuild
-# YouTube Productive Mode rebuild
+# YouTube Productive Mode rebuild — compile-verified avatar resolver repair
 # Re-run after fixing the independent Shreya actor's local mood selection.
 
 on:
