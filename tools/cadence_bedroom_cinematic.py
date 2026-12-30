@@ -368,8 +368,8 @@ with wave.open(str(wav_path), "wb") as wf:
 # Bump only this isolated cutscene build.
 gradle = root / "app/build.gradle"
 g = gradle.read_text()
-g, n1 = re.subn(r"versionCode\s+\d+", "versionCode 105", g, count=1)
-g, n2 = re.subn(r"""versionName\s+['"][^'"]+['"]""", "versionName '2.05'", g, count=1)
+g, n1 = re.subn(r"versionCode\s+\d+", "versionCode 106", g, count=1)
+g, n2 = re.subn(r"""versionName\s+['"][^'"]+['"]""", "versionName '2.06'", g, count=1)
 if n1 != 1 or n2 != 1:
     raise SystemExit("Could not set Cadence 2.05 metadata")
 gradle.write_text(g)
