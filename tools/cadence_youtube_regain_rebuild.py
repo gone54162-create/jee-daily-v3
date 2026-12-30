@@ -274,7 +274,7 @@ tile=r'''LinearLayout addTile=new LinearLayout(this);addTile.setGravity(Gravity.
         content.addView(addTile,m(-1,-2,0,0,0,17));
         content.addView(section("APPROVED CHANNELS"),m(-1,-2,0,0,0,8));'''
 a,n=re.subn(pattern,tile,a,count=1,flags=re.S)
-if n!=1: raise SystemExit("Could not replace old search strip with Add Channel tile")
+if n!=1 and "addTile" not in a: raise SystemExit("Could not install Add Channel tile")
 A.write_text(a)
 
 t=S.read_text()
