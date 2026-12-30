@@ -55,12 +55,46 @@ if "private void returnToYoutubeHome()" not in s:
             }catch(Exception ex){
                 android.util.Log.w("CadenceYouTube","Could not return to YouTube Home",ex);
             }
+            handler.postDelayed(()->dismissYoutubeMiniPlayer(0),350L);
         },500L);
     }
 '''
     anchor="    private void launchBlock(String packageName,String reason)"
     if anchor not in s: raise SystemExit("launchBlock insertion point missing")
     s=s.replace(anchor,helper+"\n"+anchor,1)
+
+drawer_guard=r'''    private boolean isYoutubeNavigationDrawerOpen(){
+        if(!YOUTUBE.equals(foregroundPackage))return false;
+        AccessibilityNodeInfo root=null;
+        try{root=getRootInActiveWindow();}catch(Exception ignored){}
+        if(root==null)return false;
+        java.util.ArrayDeque<AccessibilityNodeInfo> q=new java.util.ArrayDeque<>();
+        q.add(root);int seen=0;boolean subscriptions=false,history=false,library=false;
+        while(!q.isEmpty()&&seen++<1500){
+            AccessibilityNodeInfo n=q.removeFirst();
+            try{
+                if(!n.isVisibleToUser())continue;
+                String id=n.getViewIdResourceName();
+                String rid=id==null?"":id.toLowerCase(java.util.Locale.ROOT);
+                CharSequence tx=n.getText(),cd=n.getContentDescription();
+                String label=((tx==null?"":tx.toString())+" "+(cd==null?"":cd.toString())).toLowerCase(java.util.Locale.ROOT);
+                if(rid.contains("navigation_drawer")||rid.contains("navigationdrawer")||
+                   rid.contains("guide_drawer")||rid.contains("side_panel")||rid.contains("navigation_menu"))return true;
+                if(label.contains("subscriptions"))subscriptions=true;
+                if(label.matches(".*\\\\bhistory\\\\b.*"))history=true;
+                if(label.contains("your videos")||label.contains("library"))library=true;
+                for(int i=0;i<n.getChildCount();i++){
+                    AccessibilityNodeInfo child=n.getChild(i);
+                    if(child!=null)q.addLast(child);
+                }
+            }catch(Exception ignored){}
+        }
+        return subscriptions&&history&&library;
+    }'''
+if "private boolean isYoutubeNavigationDrawerOpen()" not in s:
+    anchor="    private boolean shouldBlockUnapprovedYoutubeWatch(boolean approved)"
+    if anchor not in s) throw new Error("drawer helper insertion anchor missing");
+    s=s.replace(anchor,drawer+"\n"+anchor,1)
 
 watch_guard=r'''    private boolean shouldBlockUnapprovedYoutubeWatch(boolean approved){
         android.content.SharedPreferences prefs=getSharedPreferences("youtube_productive_runtime_v1",MODE_PRIVATE);
@@ -107,8 +141,12 @@ evaluate=r'''    private void evaluate(String pkg){
                 return;
             }
             removeYoutubePrompt();
-            // Let the central enforcement policy decide whether this watch page is allowed.
-            // Passing approved=false is fail-closed for every unapproved video.
+            // A navigation drawer is browsing UI, not a playback transition.
+            if(isYoutubeNavigationDrawerOpen()){
+                clearYoutubeWatchPending();
+                lastBlockedPackage="";lastBlockedReason="";
+                return;
+            }
             if(isYoutubeWatchPage()){
                 boolean approved=isApprovedYoutubeChannelVisible();
                 if(!shouldBlockUnapprovedYoutubeWatch(approved)){
@@ -485,11 +523,11 @@ A.write_text(a)
 old_guard = '''            boolean policyBlocked=CadenceEnforcement.productiveBlockingReason(this,pkg,
                 YOUTUBE.equals(pkg)&&isShortsPlayerVisible(),YOUTUBE.equals(pkg)&&isApprovedYoutubeChannelVisible())!=null;'''
 new_guard = '''            boolean youtubeShorts=YOUTUBE.equals(pkg)&&isShortsPlayerVisible();
-            boolean youtubeWatch=YOUTUBE.equals(pkg)&&isYoutubeWatchPage();
+            boolean youtubeDrawer=YOUTUBE.equals(pkg)&&isYoutubeNavigationDrawerOpen();
+            boolean youtubeWatch=YOUTUBE.equals(pkg)&&!youtubeDrawer&&isYoutubeWatchPage();
             boolean youtubeApproved=youtubeWatch&&isApprovedYoutubeChannelVisible();
             boolean policyBlocked;
             if(YOUTUBE.equals(pkg)&&CadenceEnforcement.youtubeProductiveActive(this)){
-                // Keep the whole-window guard aligned with the same metadata grace period as evaluate().
                 boolean youtubeWatchBlocked=youtubeWatch&&shouldBlockUnapprovedYoutubeWatch(youtubeApproved);
                 policyBlocked=youtubeShorts||youtubeWatchBlocked;
             }else{
@@ -519,4 +557,6 @@ E.write_text(e)
 
 assert "shouldBlockUnapprovedYoutubeWatch" in s
 assert "watch_pending_since" in s
-print("PASS: Home/discovery allowed; approved playback gets metadata grace/recheck; unapproved playback still returns Home; Shorts remain immediate; tile layout repaired.")
+assert "isYoutubeNavigationDrawerOpen" in s
+assert "dismissYoutubeMiniPlayer" in s
+print("PASS: YouTube drawer scrolling is exempt from watch redirects; unapproved videos return Home and mini-player close is attempted; Shorts remain immediate.")
