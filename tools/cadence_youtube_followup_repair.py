@@ -202,12 +202,14 @@ approved=r'''    private boolean isApprovedYoutubeChannelVisible(){
         if(root!=null){
             java.util.ArrayDeque<AccessibilityNodeInfo> queue=new java.util.ArrayDeque<>();
             queue.add(root);int visited=0;
-            while(!queue.isEmpty()&&visited++<1800){
+            while(!queue.isEmpty()&&visited++<2200){
                 AccessibilityNodeInfo node=queue.removeFirst();
                 try{
                     CharSequence text=node.getText(),description=node.getContentDescription();
                     if(text!=null&&!text.toString().trim().isEmpty())candidates.add(text.toString().trim());
                     if(description!=null&&!description.toString().trim().isEmpty())candidates.add(description.toString().trim());
+                    String viewId=node.getViewIdResourceName();
+                    if(viewId!=null)candidates.add(viewId);
                     for(int i=0;i<node.getChildCount();i++){
                         AccessibilityNodeInfo child=node.getChild(i);
                         if(child!=null)queue.addLast(child);
@@ -225,17 +227,54 @@ approved=r'''    private boolean isApprovedYoutubeChannelVisible(){
             return false;
         }
 
+        java.util.HashSet<String> visibleIds=new java.util.HashSet<>();
+        java.util.regex.Pattern idPattern=java.util.regex.Pattern.compile("UC[A-Za-z0-9_-]{22}");
+        for(String candidate:candidates){
+            if(candidate==null)continue;
+            java.util.regex.Matcher matcher=idPattern.matcher(candidate);
+            while(matcher.find())visibleIds.add(matcher.group());
+        }
+
         for(String channel:allowed){
             if(channel==null||channel.trim().isEmpty())continue;
             org.json.JSONObject item=metadata.optJSONObject(channel);
             String title=item==null?"":item.optString("title","").trim();
             String url=item==null?"":item.optString("url","").trim();
+            String channelId=item==null?"":item.optString("channelId","").trim();
             String saved=CadenceEnforcement.normalizeYoutubeChannel(channel);
             String savedUrl=CadenceEnforcement.normalizeYoutubeChannel(url);
             String savedTitle=CadenceEnforcement.normalizeYoutubeChannel(title);
+
+            // Metadata may have been keyed by a normalized URL in an older build.
+            // Resolve it by channel ID or URL before deciding that the channel is unknown.
+            if(item==null||channelId.isEmpty()||title.isEmpty()){
+                java.util.Iterator<String> keys=metadata.keys();
+                while(keys.hasNext()){
+                    String key=keys.next();
+                    org.json.JSONObject candidateMeta=metadata.optJSONObject(key);
+                    if(candidateMeta==null)continue;
+                    String candidateId=candidateMeta.optString("channelId","").trim();
+                    String candidateUrl=candidateMeta.optString("url","").trim();
+                    boolean sameId=!channelId.isEmpty()&&channelId.equals(candidateId);
+                    boolean sameUrl=!url.isEmpty()&&CadenceEnforcement.normalizeYoutubeChannel(url)
+                        .equalsIgnoreCase(CadenceEnforcement.normalizeYoutubeChannel(candidateUrl));
+                    boolean keyMatch=CadenceEnforcement.normalizeYoutubeChannel(key).equalsIgnoreCase(saved);
+                    if(sameId||sameUrl||keyMatch){
+                        if(title.isEmpty())title=candidateMeta.optString("title","").trim();
+                        if(url.isEmpty())url=candidateUrl;
+                        if(channelId.isEmpty())channelId=candidateId;
+                        savedUrl=CadenceEnforcement.normalizeYoutubeChannel(url);
+                        savedTitle=CadenceEnforcement.normalizeYoutubeChannel(title);
+                        break;
+                    }
+                }
+            }
+
+            if(!channelId.isEmpty()&&visibleIds.contains(channelId))return true;
+
             String handle="";
-            if(url.contains("/@"))handle=url.substring(url.indexOf("/@")+2);
-            else if(channel.contains("/@"))handle=channel.substring(channel.indexOf("/@")+2);
+            String source=url.isEmpty()?channel:url;
+            if(source.contains("/@"))handle=source.substring(source.indexOf("/@")+2);
             handle=handle.replaceAll("[/?#].*$","").replaceFirst("^@","");
             String savedHandle=CadenceEnforcement.normalizeYoutubeChannel(handle).replaceFirst("^@","");
 
@@ -250,17 +289,14 @@ approved=r'''    private boolean isApprovedYoutubeChannelVisible(){
                 if(!normalized.isEmpty()&&!savedTitle.isEmpty()&&normalized.equalsIgnoreCase(savedTitle))return true;
                 if(!label.isEmpty()&&!savedTitle.isEmpty()&&label.equalsIgnoreCase(savedTitle))return true;
                 if(!savedHandle.isEmpty()&&(bareLabel.equalsIgnoreCase(savedHandle)||
-                    bareLabel.equalsIgnoreCase("@"+savedHandle)||
-                    bareLabel.contains("@"+savedHandle)||
-                    normalized.contains("@"+savedHandle)))return true;
-
-                // Creator labels may include a verification marker or subscriber suffix.
+                    bareLabel.equalsIgnoreCase("@"+savedHandle)||normalized.contains("@"+savedHandle)))return true;
                 if(!savedTitle.isEmpty()&&label.startsWith(savedTitle)){
                     String tail=label.substring(savedTitle.length());
                     if(tail.matches("^(\\s*[·,|—-]\\s*.*|\\s+.*(subscriber|videos|channel|verified).*)$"))return true;
                 }
             }
         }
+        android.util.Log.d("CadenceYouTube","No approved channel match; visible labels="+candidates.size());
         return false;
     }'''
 s=replace_method(s,"private boolean isApprovedYoutubeChannelVisible()",approved)
