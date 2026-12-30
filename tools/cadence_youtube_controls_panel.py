@@ -176,7 +176,7 @@ m=re.search(r"versionCode\s+(\d+)",gs)
 if not m: raise SystemExit("Gradle versionCode missing")
 version_number=int(m.group(1))+1
 gs=gs[:m.start()]+f"versionCode {version_number}"+gs[m.end():]
-gs=re.sub(r"versionName\\s+(['\\"]).*?\\1","versionName '1.%02d'"%(version_number%100),gs,count=1)
+gs=re.sub(r"versionName.*","versionName '1.%02d'"%(version_number%100),gs,count=1)
 g.write_text(gs)
 
 assert "showYoutubeControls()" in S.read_text()
