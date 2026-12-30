@@ -40,10 +40,12 @@ def replace_method(src, signature, replacement):
 a, b = span(s, "    private void renderBlocks()")
 blocks = s[a:b]
 old = "new java.util.ArrayList<>(CadenceEnforcement.selectedPackages(this))"
-if old not in blocks:
-    raise RuntimeError("Expected Blocks allowance list source was not found")
-blocks = blocks.replace(old, "new java.util.ArrayList<>(CadenceEnforcement.allowancePackages(this))", 1)
-if "new java.util.ArrayList<>(CadenceEnforcement.allowancePackages(this))" not in blocks:
+correct = "new java.util.ArrayList<>(CadenceEnforcement.allowancePackages(this))"
+if old in blocks:
+    blocks = blocks.replace(old, correct, 1)
+elif correct not in blocks:
+    raise RuntimeError("Blocks allowance list has no independent allowance package source")
+if correct not in blocks:
     raise RuntimeError("Daily allowance rows are not bound to their own saved package set")
 s = s[:a] + blocks + s[b:]
 
