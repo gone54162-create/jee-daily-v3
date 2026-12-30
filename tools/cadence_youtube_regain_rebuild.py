@@ -52,6 +52,8 @@ helpers=r'''    private String youtubeTextValue(Object value){
         if(c==null)c=o.optJSONObject("gridChannelRenderer");
         if(c!=null){
             String title=youtubeTextValue(c.opt("title"));
+            String subscribers=youtubeTextValue(c.opt("subscriberCountText"));
+            if(subscribers.isEmpty())subscribers=youtubeTextValue(c.opt("subscriberCount"));
             if(title.isEmpty())title=youtubeTextValue(c.opt("displayName"));
             String id=c.optString("channelId","");
             String url="";
@@ -69,7 +71,8 @@ helpers=r'''    private String youtubeTextValue(Object value){
             if(thumbs!=null&&thumbs.length()>0){org.json.JSONObject last=thumbs.optJSONObject(thumbs.length()-1);if(last!=null)thumb=last.optString("url","");}
             if(!title.isEmpty()&&!url.isEmpty()&&seen.add(url)){
                 org.json.JSONObject item=new org.json.JSONObject();
-                try{item.put("title",title);item.put("url",url);item.put("thumb",thumb);out.put(item);}catch(Exception ignored){}
+                try{item.put("title",title);item.put("url",url);item.put("thumb",thumb);
+                item.put("subscribers",subscribers);out.put(item);}catch(Exception ignored){}
             }
         }
         java.util.Iterator<String> keys=o.keys();
@@ -100,7 +103,8 @@ helpers=r'''    private String youtubeTextValue(Object value){
         android.widget.ImageView image=new android.widget.ImageView(this);image.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);image.setTag(thumb);
         avatar.addView(image,new FrameLayout.LayoutParams(-1,-1));row.addView(avatar,m(dp(46),dp(46),0,0,dp(11),0));
         LinearLayout labels=new LinearLayout(this);labels.setOrientation(LinearLayout.VERTICAL);
-        labels.addView(txt(title,12,WHITE,true));labels.addView(txt("YouTube channel",9,MUTED,false),m(-1,-2,0,3,0,0));
+        labels.addView(txt(title,12,WHITE,true));String subscribers=item.optString("subscribers","").trim();
+        labels.addView(txt(subscribers.isEmpty()?"YouTube channel":subscribers,9,MUTED,false),m(-1,-2,0,3,0,0));
         row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
         android.widget.TextView add=txt(saved.contains(normalized)?"ADDED":"＋ ADD",9,0xfff4eaff,true);
         add.setGravity(Gravity.CENTER);add.setPadding(dp(10),dp(9),dp(10),dp(9));
