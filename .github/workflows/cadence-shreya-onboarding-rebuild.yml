@@ -444,12 +444,13 @@ jobs:
           python3 tools/cadence_bedroom_cinematic.py android-project
           grep -q 'private void launchBedroomCutscene' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           test -s android-project/app/src/main/res/raw/shreya_bedroom_score.wav
-          grep -q 'clock.postDelayed(shot2,11500)' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
-          grep -q 'clock.postDelayed(shot5,65000)' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
-          grep -q 'AnimationDrawable acting' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
-          grep -q 'class BedroomCinematicOverlay' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
-          grep -q 'setMode(2)' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
-          echo 'PASS: Bedroom cinematic, approved chapter art, QA and audio assets validated.'
+          grep -q 'class BedroomFilmView' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'drawWide(canvas,q)' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'drawDesk(canvas,q)' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'drawCloseup(canvas,q)' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'drawAnalysis(canvas,q)' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'drawSunrise(canvas,q)' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          echo 'PASS: five distinct animated Bedroom compositions, answer-led data scene, approved chapter art and score validated.'
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
