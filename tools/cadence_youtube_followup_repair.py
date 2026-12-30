@@ -369,6 +369,24 @@ a=a.replace('if(last!=null)thumb=last.optString("url","");',
             'if(last!=null)thumb=last.optString("url","");if(thumb.startsWith("//"))thumb="https:"+thumb;',1)
 
 A.write_text(a)
+
+# Keep the secondary Focus-window guard consistent with the main YouTube policy.
+# The previous guard passed approved=false on Home/search/channel pages, so it
+# could cover the entire YouTube window even when the main evaluator allowed it.
+old_guard = '''            boolean policyBlocked=CadenceEnforcement.productiveBlockingReason(this,pkg,
+                YOUTUBE.equals(pkg)&&isShortsPlayerVisible(),YOUTUBE.equals(pkg)&&isApprovedYoutubeChannelVisible())!=null;'''
+new_guard = '''            boolean youtubeShorts=YOUTUBE.equals(pkg)&&isShortsPlayerVisible();
+            boolean youtubeWatch=YOUTUBE.equals(pkg)&&isYoutubeWatchPage();
+            boolean policyBlocked;
+            if(YOUTUBE.equals(pkg)&&CadenceEnforcement.youtubeProductiveActive(this)){
+                // Home, search and channel discovery are not playback and must remain usable.
+                policyBlocked=youtubeShorts||(youtubeWatch&&!isApprovedYoutubeChannelVisible());
+            }else{
+                policyBlocked=CadenceEnforcement.productiveBlockingReason(this,pkg,youtubeShorts,false)!=null;
+            }'''
+if old_guard not in s:
+    raise SystemExit("Secondary Focus-window YouTube policy anchor missing; refusing unsafe partial patch")
+s=s.replace(old_guard,new_guard,1)
 S.write_text(s)
 
 # Approved channel videos must override YouTube's package-level Focus/Blocks rule.
