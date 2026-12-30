@@ -72,8 +72,12 @@ method = r'''
             "When does focused work come most naturally?",
             "Which commitment are you most likely to keep?"
         };
-        final String[] moods={"curious","thinking","curious","thinking","listen","thinking","listen","curious","explain","thinking","curious","listen","guide","explain","curious","celebrate"};
+        // Expression choices are keyed to the emotional intent of each exact question.
+        final String[] moods={"curious","thinking","listen","listen","curious","thinking","listen","listen","explain","thinking","thinking","listen","guide","explain","curious","celebrate"};
+        // 0 = calm ambient, 1 = playful plucks, 2 = focused/intense pulse.
+        final int[] scoreStyles={1,0,2,0,0,2,0,2,0,2,2,0,0,0,1,1};
         final String[] keys={"goal","phone_time","distractions","interrupted","start_pattern","focus_drift","interruption_response","difficult_task","prep_style","stuck_response","procrastination_trigger","bad_day_response","first_change","focus_target","schedule_pref","commitment"};
+        CadenceQuestionScore.play(this,scoreStyles[step]);
         final boolean[] multi={false,false,true,true,false,true,false,false,false,false,true,false,false,false,false,false};
         final String[][] options={
             {"JEE","NEET","School / board exams","College / university","Personal goals"},
@@ -266,6 +270,7 @@ method = r'''
             }else if(!p.contains(key)){toastOnboarding("Choose an answer before continuing.");return;}
             CadenceUiSounds.play(this,"select");
             if(step==15){
+                CadenceQuestionScore.stop();
                 p.edit().putBoolean("completed",true).putInt("step",16).remove("story_step").remove("resume_step").apply();
                 show("focus");
             }else{
@@ -295,13 +300,106 @@ for token in ('show("shreya_story")','show("cadenza_story")','show("shreya_cutsc
     if token in segment: raise SystemExit("Legacy QA routing/resource remains: "+token)
 if 'Math.min(15,p.getInt("step",0))' not in segment:
     raise SystemExit("Expected 16-question QA index clamp not present")
+
+# Generate original, seamless instrumental loops for the three question moods.
+import math, struct, wave
+raw_dir=root/"app/src/main/res/raw"
+raw_dir.mkdir(parents=True,exist_ok=True)
+sample_rate=22050
+duration=18
+total=sample_rate*duration
+def env(t,attack=0.7,release=1.2):
+    return min(1.0,t/max(0.001,attack), (duration-t)/max(0.001,release))
+def synth(kind,t):
+    # Every layer is phase-continuous over the 18-second loop.
+    if kind=="calm":
+        fade=env(t,1.8,2.0)
+        slow=0.78+0.22*math.sin(2*math.pi*t/9.0)
+        return fade*slow*(0.12*math.sin(2*math.pi*130.81*t)+0.085*math.sin(2*math.pi*164.81*t)+0.07*math.sin(2*math.pi*196.00*t)+0.025*math.sin(2*math.pi*261.63*t))
+    if kind=="playful":
+        beat=0.75
+        pos=t%beat
+        step=int(t/beat)%8
+        notes=[523.25,659.25,783.99,659.25,587.33,698.46,880.00,698.46]
+        pluck=math.exp(-pos*4.8)*math.sin(2*math.pi*notes[step]*pos)
+        shimmer=0.18*math.sin(2*math.pi*notes[step]*2*t)
+        return env(t,0.25,1.1)*(0.20*pluck+0.025*shimmer)
+    # Deep, controlled pulse: focused rather than frightening or aggressive.
+    beat=0.75
+    pos=t%beat
+    pulse=math.exp(-pos*5.5)
+    bass=math.sin(2*math.pi*73.42*t)+0.45*math.sin(2*math.pi*110*t)
+    mid=0.25*math.sin(2*math.pi*146.83*t)
+    tick=math.exp(-pos*18)*math.sin(2*math.pi*880*pos)
+    return env(t,1.0,1.6)*(0.13*pulse*bass+0.045*mid+0.025*tick)
+for kind in ("calm","playful","intense"):
+    path=raw_dir/f"cadence_score_{kind}.wav"
+    with wave.open(str(path),"wb") as wav:
+        wav.setnchannels(1);wav.setsampwidth(2);wav.setframerate(sample_rate)
+        frames=bytearray()
+        for n in range(total):
+            t=n/sample_rate
+            value=max(-0.92,min(0.92,synth(kind,t)))
+            frames.extend(struct.pack("<h",int(value*32767)))
+        wav.writeframes(frames)
+
+# A small singleton player crossfades between original loops without restarting on every same-mood question.
+java_dir=root/"app/src/main/java/com/jeedaily/v3"
+java_dir.mkdir(parents=True,exist_ok=True)
+helper=r'''package com.jeedaily.v3;
+import android.content.Context;
+import android.media.MediaPlayer;
+import android.animation.ValueAnimator;
+import android.view.animation.DecelerateInterpolator;
+public final class CadenceQuestionScore {
+    private static MediaPlayer current;
+    private static int currentMood=-1;
+    private static ValueAnimator transition;
+    private CadenceQuestionScore(){}
+    public static synchronized void play(Context context,int mood){
+        mood=Math.max(0,Math.min(2,mood));
+        if(current!=null&&current.isPlaying()&&currentMood==mood)return;
+        int[] ids={R.raw.cadence_score_calm,R.raw.cadence_score_playful,R.raw.cadence_score_intense};
+        MediaPlayer next=MediaPlayer.create(context.getApplicationContext(),ids[mood]);
+        if(next==null)return;
+        next.setLooping(true);next.setVolume(0f,0f);next.start();
+        MediaPlayer previous=current;
+        if(transition!=null){transition.cancel();transition=null;}
+        current=next;currentMood=mood;
+        transition=ValueAnimator.ofFloat(0f,1f);
+        transition.setDuration(1050);transition.setInterpolator(new DecelerateInterpolator());
+        transition.addUpdateListener(a->{
+            float v=(Float)a.getAnimatedValue();
+            try{next.setVolume(0.20f*v,0.20f*v);}catch(Exception ignored){}
+            if(previous!=null)try{previous.setVolume(0.20f*(1f-v),0.20f*(1f-v));}catch(Exception ignored){}
+        });
+        transition.addListener(new android.animation.AnimatorListenerAdapter(){
+            @Override public void onAnimationEnd(android.animation.Animator a){
+                if(previous!=null&&previous!=current)try{previous.stop();previous.release();}catch(Exception ignored){}
+                if(transition==a)transition=null;
+            }
+        });
+        transition.start();
+    }
+    public static synchronized void stop(){
+        if(transition!=null){transition.cancel();transition=null;}
+        if(current!=null){try{current.stop();current.release();}catch(Exception ignored){}}
+        current=null;currentMood=-1;
+    }
+}'''
+(java_dir/"CadenceQuestionScore.java").write_text(helper,encoding="utf-8")
+for mood in ("calm","playful","intense"):
+    f=raw_dir/f"cadence_score_{mood}.wav"
+    if not f.is_file() or f.stat().st_size<100000: raise SystemExit("Missing generated question score "+str(f))
+(java_dir/"CadenceQuestionScore.java").read_text()
+
 activity.write_text(s,encoding="utf-8")
 
 # Keep the first-run intro route and make its bedroom background the uploaded art.
 gradle=root/"app/build.gradle"
 g=gradle.read_text()
-g=re.sub(r"versionCode\s+\d+","versionCode 101",g,count=1)
-g=re.sub(r"""versionName\s+['"][^'"]+['"]""","versionName '2.01'",g,count=1)
+g=re.sub(r"versionCode\s+\d+","versionCode 102",g,count=1)
+g=re.sub(r"""versionName\s+['"][^'"]+['"]""","versionName '2.02'",g,count=1)
 gradle.write_text(g)
 for i in range(1,5):
     f=res/f"cadence_chapter_{i}.png"
