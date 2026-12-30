@@ -365,7 +365,7 @@ ui=r'''    private void renderYoutubeProductive(){
         for(String channel:sorted){
             org.json.JSONObject meta=metadata.optJSONObject(channel);
             String title=meta==null?"":meta.optString("title","");
-            String thumb=meta==null?"":meta.optString("thumb","");
+            String thumb=meta==null?"":meta.optString("thumb","");String subscribers=meta==null?"":meta.optString("subscribers","").trim();
             if(title.isEmpty())title=channel.replace("https://www.youtube.com/","").replace("https://youtube.com/","");
             LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(dp(12),dp(9),dp(10),dp(9));row.setBackground(bg(0xff1d1a24,14));
@@ -379,7 +379,7 @@ ui=r'''    private void renderYoutubeProductive(){
             if(!thumb.isEmpty())loadYoutubeAvatar(thumb,image,fallback);else resolveYoutubeAvatar(channel,image,fallback);
             LinearLayout names=new LinearLayout(this);names.setOrientation(LinearLayout.VERTICAL);
             names.addView(txt(title,12,WHITE,true));
-            names.addView(txt("APPROVED",8,0xffbfa1df,true),m(-1,-2,0,3,0,0));
+            names.addView(txt(subscribers.isEmpty()?"APPROVED":"APPROVED  ·  "+subscribers+" subscribers",8,0xffbfa1df,true),m(-1,-2,0,3,0,0));
             row.addView(names,new LinearLayout.LayoutParams(0,-2,1));
             TextView remove=txt("×",22,0xffffa5b5,true);remove.setPadding(dp(12),dp(4),dp(5),dp(4));
             remove.setOnClickListener(v->{
