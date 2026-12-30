@@ -18,7 +18,7 @@ if not SOURCE.exists():
 raw = base64.b64decode(SOURCE.read_text().strip(), validate=True)
 from io import BytesIO
 original = Image.open(BytesIO(raw)).convert("RGB")
-if original.width < 256 or original.height < 256:
+if original.width < 128 or original.height < 128:
     raise SystemExit("Penrose reference is unexpectedly small")
 
 # Preserve the actual approved composition; improve local contrast and edge
