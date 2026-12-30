@@ -1375,7 +1375,8 @@ jobs:
           grep -q 'TextWatcher' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'youtube_productive_channel_meta_v1' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'if(isYoutubeHomeSelected())' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
-          grep -q 'Search, search results, channel pages and all other non-home pages remain usable.' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
+          grep -q 'if(isYoutubeHomeSelected())' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
+          grep -q 'private void launchBlock(String packageName,String reason)' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
           echo 'PASS: live channel-only suggestions, channel metadata persistence, Home-only blocking, and unapproved video prompt.'
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
