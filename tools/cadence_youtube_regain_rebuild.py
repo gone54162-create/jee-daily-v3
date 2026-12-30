@@ -25,144 +25,218 @@ def rep(src,sig,new):
     raise RuntimeError("unclosed "+sig)
 
 a=A.read_text()
-a=a.replace("Add the channels you use for learning. Everything else stays restricted.",
-"Find study channels, add them here, and keep your YouTube Home feed out of the way.")
+helpers=r'''    private String youtubeTextValue(Object value){
+        if(value==null)return "";
+        if(value instanceof String)return (String)value;
+        if(value instanceof org.json.JSONObject){
+            org.json.JSONObject o=(org.json.JSONObject)value;
+            String simple=o.optString("simpleText","");if(!simple.isEmpty())return simple;
+            Object runs=o.opt("runs");if(runs instanceof org.json.JSONArray){
+                StringBuilder b=new StringBuilder();org.json.JSONArray a=(org.json.JSONArray)runs;
+                for(int i=0;i<a.length();i++)b.append(a.optJSONObject(i)==null?"":a.optJSONObject(i).optString("text",""));
+                return b.toString();
+            }
+        }
+        return "";
+    }
+    private void collectYoutubeChannels(Object node,org.json.JSONArray out,java.util.Set<String> seen){
+        if(node instanceof org.json.JSONArray){
+            org.json.JSONArray a=(org.json.JSONArray)node;
+            for(int i=0;i<a.length();i++)collectYoutubeChannels(a.opt(i),out,seen);
+            return;
+        }
+        if(!(node instanceof org.json.JSONObject))return;
+        org.json.JSONObject o=(org.json.JSONObject)node;
+        org.json.JSONObject c=o.optJSONObject("channelRenderer");
+        if(c==null)c=o.optJSONObject("gridChannelRenderer");
+        if(c!=null){
+            String title=youtubeTextValue(c.opt("title"));
+            if(title.isEmpty())title=youtubeTextValue(c.opt("displayName"));
+            String id=c.optString("channelId","");
+            String url="";
+            org.json.JSONObject nav=c.optJSONObject("navigationEndpoint");
+            if(nav!=null){
+                org.json.JSONObject browse=nav.optJSONObject("browseEndpoint");
+                if(browse!=null)url=browse.optString("canonicalBaseUrl","");
+                org.json.JSONObject meta=nav.optJSONObject("commandMetadata");
+                if(url.isEmpty()&&meta!=null){org.json.JSONObject web=meta.optJSONObject("webCommandMetadata");if(web!=null)url=web.optString("url","");}
+            }
+            if(url.isEmpty()&&!id.isEmpty())url="/channel/"+id;
+            org.json.JSONObject thumbnail=c.optJSONObject("thumbnail");
+            org.json.JSONArray thumbs=thumbnail==null?null:thumbnail.optJSONArray("thumbnails");
+            String thumb="";
+            if(thumbs!=null&&thumbs.length()>0){org.json.JSONObject last=thumbs.optJSONObject(thumbs.length()-1);if(last!=null)thumb=last.optString("url","");}
+            if(!title.isEmpty()&&!url.isEmpty()&&seen.add(url)){
+                org.json.JSONObject item=new org.json.JSONObject();
+                try{item.put("title",title);item.put("url",url);item.put("thumb",thumb);out.put(item);}catch(Exception ignored){}
+            }
+        }
+        java.util.Iterator<String> keys=o.keys();
+        while(keys.hasNext()){String key=keys.next();if(!key.equals("channelRenderer")&&!key.equals("gridChannelRenderer"))collectYoutubeChannels(o.opt(key),out,seen);}
+    }
+    private void loadYoutubeAvatar(String url,android.widget.ImageView image,TextView fallback){
+        if(url==null||url.isEmpty())return;
+        new Thread(()->{try{
+            java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL(url).openConnection();
+            c.setConnectTimeout(7000);c.setReadTimeout(7000);c.setInstanceFollowRedirects(true);
+            c.setRequestProperty("User-Agent","Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36");
+            android.graphics.Bitmap b=android.graphics.BitmapFactory.decodeStream(c.getInputStream());c.disconnect();
+            if(b!=null)image.post(()->{image.setImageBitmap(b);fallback.setVisibility(android.view.View.GONE);});
+        }catch(Exception ignored){}}).start();
+    }
+    private void renderYoutubeChannelResult(org.json.JSONObject item,java.util.Set<String> saved,LinearLayout results,TextView status){
+        String title=item.optString("title","").trim(),url=item.optString("url","").trim(),thumb=item.optString("thumb","").trim();
+        String normalized=CadenceEnforcement.normalizeYoutubeChannel(url);
+        if(title.isEmpty()||normalized.isEmpty())return;
+        LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(11),dp(9),dp(9),dp(9));row.setBackground(bg(0xff1d1a24,15));
+        FrameLayout avatar=new FrameLayout(this);avatar.setBackground(bg(0xff342640,dp(24)));
+        TextView fallback=txt(title.substring(0,1).toUpperCase(java.util.Locale.ROOT),16,0xffe2c9ff,true);
+        fallback.setGravity(Gravity.CENTER);avatar.addView(fallback,new FrameLayout.LayoutParams(-1,-1));
+        android.widget.ImageView image=new android.widget.ImageView(this);image.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+        avatar.addView(image,new FrameLayout.LayoutParams(-1,-1));row.addView(avatar,m(dp(46),dp(46),0,0,dp(11),0));
+        LinearLayout labels=new LinearLayout(this);labels.setOrientation(LinearLayout.VERTICAL);
+        labels.addView(txt(title,12,WHITE,true));labels.addView(txt("YouTube channel",9,MUTED,false),m(-1,-2,0,3,0,0));
+        row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
+        android.widget.TextView add=txt(saved.contains(normalized)?"ADDED":"＋ ADD",9,0xfff4eaff,true);
+        add.setGravity(Gravity.CENTER);add.setPadding(dp(10),dp(9),dp(10),dp(9));
+        add.setBackground(bg(saved.contains(normalized)?0xff39313f:0xff654b7f,11));add.setEnabled(!saved.contains(normalized));
+        add.setOnClickListener(v->{
+            java.util.Set<String> next=CadenceEnforcement.youtubeProductiveChannels(this);next.add(normalized);
+            CadenceEnforcement.saveYoutubeProductiveChannels(this,next);
+            try{
+                android.content.SharedPreferences mp=getSharedPreferences("youtube_productive_channel_meta_v1",0);
+                org.json.JSONObject all=new org.json.JSONObject(mp.getString("items","{}"));
+                org.json.JSONObject meta=new org.json.JSONObject();meta.put("title",title);meta.put("url",url);meta.put("thumb",thumb);
+                all.put(normalized,meta);mp.edit().putString("items",all.toString()).apply();
+            }catch(Exception ignored){}
+            add.setText("ADDED");add.setEnabled(false);add.setBackground(bg(0xff39313f,11));
+            status.setText(title+" added to your study channels");CadenceUiSounds.play(this,"save");
+        });
+        row.addView(add,m(dp(76),dp(38),dp(8),0,0,0));results.addView(row,m(-1,-2,0,0,0,8));
+        loadYoutubeAvatar(thumb,image,fallback);
+    }
+    private void searchYoutubeChannels(String query,int ticket,java.util.concurrent.atomic.AtomicInteger generation,
+                                       LinearLayout results,TextView status){
+        new Thread(()->{
+            org.json.JSONArray found=new org.json.JSONArray();String error="";
+            java.net.HttpURLConnection connection=null;
+            try{
+                org.json.JSONObject client=new org.json.JSONObject();
+                client.put("clientName","WEB");client.put("clientVersion","2.20250626.01.00");
+                client.put("hl","en");client.put("gl","IN");
+                org.json.JSONObject context=new org.json.JSONObject();context.put("client",client);
+                org.json.JSONObject body=new org.json.JSONObject();body.put("context",context);
+                body.put("query",query);body.put("params","EgIQAg==");
+                byte[] payload=body.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                java.net.URL endpoint=new java.net.URL("https://www.youtube.com/youtubei/v1/search?prettyPrint=false");
+                connection=(java.net.HttpURLConnection)endpoint.openConnection();
+                connection.setRequestMethod("POST");connection.setConnectTimeout(10000);connection.setReadTimeout(12000);
+                connection.setDoOutput(true);connection.setInstanceFollowRedirects(true);
+                connection.setRequestProperty("Content-Type","application/json; charset=UTF-8");
+                connection.setRequestProperty("Accept","application/json");
+                connection.setRequestProperty("Origin","https://www.youtube.com");
+                connection.setRequestProperty("Referer","https://www.youtube.com/");
+                connection.setRequestProperty("X-Youtube-Client-Name","1");
+                connection.setRequestProperty("X-Youtube-Client-Version","2.20250626.01.00");
+                connection.setRequestProperty("User-Agent","Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36");
+                connection.getOutputStream().write(payload);
+                int code=connection.getResponseCode();
+                java.io.InputStream stream=code>=200&&code<300?connection.getInputStream():connection.getErrorStream();
+                if(stream==null)throw new java.io.IOException("HTTP "+code);
+                java.io.ByteArrayOutputStream bytes=new java.io.ByteArrayOutputStream();
+                byte[] buffer=new byte[8192];int count;while((count=stream.read(buffer))!=-1)bytes.write(buffer,0,count);stream.close();
+                if(code<200||code>=300)throw new java.io.IOException("YouTube search returned HTTP "+code);
+                org.json.JSONObject response=new org.json.JSONObject(bytes.toString("UTF-8"));
+                collectYoutubeChannels(response,found,new java.util.HashSet<String>());
+            }catch(Exception ex){error=ex.getMessage()==null?"Network error":ex.getMessage();}
+            finally{if(connection!=null)connection.disconnect();}
+            final String problem=error;final org.json.JSONArray data=found;
+            runOnUiThread(()->{
+                if(generation.get()!=ticket)return;
+                results.removeAllViews();
+                if(!problem.isEmpty()){status.setText("YouTube channel search couldn't connect. Check your connection and try again.");return;}
+                java.util.Set<String> saved=CadenceEnforcement.youtubeProductiveChannels(this);
+                for(int i=0;i<Math.min(data.length(),20);i++){org.json.JSONObject item=data.optJSONObject(i);if(item!=null)renderYoutubeChannelResult(item,saved,results,status);}
+                status.setText(results.getChildCount()==0?"No channels found. Try the channel's exact name.":"CHANNEL RESULTS  ·  "+results.getChildCount());
+            });
+        }).start();
+    }
+'''
+a=a.replace("    private void showYoutubeChannelSearchDialog()",helpers+"\n    private void showYoutubeChannelSearchDialog()",1)
 dialog=r'''    private void showYoutubeChannelSearchDialog(){
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(16),dp(15),dp(16),dp(12));root.setBackground(bg(0xff111016,20));
-        root.addView(txt("ADD STUDY CHANNELS",10,0xffcbb0e8,true),m(-1,-2,0,0,0,10));
-        android.widget.EditText query=new android.widget.EditText(this);
-        query.setSingleLine(true);query.setTextColor(WHITE);query.setHintTextColor(MUTED);
-        query.setHint("Search channels");query.setTextSize(14);query.setPadding(dp(13),0,dp(8),0);
-        query.setBackground(bg(0xff211e29,13));root.addView(query,m(-1,dp(48),0,0,0,8));
-        TextView status=txt("Start typing a channel name",10,MUTED,false);
-        root.addView(status,m(-1,-2,0,dp(3),0,8));
-        android.widget.ScrollView scroll=new android.widget.ScrollView(this);
+        root.setPadding(dp(17),dp(16),dp(17),dp(13));root.setBackground(bg(0xff111016,22));
+        LinearLayout top=new LinearLayout(this);top.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout heading=new LinearLayout(this);heading.setOrientation(LinearLayout.VERTICAL);
+        heading.addView(txt("ADD A CHANNEL",10,0xffd4b6f4,true));
+        heading.addView(txt("Find your study channels",17,WHITE,true),m(-1,-2,0,4,0,0));
+        top.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
+        TextView close=txt("×",25,0xffcbb0e8,true);close.setGravity(Gravity.CENTER);top.addView(close,m(dp(38),dp(38),0,0,0,0));
+        root.addView(top,m(-1,-2,0,0,0,14));
+        LinearLayout searchBox=new LinearLayout(this);searchBox.setGravity(Gravity.CENTER_VERTICAL);
+        searchBox.setPadding(dp(13),0,dp(11),0);searchBox.setBackground(bg(0xff211e29,14));
+        TextView magnify=txt("⌕",22,0xffcdb0eb,true);searchBox.addView(magnify,m(dp(27),dp(48),0,0,dp(5),0));
+        android.widget.EditText query=new android.widget.EditText(this);query.setSingleLine(true);
+        query.setTextColor(WHITE);query.setHintTextColor(MUTED);query.setHint("Search channel name");
+        query.setTextSize(14);query.setPadding(0,0,dp(4),0);query.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+        searchBox.addView(query,new LinearLayout.LayoutParams(0,dp(50),1));
+        root.addView(searchBox,m(-1,-2,0,0,0,10));
+        TextView status=txt("Type a channel name to find matching channels",10,MUTED,false);
+        root.addView(status,m(-1,-2,0,0,0,9));
+        android.widget.ScrollView scroll=new android.widget.ScrollView(this);scroll.setFillViewport(true);
         LinearLayout results=new LinearLayout(this);results.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout savedChannels=new LinearLayout(this);savedChannels.setOrientation(LinearLayout.VERTICAL);
-        try{
-            android.content.SharedPreferences mp=getSharedPreferences("youtube_productive_channel_meta_v1",0);
-            org.json.JSONObject all=new org.json.JSONObject(mp.getString("items","{}"));
-            java.util.Iterator<String> keys=all.keys();
-            if(keys.hasNext())savedChannels.addView(txt("YOUR STUDY CHANNELS",9,0xffcbb0e8,true),m(-1,-2,0,dp(4),0,7));
-            while(keys.hasNext()){
-                String key=keys.next();org.json.JSONObject meta=all.optJSONObject(key);if(meta==null)continue;
-                String savedTitle=meta.optString("title",key),savedThumb=meta.optString("thumb","");
-                LinearLayout savedRow=new LinearLayout(this);savedRow.setGravity(Gravity.CENTER_VERTICAL);
-                savedRow.setPadding(dp(9),dp(7),dp(9),dp(7));savedRow.setBackground(bg(0xff191620,12));
-                android.widget.ImageView savedAvatar=new android.widget.ImageView(this);
-                savedAvatar.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
-                savedAvatar.setBackground(bg(0xff342640,dp(22)));
-                savedRow.addView(savedAvatar,m(dp(36),dp(36),0,0,dp(9),0));
-                TextView initial=txt(savedTitle.substring(0,1).toUpperCase(java.util.Locale.ROOT),14,0xffe2c9ff,true);
-                initial.setGravity(Gravity.CENTER);initial.setBackground(bg(0xff342640,dp(22)));
-                savedAvatar.setImageDrawable(initial.getBackground());
-                savedRow.addView(txt(savedTitle,11,WHITE,true),new LinearLayout.LayoutParams(0,-2,1));
-                savedRow.addView(txt("ADDED",8,0xffcbb0e8,true));
-                savedChannels.addView(savedRow,m(-1,-2,0,0,0,5));
-                if(!savedThumb.isEmpty())new Thread(()->{try{
-                    java.net.HttpURLConnection cc=(java.net.HttpURLConnection)new java.net.URL(savedThumb).openConnection();
-                    cc.setConnectTimeout(4500);cc.setReadTimeout(4500);java.io.InputStream ii=cc.getInputStream();
-                    android.graphics.Bitmap bb=android.graphics.BitmapFactory.decodeStream(ii);ii.close();cc.disconnect();
-                    if(bb!=null)savedAvatar.post(()->savedAvatar.setImageBitmap(bb));
-                }catch(Exception ignored){}}).start();
-            }
-        }catch(Exception ignored){}
-        if(savedChannels.getChildCount()>0)root.addView(savedChannels,m(-1,-2,0,0,0,8));
         scroll.addView(results);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         android.app.Dialog dialog=new android.app.Dialog(this);dialog.setContentView(root);
-        android.webkit.WebView scraper=new android.webkit.WebView(this);
-        scraper.setVisibility(android.view.View.INVISIBLE);scraper.setAlpha(0.01f);
-        root.addView(scraper,new LinearLayout.LayoutParams(1,1));
-        scraper.getSettings().setJavaScriptEnabled(true);
-        scraper.getSettings().setDomStorageEnabled(true);scraper.getSettings().setLoadsImagesAutomatically(false);
-        scraper.addJavascriptInterface(new Object(){
-            @android.webkit.JavascriptInterface public void onResults(String raw){
-                runOnUiThread(()->{
-                    results.removeAllViews();
-                    try{
-                        org.json.JSONArray items=new org.json.JSONArray(raw);
-                        java.util.Set<String> saved=CadenceEnforcement.youtubeProductiveChannels(CadenceActivity.this);
-                        if(items.length()==0){status.setText("No matching channels yet. Try a shorter name.");return;}
-                        status.setText("CHANNEL SUGGESTIONS");
-                        for(int ix=0;ix<Math.min(items.length(),12);ix++){
-                            org.json.JSONObject item=items.optJSONObject(ix);if(item==null)continue;
-                            String title=item.optString("title","").trim(),url=item.optString("url","").trim(),thumb=item.optString("thumb","").trim();
-                            String normalized=CadenceEnforcement.normalizeYoutubeChannel(url);
-                            if(title.isEmpty()||normalized.isEmpty())continue;
-                            LinearLayout row=new LinearLayout(CadenceActivity.this);row.setGravity(Gravity.CENTER_VERTICAL);
-                            row.setPadding(dp(9),dp(8),dp(8),dp(8));row.setBackground(bg(0xff1d1a24,14));
-                            android.widget.ImageView avatar=new android.widget.ImageView(CadenceActivity.this);
-                            avatar.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
-                            avatar.setBackground(bg(0xff342640,dp(24)));row.addView(avatar,m(dp(44),dp(44),0,0,dp(10),0));
-                            TextView fallback=txt(title.substring(0,1).toUpperCase(java.util.Locale.ROOT),16,0xffe2c9ff,true);
-                            fallback.setGravity(Gravity.CENTER);fallback.setBackground(bg(0xff342640,dp(24)));
-                            avatar.setImageDrawable(fallback.getBackground());
-                            LinearLayout labels=new LinearLayout(CadenceActivity.this);labels.setOrientation(LinearLayout.VERTICAL);
-                            labels.addView(txt(title,12,WHITE,true));labels.addView(txt(normalized,9,MUTED,false),m(-1,-2,0,3,0,0));
-                            row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
-                            android.widget.Button add=new android.widget.Button(CadenceActivity.this);
-                            boolean already=saved.contains(normalized);add.setText(already?"ADDED":"ADD");add.setAllCaps(false);
-                            add.setTextSize(10);add.setTextColor(0xfff4eaff);add.setEnabled(!already);
-                            add.setBackground(bg(already?0xff39313f:0xff654b7f,11));
-                            add.setOnClickListener(v->{
-                                java.util.Set<String> next=CadenceEnforcement.youtubeProductiveChannels(CadenceActivity.this);
-                                next.add(normalized);CadenceEnforcement.saveYoutubeProductiveChannels(CadenceActivity.this,next);
-                                try{
-                                    android.content.SharedPreferences mp=getSharedPreferences("youtube_productive_channel_meta_v1",0);
-                                    org.json.JSONObject all=new org.json.JSONObject(mp.getString("items","{}"));
-                                    org.json.JSONObject meta=new org.json.JSONObject();meta.put("title",title);meta.put("url",url);meta.put("thumb",thumb);
-                                    all.put(normalized,meta);mp.edit().putString("items",all.toString()).apply();
-                                }catch(Exception ignored){}
-                                add.setText("ADDED");add.setEnabled(false);status.setText(title+" added to your study channels");
-                                CadenceUiSounds.play(CadenceActivity.this,"save");
-                            });
-                            row.addView(add,m(dp(70),dp(38),dp(8),0,0,0));results.addView(row,m(-1,-2,0,0,0,7));
-                            if(!thumb.isEmpty()){
-                                new Thread(()->{try{
-                                    java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL(thumb).openConnection();
-                                    c.setConnectTimeout(5000);c.setReadTimeout(5000);java.io.InputStream in=c.getInputStream();
-                                    android.graphics.Bitmap bm=android.graphics.BitmapFactory.decodeStream(in);in.close();c.disconnect();
-                                    if(bm!=null)avatar.post(()->avatar.setImageBitmap(bm));
-                                }catch(Exception ignored){}}).start();
-                            }
-                        }
-                    }catch(Exception ex){status.setText("Couldn't load channel suggestions. Try again.");}
-                });
-            }
-        },"CadenceSearch");
-        scraper.setWebViewClient(new android.webkit.WebViewClient(){
-            @Override public void onPageFinished(android.webkit.WebView view,String url){
-                String js="(function(){try{var out=[],seen={};function val(x){if(!x)return '';if(typeof x==='string')return x;if(x.simpleText)return x.simpleText;if(x.runs)return x.runs.map(function(r){return r.text||''}).join('');return '';}function walk(o){if(!o||typeof o!=='object')return;if(Array.isArray(o)){o.forEach(walk);return;}['channelRenderer','gridChannelRenderer'].forEach(function(k){var c=o[k];if(c){var title=val(c.title)||val(c.displayName),id=c.channelId||'',ep=c.navigationEndpoint&&c.navigationEndpoint.commandMetadata&&c.navigationEndpoint.commandMetadata.webCommandMetadata,u=ep&&ep.url?ep.url:(c.navigationEndpoint&&c.navigationEndpoint.browseEndpoint&&c.navigationEndpoint.browseEndpoint.canonicalBaseUrl)||'';if(!u&&id)u='/channel/'+id;var th=c.thumbnail&&c.thumbnail.thumbnails,img=th&&th.length?th[th.length-1].url:'';if(title&&u&&!seen[u]){seen[u]=1;out.push({title:title,url:u,thumb:img});}}});Object.keys(o).forEach(function(k){if(k!=='channelRenderer'&&k!=='gridChannelRenderer')walk(o[k]);});}if(window.ytInitialData)walk(window.ytInitialData);document.querySelectorAll('ytd-channel-renderer,ytm-compact-channel-renderer,ytd-grid-channel-renderer').forEach(function(n){var l=n.querySelector('a[href*=\"/@\"],a[href*=\"/channel/\"],a[href*=\"/c/\"],a[href*=\"/user/\"]');if(!l)return;var im=n.querySelector('img'),title=(n.querySelector('#channel-title')||n.querySelector('yt-formatted-string')||l).textContent||'',u=l.href||l.getAttribute('href')||'',th=im?(im.src||im.getAttribute('data-src')||''):'';title=title.trim();if(title&&u&&!seen[u]){seen[u]=1;out.push({title:title,url:u,thumb:th});}});window.CadenceSearch.onResults(JSON.stringify(out));}catch(e){window.CadenceSearch.onResults('[]');}})();";
-                view.postDelayed(()->view.evaluateJavascript(js,null),700L);
-            }
-        });
         android.os.Handler debounce=new android.os.Handler(android.os.Looper.getMainLooper());
+        java.util.concurrent.atomic.AtomicInteger generation=new java.util.concurrent.atomic.AtomicInteger(0);
         final Runnable[] pending={null};
         query.addTextChangedListener(new android.text.TextWatcher(){
             public void beforeTextChanged(CharSequence s,int st,int count,int after){}
             public void onTextChanged(CharSequence s,int st,int before,int count){
                 if(pending[0]!=null)debounce.removeCallbacks(pending[0]);
-                String q=s.toString().trim();results.removeAllViews();
-                if(q.length()<2){status.setText("Start typing a channel name");return;}
-                status.setText("Finding channels…");
-                pending[0]=()->scraper.loadUrl("https://www.youtube.com/results?search_query="+android.net.Uri.encode(q));
+                int ticket=generation.incrementAndGet();String q=s.toString().trim();results.removeAllViews();
+                if(q.length()<2){status.setText("Type at least two characters");return;}
+                status.setText("Searching YouTube channels…");
+                pending[0]=()->searchYoutubeChannels(q,ticket,generation,results,status);
                 debounce.postDelayed(pending[0],450L);
             }
             public void afterTextChanged(android.text.Editable e){}
         });
         query.setOnEditorActionListener((v,action,event)->{
-            String q=query.getText().toString().trim();if(q.length()>1){
-                if(pending[0]!=null)debounce.removeCallbacks(pending[0]);
-                status.setText("Finding channels…");
-                scraper.loadUrl("https://www.youtube.com/results?search_query="+android.net.Uri.encode(q)+"&sp=EgIQAg%3D%3D");
-            }return true;
+            String q=query.getText().toString().trim();
+            if(q.length()>1){if(pending[0]!=null)debounce.removeCallbacks(pending[0]);
+                int ticket=generation.incrementAndGet();status.setText("Searching YouTube channels…");
+                searchYoutubeChannels(q,ticket,generation,results,status);}
+            return true;
         });
-        dialog.setOnDismissListener(d->{debounce.removeCallbacksAndMessages(null);scraper.stopLoading();scraper.destroy();});
+        close.setOnClickListener(v->dialog.dismiss());
+        dialog.setOnDismissListener(d->{generation.incrementAndGet();debounce.removeCallbacksAndMessages(null);});
         dialog.show();android.view.Window win=dialog.getWindow();
-        if(win!=null){win.setBackgroundDrawableResource(android.R.color.transparent);win.setLayout(-1,(int)(getResources().getDisplayMetrics().heightPixels*.84f));}
+        if(win!=null){win.setBackgroundDrawableResource(android.R.color.transparent);win.setLayout(-1,(int)(getResources().getDisplayMetrics().heightPixels*.78f));}
+        query.requestFocus();
+        query.postDelayed(()->{try{((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(query,android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);}catch(Exception ignored){}},220L);
     }'''
-a=rep(a,"private void showYoutubeChannelSearchDialog()",dialog);A.write_text(a)
+a=rep(a,"private void showYoutubeChannelSearchDialog()",dialog)
+# Replace the old search strip with a clear Add Channel tile; keep the approved-channel list below it.
+pattern=r'LinearLayout search=new LinearLayout\(this\);.*?content\.addView\(section\("APPROVED CHANNELS"\),m\(-1,-2,0,0,0,8\)\);'
+tile=r'''LinearLayout addTile=new LinearLayout(this);addTile.setGravity(Gravity.CENTER_VERTICAL);
+        addTile.setPadding(dp(15),dp(13),dp(13),dp(13));
+        addTile.setBackground(bg(0xff211a2b,17));
+        android.graphics.drawable.GradientDrawable tileStroke=bg(0xff211a2b,17);tileStroke.setStroke(dp(1),0xff72558e);addTile.setBackground(tileStroke);
+        TextView plus=txt("＋",23,0xffdfc5ff,true);plus.setGravity(Gravity.CENTER);plus.setBackground(bg(0xff39284a,dp(14)));
+        addTile.addView(plus,m(dp(43),dp(43),0,0,dp(12),0));
+        LinearLayout addLabels=new LinearLayout(this);addLabels.setOrientation(LinearLayout.VERTICAL);
+        addLabels.addView(txt("Add channel",14,WHITE,true));
+        addLabels.addView(txt("Search YouTube and add a study channel",9,MUTED,false),m(-1,-2,0,4,0,0));
+        addTile.addView(addLabels,new LinearLayout.LayoutParams(0,-2,1));
+        TextView addArrow=txt("›",25,0xffd4b4f5,true);addTile.addView(addArrow);
+        addTile.setOnClickListener(v->{CadenceUiSounds.play(this,"select");showYoutubeChannelSearchDialog();});
+        content.addView(addTile,m(-1,-2,0,0,0,17));
+        content.addView(section("APPROVED CHANNELS"),m(-1,-2,0,0,0,8));'''
+a,n=re.subn(pattern,tile,a,count=1,flags=re.S)
+if n!=1: raise SystemExit("Could not replace old search strip with Add Channel tile")
+A.write_text(a)
 
 t=S.read_text()
 ev=r'''    private void evaluate(String pkg){
@@ -258,11 +332,12 @@ if "private boolean isYoutubeHomeSelected()" not in t:
     t=t.replace(anchor,helper+"\n"+anchor,1)
 S.write_text(t)
 g=Path("app/build.gradle");gs=g.read_text()
-gs=re.sub(r"versionCode\s+\d+","versionCode 111",gs,count=1)
-gs=re.sub(r"versionName\s+'[^']+'","versionName '1.11'",gs,count=1);g.write_text(gs)
+gs=re.sub(r"versionCode\s+\d+","versionCode 112",gs,count=1)
+gs=re.sub(r"versionName\s+'[^']+'","versionName '1.12'",gs,count=1);g.write_text(gs)
+assert "youtubei/v1/search" in A.read_text() and "EgIQAg==" in A.read_text()
+assert "Add channel" in A.read_text() and "collectYoutubeChannels" in A.read_text()
 assert "TextWatcher" in A.read_text() and "youtube_productive_channel_meta_v1" in A.read_text()
-assert "TextWatcher" in A.read_text() and "youtube_productive_channel_meta_v1" in A.read_text()
-assert "root.addView(scraper,new LinearLayout.LayoutParams(1,1))" in A.read_text()
+assert "new android.webkit.WebView" not in A.read_text()
 assert "if(isYoutubeHomeSelected())" in S.read_text()
-assert "if(watch)" in S.read_text() and "versionCode 111" in gs
-print("PASS: debounced channel-only suggestions, saved channel metadata, Home-only restriction and unapproved-video prompt path.")
+assert "if(watch)" in S.read_text() and "versionCode 112" in gs
+print("PASS: direct Innertube channel search, native Add Channel tile/results, Home-only restriction and unapproved-video prompt path.")
