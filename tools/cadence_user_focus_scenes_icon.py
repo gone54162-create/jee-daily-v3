@@ -175,7 +175,22 @@ activity.write_text(s,encoding="utf-8")
 manifest=ROOT/"app/src/main/AndroidManifest.xml"
 if not manifest.exists(): raise RuntimeError("Android manifest missing")
 ms=manifest.read_text(encoding="utf-8")
-if '@mipmap/ic_launcher' not in ms: raise RuntimeError("Manifest does not reference @mipmap/ic_launcher")
+# The preserved V3 manifest uses @drawable/ic_jee_mark, not @mipmap/ic_launcher.
+# Point both launcher attributes at the supplied adaptive icon generated above.
+android_ns='http://schemas.android.com/apk/res/android'
+try:
+    root=ET.fromstring(ms)
+    app=root.find('application')
+    if app is None: raise RuntimeError("Android application element missing from manifest")
+    app.set('{'+android_ns+'}icon','@mipmap/ic_launcher')
+    app.set('{'+android_ns+'}roundIcon','@mipmap/ic_launcher_round')
+    ms=ET.tostring(root,encoding='unicode',xml_declaration=True)
+    manifest.write_text(ms,encoding="utf-8")
+except ET.ParseError as exc:
+    raise RuntimeError("Could not safely parse Android manifest: "+str(exc))
+check=ET.parse(manifest).getroot().find('application')
+if check is None or check.get('{'+android_ns+'}icon')!='@mipmap/ic_launcher' or check.get('{'+android_ns+'}roundIcon')!='@mipmap/ic_launcher_round':
+    raise RuntimeError("Launcher icon manifest integration failed")
 gradle=ROOT/"app/build.gradle"
 gs=gradle.read_text(encoding="utf-8")
 gs,n1=re.subn(r'versionCode\s+\d+','versionCode 83',gs,count=1)
