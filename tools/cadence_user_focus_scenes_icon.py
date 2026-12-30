@@ -84,8 +84,8 @@ if method_end<0: raise RuntimeError("Could not locate end of Focus environment p
 method=s[method_start:method_end]
 # Find the scene grid by its theme declaration. The section heading may
 # be reformatted by earlier pipeline passes, so do not depend on exact text.
-themes_start=method.find("        String[] themes=")
-own_start=method.find("        LinearLayout own=card();")
+themes_start=method.find("        String[] sceneNames=")
+own_start=method.find("        LinearLayout customTile=card();")
 if themes_start<0 or own_start<0 or own_start<=themes_start:
     print("DEBUG renderFocusEnvironment excerpt:")
     print(method[:5000])
