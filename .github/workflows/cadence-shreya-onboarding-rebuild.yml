@@ -1414,6 +1414,18 @@ jobs:
           grep -q 'TYPE_VIEW_SCROLLED' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
           grep -q 'Subscriber count unavailable' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           echo 'PASS: sidebar scroll grace and subscriber-count labels applied.'
+      - name: Add YouTube Productive Mode floating controls and master-locked sub-modes
+        working-directory: android-project
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ../tools/cadence_youtube_controls_panel.py
+          python3 ../tools/cadence_youtube_controls_panel.py
+          grep -q 'CADENCE  ·  YOUTUBE CONTROLS' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
+          grep -q 'block_recommendations' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
+          grep -q 'block_sidebars' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
+          grep -q 'block_homepage' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
+          grep -q 'youtubeControl("block_homepage")' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
+          echo 'PASS: floating YouTube settings panel, master dependency, and independent sub-mode preferences applied.'
       - name: Apply only the requested Focus scenes and launcher icon
         working-directory: android-project
         run: |
