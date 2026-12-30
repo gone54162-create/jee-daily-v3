@@ -675,7 +675,22 @@ jobs:
                   content.addView(youtubeProductiveTile(),m(-1,dp(76),0,0,0,10));''',1)
           # Replace the old instructional/manual-entry page with a compact channel manager.
           start=s.index('    private void renderYoutubeProductive(){')
-          end=s.index('    private ',start+20)
+          brace=s.index('{',start); depth=0; quoted=False; escaped=False; end=None
+          for i in range(brace,len(s)):
+              ch=s[i]
+              if quoted:
+                  if escaped: escaped=False
+                  elif ch=='\\': escaped=True
+                  elif ch=='"': quoted=False
+                  continue
+              if ch=='"': quoted=True
+              elif ch=='{': depth+=1
+              elif ch=='}':
+                  depth-=1
+                  if depth==0:
+                      end=i+1
+                      break
+          if end is None: raise SystemExit('Could not find end of old Productive Mode renderer')
           method='''    private View youtubeProductiveTile(){
                   LinearLayout tile=new LinearLayout(this);tile.setGravity(Gravity.CENTER_VERTICAL);tile.setPadding(dp(15),dp(10),dp(14),dp(10));
                   android.graphics.drawable.GradientDrawable gd=new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,new int[]{0xff30223e,0xff19151f,0xff24202d});
@@ -750,7 +765,7 @@ jobs:
                   results.setWebViewClient(client);
                   Runnable runSearch=()->{String q=query.getText().toString().trim();if(q.isEmpty())return;String url="https://m.youtube.com/results?search_query="+android.net.Uri.encode(q)+"&sp=EgIQAg%3D%3D";results.loadUrl(url);};
                   search.setOnClickListener(v->runSearch.run());query.setOnEditorActionListener((v,action,event)->{runSearch.run();return true;});
-                  dialog.show();if(win!=null)win.setLayout(-1,(int)(getResources().getDisplayMetrics().heightPixels*.82f));
+                  dialog.show();android.view.Window shown=dialog.getWindow();if(shown!=null){shown.setBackgroundDrawableResource(android.R.color.transparent);shown.setLayout(-1,(int)(getResources().getDisplayMetrics().heightPixels*.82f));}
               }
           '''
           s=s[:start]+method+s[end:]
