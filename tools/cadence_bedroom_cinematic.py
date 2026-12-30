@@ -46,6 +46,11 @@ if source.count(old) != 1:
 source = source.replace(old, new, 1)
 
 story_method = r'''
+    private void launchBedroomCutscene(android.content.SharedPreferences p){
+        p.edit().putInt("story_step",0).putInt("bedroom_beat",0).putInt("resume_step",4).apply();
+        show("shreya_story");
+    }
+
     private void renderShreyaStory(){
         nav.setVisibility(View.GONE);
         content.removeAllViews();
