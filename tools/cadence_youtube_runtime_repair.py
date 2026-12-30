@@ -297,8 +297,8 @@ S.write_text(s)
 
 g=Path("app/build.gradle")
 gs=g.read_text()
-gs=re.sub(r"versionCode\\s+\\d+","versionCode 113",gs,count=1)
-gs=re.sub(r"versionName\\s+'[^']+'","versionName '1.13'",gs,count=1)
+gs=re.sub(r"versionCode\s+\d+","versionCode 113",gs,count=1)
+gs=re.sub(r"versionName\s+'[^']+'","versionName '1.13'",gs,count=1)
 g.write_text(gs)
 
 assert "TYPE_VIEW_CLICKED" in s and "TYPE_VIEW_SELECTED" in s
