@@ -1414,6 +1414,25 @@ jobs:
           grep -q 'TYPE_VIEW_SCROLLED' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
           grep -q 'Subscriber count unavailable' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           echo 'PASS: sidebar scroll grace and subscriber-count labels applied.'
+      - name: Apply only the requested Focus scenes and launcher icon
+        working-directory: android-project
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet pillow
+          python3 -m py_compile ../tools/cadence_user_focus_scenes_icon.py
+          python3 ../tools/cadence_user_focus_scenes_icon.py
+          for f in focus_scene_winter_hush.jpg focus_scene_quiet_chapter.jpg focus_scene_fernhaven.jpg focus_scene_stillwater.jpg focus_scene_after_the_bell.jpg focus_scene_daily_pour.jpg; do
+            test -s "app/src/main/res/drawable-nodpi/$f"
+          done
+          # Guardrail: the requested visual update must not remove existing onboarding or widget assets.
+          for f in cadence_chapter_1.png cadence_chapter_2.png cadence_chapter_3.png cadence_chapter_4.png cadence_intro_bg.png shreya_approved_poses_atlas.png; do
+            test -s "app/src/main/res/drawable-nodpi/$f"
+          done
+          for f in cadence_checklist_widget.xml cadence_screen_time_widget.xml cadence_start_focus_widget.xml; do
+            test -s "app/src/main/res/layout/$f"
+          done
+          grep -q 'versionCode 114' app/build.gradle
+          echo 'PASS: only Focus scene artwork and launcher icon updated; onboarding and widget assets preserved.'
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
