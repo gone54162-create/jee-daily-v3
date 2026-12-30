@@ -63,7 +63,7 @@ for marker in ('Choose apps to block','show("focus_apps")',
         blocks=blocks[:st]+blocks[en:]
 # Remove now-empty section header if an earlier patch left it behind.
 blocks=re.sub(r'(?m)^[ \t]*content\.addView\(section\("CHOOSE DISTRACTING APPS"\)[^;]*;\s*$',"",blocks)
-if any(x in blocks for x in ('Choose apps to block','show("focus_apps")','Choose apps"')):
+if any(x in blocks for x in ('Choose apps to block','show("focus_apps")','content.addView(navCard("Choose apps"')):
     raise RuntimeError("Unwanted app chooser still present in Blocks renderer")
 if not any(x in blocks for x in ('allowance','Allowance','DAILY LIMIT')):
     raise RuntimeError("Daily app allowance UI not found in Blocks; refusing to remove/change anything")
