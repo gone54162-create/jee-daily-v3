@@ -73,10 +73,10 @@ watch_guard=r'''    private boolean shouldBlockUnapprovedYoutubeWatch(boolean ap
         if(since<=0L||now<since){
             prefs.edit().putLong("watch_pending_since",now).apply();
             // Re-check after YouTube has had time to populate creator metadata in its accessibility tree.
-            handler.postDelayed(()->{if(YOUTUBE.equals(foregroundPackage))evaluate(YOUTUBE);},1900L);
+            handler.postDelayed(()->{if(YOUTUBE.equals(foregroundPackage))evaluate(YOUTUBE);},850L);
             return false;
         }
-        return now-since>=1800L;
+        return now-since>=800L;
     }
     private void clearYoutubeWatchPending(){
         getSharedPreferences("youtube_productive_runtime_v1",MODE_PRIVATE)
