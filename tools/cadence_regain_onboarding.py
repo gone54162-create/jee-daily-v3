@@ -277,12 +277,21 @@ new_block = r"""
                 head.moveTo(cx+dp(18),cy-dp(68));head.cubicTo(cx+dp(62),cy-dp(66),cx+dp(69),cy-dp(26),cx+dp(49),cy-dp(5));
                 head.lineTo(cx+dp(62),cy+dp(12));head.lineTo(cx+dp(45),cy+dp(20));head.cubicTo(cx+dp(42),cy+dp(48),cx+dp(16),cy+dp(65),cx-dp(15),cy+dp(57));
                 head.cubicTo(cx-dp(56),cy+dp(45),cx-dp(65),cy-dp(4),cx-dp(50),cy-dp(40));head.cubicTo(cx-dp(39),cy-dp(70),cx-dp(5),cy-dp(82),cx+dp(18),cy-dp(68));head.close();
-                paint.setShader(new android.graphics.LinearGradient(cx-dp(45),cy-dp(65),cx+dp(50),cy+dp(60),new int[]{0xff49336a,0xff21172f,0xff100d1a},null,android.graphics.Shader.TileMode.CLAMP));c.drawPath(head,paint);paint.setShader(null);
-                stroke(c,0xffa986db,dp(2.2f));c.drawPath(head,paint);
+                float assemble=Math.max(0f,Math.min(1f,t/2.6f));float assembleEase=assemble*assemble*(3f-2f*assemble);
+                paint.setShader(new android.graphics.LinearGradient(cx-dp(45),cy-dp(65),cx+dp(50),cy+dp(60),new int[]{0xff49336a,0xff21172f,0xff100d1a},null,android.graphics.Shader.TileMode.CLAMP));paint.setAlpha((int)(145*assembleEase));c.drawPath(head,paint);paint.setAlpha(255);paint.setShader(null);
+                stroke(c,0xffa986db,dp(2.2f));paint.setAlpha((int)(255*assembleEase));c.drawPath(head,paint);paint.setAlpha(255);
+                // Particles travel inward from a loose halo and lock onto the silhouette contour.
+                // The shape is revealed in sync, so the human profile is visibly assembled rather than pre-drawn.
                 for(int i=0;i<76;i++){
                     float a=(float)(Math.PI*2*i/76.0),pulse=.55f+.45f*(float)Math.sin(t*1.8f+i*.63f);
-                    float x=cx+(float)Math.cos(a)*dp(51),y=cy+(float)Math.sin(a)*dp(65);
-                    fill(c,i%5==0?0xfff0d8ff:0x997e63b8);c.drawCircle(x,y,dp((i%4==0?2.1f:1.1f)*pulse),paint);
+                    float tx=cx+(float)Math.cos(a)*dp(51),ty=cy+(float)Math.sin(a)*dp(65);
+                    float spread=dp(48+(i%7)*7);float startX=cx+(float)Math.cos(a*1.37f+i*.11f)*spread;
+                    float startY=cy+(float)Math.sin(a*1.19f+i*.17f)*spread*1.18f;
+                    float drift=(1f-assembleEase)*dp(5)*(float)Math.sin(t*2.1f+i);
+                    float x=startX+(tx-startX)*assembleEase+drift;
+                    float y=startY+(ty-startY)*assembleEase-drift*.6f;
+                    fill(c,i%5==0?0xfff0d8ff:0x997e63b8);
+                    c.drawCircle(x,y,dp((i%4==0?2.1f:1.1f)*pulse),paint);
                 }
                 String[] glyphs={"▶","◎","✦","⌁","▣"};float pathProgress=(t*.22f)%1f;
                 for(int i=0;i<5;i++){
