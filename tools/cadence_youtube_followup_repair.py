@@ -303,6 +303,12 @@ ui=r'''    private void renderYoutubeProductive(){
             row.addView(remove);content.addView(row,m(-1,-2,0,0,0,6));
         }
     }'''
+# Install the avatar resolver in CadenceActivity before the renderer that calls it.
+if "private void resolveYoutubeAvatar(" not in a:
+    anchor="    private void renderYoutubeProductive()"
+    if anchor not in a: raise SystemExit("YouTube renderer insertion point missing")
+    a=a.replace(anchor,avatar_helper+"\n\n"+anchor,1)
+
 a=replace_method(a,"private void renderYoutubeProductive()",ui)
 
 # Ensure thumbnail URLs are read from the renderer's alternate avatar object too.
