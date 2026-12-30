@@ -65,30 +65,32 @@ if "private void returnToYoutubeHome()" not in s:
 evaluate=r'''    private void evaluate(String pkg){
         if(pkg==null||pkg.isEmpty())return;
         if(YOUTUBE.equals(pkg)){
-            if(!CadenceEnforcement.youtubeProductiveActive(this)){
+            boolean productive=CadenceEnforcement.youtubeProductiveActive(this);
+            boolean shorts=isShortsPlayerVisible();
+            if(shorts){
+                String shortsReason=CadenceEnforcement.productiveBlockingReason(this,pkg,true,false);
+                if(shortsReason!=null)launchBlock(pkg,shortsReason);
+                return;
+            }
+            if(!productive){
                 removeYoutubePrompt();
-                String normal=CadenceEnforcement.productiveBlockingReason(this,pkg,isShortsPlayerVisible(),false);
+                String normal=CadenceEnforcement.productiveBlockingReason(this,pkg,false,false);
                 if(normal!=null)launchBlock(pkg,normal);
                 else{lastBlockedPackage="";lastBlockedReason="";}
                 return;
             }
             removeYoutubePrompt();
-            if(isShortsPlayerVisible()){
-                String shortsReason=CadenceEnforcement.productiveBlockingReason(this,pkg,true,false);
-                if(shortsReason!=null)launchBlock(pkg,shortsReason);
+            // Let the central enforcement policy decide whether this watch page is allowed.
+            // Passing approved=false is fail-closed for every unapproved video.
+            if(isYoutubeWatchPage()){
+                boolean approved=isApprovedYoutubeChannelVisible();
+                String reason=CadenceEnforcement.productiveBlockingReason(this,pkg,false,approved);
+                if(reason!=null)launchBlock(pkg,reason);
+                else{lastBlockedPackage="";lastBlockedReason="";}
                 return;
             }
-            // Home, search results, channel pages and other discovery surfaces are allowed.
-            if(!isYoutubeWatchPage()){
-                lastBlockedPackage="";lastBlockedReason="";
-                return;
-            }
-            boolean approved=isApprovedYoutubeChannelVisible();
-            if(approved){
-                lastBlockedPackage="";lastBlockedReason="";
-                return;
-            }
-            returnToYoutubeHome();
+            // Search, channel pages and Home remain accessible for discovery.
+            lastBlockedPackage="";lastBlockedReason="";
             return;
         }
         if(!pkg.equals(foregroundPackage))return;
@@ -154,8 +156,6 @@ approved=r'''    private boolean isApprovedYoutubeChannelVisible(){
             if(current!=null&&!current.trim().isEmpty())candidates.add(current.trim());
         }catch(Exception ex){android.util.Log.w("CadenceYouTube","Channel label not ready",ex);}
 
-        // YouTube's accessibility tree often exposes the channel identity on a different
-        // node from the video title. Collect exact node labels rather than relying on one node.
         AccessibilityNodeInfo root=null;
         try{root=getRootInActiveWindow();}catch(Exception ignored){}
         if(root!=null){
@@ -189,19 +189,33 @@ approved=r'''    private boolean isApprovedYoutubeChannelVisible(){
             org.json.JSONObject item=metadata.optJSONObject(channel);
             String title=item==null?"":item.optString("title","").trim();
             String url=item==null?"":item.optString("url","").trim();
-            String handle=item==null?"":item.optString("handle","").trim();
             String saved=CadenceEnforcement.normalizeYoutubeChannel(channel);
             String savedUrl=CadenceEnforcement.normalizeYoutubeChannel(url);
+            String savedTitle=CadenceEnforcement.normalizeYoutubeChannel(title);
+            String handle="";
+            if(url.contains("/@"))handle=url.substring(url.indexOf("/@")+1);
+            else if(channel.contains("/@"))handle=channel.substring(channel.indexOf("/@")+1);
             String savedHandle=CadenceEnforcement.normalizeYoutubeChannel(handle);
             for(String candidate:candidates){
                 if(candidate==null||candidate.trim().isEmpty())continue;
                 String value=candidate.trim().replaceAll("\\s+"," ");
                 String normalized=CadenceEnforcement.normalizeYoutubeChannel(value);
-                if(!title.isEmpty()&&value.equalsIgnoreCase(title))return true;
                 if(!normalized.isEmpty()&&normalized.equalsIgnoreCase(saved))return true;
                 if(!normalized.isEmpty()&&!savedUrl.isEmpty()&&normalized.equalsIgnoreCase(savedUrl))return true;
+                if(!normalized.isEmpty()&&!savedTitle.isEmpty()&&normalized.equalsIgnoreCase(savedTitle))return true;
                 if(!normalized.isEmpty()&&!savedHandle.isEmpty()&&normalized.equalsIgnoreCase(savedHandle))return true;
-                if(!normalized.isEmpty()&&normalized.equalsIgnoreCase(saved))return true;
+
+                // YouTube may expose a channel row as "Name · subscribers" or
+                // "Name, 123K subscribers" rather than the bare channel title.
+                if(!savedTitle.isEmpty()&&normalized.startsWith(savedTitle)){
+                    String tail=normalized.substring(savedTitle.length());
+                    if(tail.matches("^(\\s*[·,|—-]\\s*.*|\\s+.*(subscriber|videos|channel).*)$"))return true;
+                }
+                if(!savedHandle.isEmpty()&&normalized.contains("@"+savedHandle))return true;
+                if(!savedUrl.isEmpty()){
+                    String path=savedUrl.replace("https://www.youtube.com/","").replace("https://youtube.com/","");
+                    if(!path.isEmpty()&&normalized.equalsIgnoreCase(CadenceEnforcement.normalizeYoutubeChannel(path)))return true;
+                }
             }
         }
         return false;
