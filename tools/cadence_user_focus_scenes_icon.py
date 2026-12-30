@@ -193,9 +193,12 @@ if check is None or check.get('{'+android_ns+'}icon')!='@mipmap/ic_launcher' or 
     raise RuntimeError("Launcher icon manifest integration failed")
 gradle=ROOT/"app/build.gradle"
 gs=gradle.read_text(encoding="utf-8")
-gs,n1=re.subn(r'versionCode\s+\d+','versionCode 83',gs,count=1)
-gs,n2=re.subn(r"versionName\s+(['\"]).*?\1","versionName '1.83'",gs,count=1)
-if n1!=1 or n2!=1: raise RuntimeError("Could not safely increment APK version")
+match=re.search(r'versionCode\s+(\d+)',gs)
+if not match: raise RuntimeError("Could not find current APK versionCode")
+next_code=int(match.group(1))+1
+gs=gs[:match.start()]+f"versionCode {next_code}"+gs[match.end():]
+gs,n2=re.subn(r"versionName\s+(['\"]).*?\1",f"versionName '1.{next_code%100:02d}'",gs,count=1)
+if n2!=1: raise RuntimeError("Could not safely increment APK versionName")
 gradle.write_text(gs,encoding="utf-8")
 
 # Static integration checks before Gradle compilation.
