@@ -258,8 +258,8 @@ if "private boolean isYoutubeHomeSelected()" not in t:
     t=t.replace(anchor,helper+"\n"+anchor,1)
 S.write_text(t)
 g=Path("app/build.gradle");gs=g.read_text()
-gs=re.sub(r"versionCode\s+\d+","versionCode 110",gs,count=1)
-gs=re.sub(r"versionName\s+'[^']+'","versionName '1.10'",gs,count=1);g.write_text(gs)
+gs=re.sub(r"versionCode\s+\d+","versionCode 111",gs,count=1)
+gs=re.sub(r"versionName\s+'[^']+'","versionName '1.11'",gs,count=1);g.write_text(gs)
 assert "TextWatcher" in A.read_text() and "youtube_productive_channel_meta_v1" in A.read_text()
 assert "sp=EgIQAg%3D%3D" in A.read_text() and "if(isYoutubeHomeSelected())" in S.read_text()
 assert "if(watch)" in S.read_text() and "versionCode 110" in gs
