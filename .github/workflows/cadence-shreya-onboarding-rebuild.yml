@@ -463,7 +463,9 @@ jobs:
           assert 'CadenceQuestionScore.stop()' in qa_script
           assert 'CadenceQuestionScore.java' in qa_script
           score=Path('android-project/app/src/main/java/com/jeedaily/v3/CadenceQuestionScore.java')
-          assert score.is_file() and 'setDuration(1400)' in score.read_text() and '.58f*v' in score.read_text()\n          assert 'playWordTick(this,wordIndex)' in java\n          assert (Path('android-project/app/src/main/res/raw')/'cadence_word_reveal.wav').is_file()
+          assert score.is_file() and 'setDuration(1400)' in score.read_text() and '.58f*v' in score.read_text()
+          assert 'playWordTick(this,wordIndex)' in java
+          assert (Path('android-project/app/src/main/res/raw')/'cadence_word_reveal.wav').is_file()
           for mood in ('calm','playful','intense'):
               track=Path('android-project/app/src/main/res/raw')/f'cadence_score_{mood}.wav'
               assert track.is_file() and track.stat().st_size>1000000
