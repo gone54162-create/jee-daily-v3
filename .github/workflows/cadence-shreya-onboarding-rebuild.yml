@@ -422,6 +422,18 @@ jobs:
           grep -q 'Search installed apps' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'saveFocusSelectedPackages(this,chosen)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'saveAllowancePackages(this,chosen)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+      - name: Polish app picker cards, remove duplicate Blocks entry and eliminate list lag
+        working-directory: android-project
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ../tools/cadence_v95_app_picker_performance_polish.py
+          python3 ../tools/cadence_v95_app_picker_performance_polish.py
+          grep -q 'cadenceAppEntryCard("Choose apps to block"' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'cadenceAppEntryCard("Daily app allowance"' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          ! sed -n '/private void renderBlocks()/,/^    private /p' app/src/main/java/com/jeedaily/v3/CadenceActivity.java | grep -q 'show("focus_apps")'
+          grep -q 'iconLoader.execute' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'setVisibility(visible?View.VISIBLE:View.GONE)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          echo 'PASS: refreshed entry cards, no Focus picker entry on Blocks, cached rows and asynchronous app icons'
       - name: Integrate uploaded chapter backgrounds and set Cadence v1.94
         run: |
           set -euo pipefail
