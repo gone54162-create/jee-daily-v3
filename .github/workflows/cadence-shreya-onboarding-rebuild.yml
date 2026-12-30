@@ -1371,7 +1371,7 @@ jobs:
           set -euo pipefail
           python3 -m py_compile ../tools/cadence_youtube_regain_rebuild.py
           python3 ../tools/cadence_youtube_regain_rebuild.py
-          grep -q 'versionCode 110' app/build.gradle
+          grep -q 'versionCode 111' app/build.gradle
           grep -q 'TextWatcher' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'youtube_productive_channel_meta_v1' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'if(isYoutubeHomeSelected())' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
@@ -1421,6 +1421,6 @@ jobs:
       - name: Upload rebuilt APK
         uses: actions/upload-artifact@v4
         with:
-          name: cadence-cadence-v2.04
+          name: cadence-youtube-fix-v1.11
           path: android-project/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
