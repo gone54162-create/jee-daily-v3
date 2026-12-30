@@ -582,6 +582,22 @@ jobs:
           grep -q 'renderYoutubeProductive' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'versionCode 105' app/build.gradle
           echo 'PASS: YouTube-only channel whitelist, floating Productive Mode control and allowance exception; Focus rules retained.'
+          python3 - <<'PY'
+          from pathlib import Path
+          files=['app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java','app/src/main/java/com/jeedaily/v3/CadenceEnforcement.java','app/src/main/java/com/jeedaily/v3/CadenceActivity.java']
+          terms=['productive','overlay','youtube','floating']
+          for name in files:
+              p=Path(name); lines=p.read_text().splitlines()
+              print('\\n===== YOUTUBE DIAGNOSTIC '+name+' =====')
+              hits=[i for i,line in enumerate(lines) if any(t in line.lower() for t in terms)]
+              shown=set()
+              for i in hits:
+                  a=max(0,i-8); b=min(len(lines),i+14)
+                  if any(x in shown for x in range(a,b)): continue
+                  shown.update(range(a,b))
+                  print(f'--- lines {a+1}-{b} ---')
+                  for j in range(a,b): print(f'{j+1}: {lines[j]}')
+          PY
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
