@@ -458,6 +458,17 @@ jobs:
           grep -q 'iconLoader.execute' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'setVisibility(visible?View.VISIBLE:View.GONE)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           echo 'PASS: refreshed entry cards, no Focus picker entry on Blocks, cached rows and asynchronous app icons'
+      - name: Remove Focus chooser from Blocks and redesign Checklist with glass tiles
+        working-directory: android-project
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ../tools/cadence_v96_checklist_glass_blocks_cleanup.py
+          python3 ../tools/cadence_v96_checklist_glass_blocks_cleanup.py
+          ! sed -n '/private void renderBlocks()/,/^    private /p' app/src/main/java/com/jeedaily/v3/CadenceActivity.java | grep -Fq 'Choose apps to block'
+          grep -q 'checklistGlassCard' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'DAILY QUESTION TARGET' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'WEEKLY PROGRESS' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          echo 'PASS: Focus chooser removed from Blocks; Checklist uses translucent glass tile surfaces.'
       - name: Replace legacy QA UI with the clean four-chapter Shreya experience
         run: |
           set -euo pipefail
