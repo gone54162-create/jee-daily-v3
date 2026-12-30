@@ -650,6 +650,159 @@ jobs:
           print('PASS: evaluator uses Productive Mode policy and ignores Cadence overlay events.')
           PY
           grep -q 'versionCode 106' app/build.gradle
+      - name: Rebuild YouTube Productive Mode UI, channel search and stable overlay
+        working-directory: android-project
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          a=Path('app/src/main/java/com/jeedaily/v3/CadenceActivity.java')
+          s=a.read_text()
+          # Always show the Productive Mode entry independently of the Daily Allowance setting.
+          old='''        if(CadenceEnforcement.allowancePackages(this).contains(CadenceEnforcement.YOUTUBE)){
+                      content.addView(section("YOUTUBE PRODUCTIVE MODE"),m(-1,-2,0,12,0,7));
+                      content.addView(navCard("Manage allowed YouTube channels","Open YouTube Productive Mode · approved channels only",()->show("youtube_productive")),m(-1,-2,0,0,0,10));
+                  }'''
+          if old not in s:
+              # Match the actual indentation while retaining the allowance tile above it.
+              pattern=r'(?m)^\s*if\(CadenceEnforcement\.allowancePackages\(this\)\.contains\(CadenceEnforcement\.YOUTUBE\)\)\s*\{\s*content\.addView\(section\("YOUTUBE PRODUCTIVE MODE"\).*?\n\s*\}'
+              s,n=re.subn(pattern,'''        content.addView(section("YOUTUBE PRODUCTIVE MODE"),m(-1,-2,0,12,0,7));
+                  content.addView(youtubeProductiveTile(),m(-1,dp(76),0,0,0,10));''',s,count=1,flags=re.S)
+              if n!=1: raise SystemExit('Could not expose Productive Mode independently of Daily Allowance')
+          else:
+              s=s.replace(old,'''        content.addView(section("YOUTUBE PRODUCTIVE MODE"),m(-1,-2,0,12,0,7));
+                  content.addView(youtubeProductiveTile(),m(-1,dp(76),0,0,0,10));''',1)
+          # Replace the old instructional/manual-entry page with a compact channel manager.
+          start=s.index('    private void renderYoutubeProductive(){')
+          end=s.index('    private ',start+20)
+          method='''    private View youtubeProductiveTile(){
+                  LinearLayout tile=new LinearLayout(this);tile.setGravity(Gravity.CENTER_VERTICAL);tile.setPadding(dp(15),dp(10),dp(14),dp(10));
+                  android.graphics.drawable.GradientDrawable gd=new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,new int[]{0xff30223e,0xff19151f,0xff24202d});
+                  gd.setCornerRadius(dp(18));gd.setStroke(dp(1),0xff72558e);tile.setBackground(gd);tile.setElevation(dp(3));
+                  TextView mark=txt("◈",25,0xffd6b8fa,true);mark.setGravity(Gravity.CENTER);tile.addView(mark,m(dp(42),dp(42),0,0,dp(12),0));
+                  LinearLayout labels=new LinearLayout(this);labels.setOrientation(LinearLayout.VERTICAL);
+                  labels.addView(txt("YouTube Productive Mode",13,WHITE,true));
+                  labels.addView(txt("Choose the channels you want to keep",9,MUTED,false),m(-1,-2,0,3,0,0));
+                  tile.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
+                  TextView arrow=txt("›",24,0xffd4b4f5,true);tile.addView(arrow);
+                  tile.setOnClickListener(v->{CadenceUiSounds.play(this,"select");show("youtube_productive");});
+                  return tile;
+              }
+
+              private void renderYoutubeProductive(){
+                  content.setPadding(dp(18),dp(17),dp(18),dp(24));
+                  header("YouTube Productive Mode"," ");
+                  java.util.Set<String> channels=CadenceEnforcement.youtubeProductiveChannels(this);
+                  LinearLayout status=card();status.setPadding(dp(14),dp(12),dp(14),dp(12));status.setBackground(bg(0xff211a2b,17));
+                  status.setOrientation(LinearLayout.HORIZONTAL);status.setGravity(Gravity.CENTER_VERTICAL);
+                  TextView orb=txt("◈",23,0xffd8b8fa,true);status.addView(orb,m(dp(34),dp(34),0,0,dp(10),0));
+                  LinearLayout state=new LinearLayout(this);state.setOrientation(LinearLayout.VERTICAL);
+                  state.addView(txt(channels.isEmpty()?"READY TO SET UP":"CHANNEL WHITELIST",9,0xffd7b8f4,true));
+                  state.addView(txt(channels.size()+" approved "+(channels.size()==1?"channel":"channels"),13,WHITE,true),m(-1,-2,0,3,0,0));
+                  status.addView(state,new LinearLayout.LayoutParams(0,-2,1));
+                  content.addView(status,m(-1,-2,0,0,0,15));
+                  LinearLayout search=new LinearLayout(this);search.setGravity(Gravity.CENTER_VERTICAL);search.setPadding(dp(13),dp(4),dp(6),dp(4));search.setBackground(bg(0xff211e29,14));
+                  TextView hint=txt("⌕   Search YouTube channels",12,MUTED,false);search.addView(hint,new LinearLayout.LayoutParams(0,dp(46),1));
+                  TextView go=txt("SEARCH",9,0xfff0e5ff,true);go.setGravity(Gravity.CENTER);go.setPadding(dp(14),dp(11),dp(14),dp(11));go.setBackground(bg(0xff654b7f,12));
+                  go.setOnClickListener(v->showYoutubeChannelSearchDialog());search.addView(go);
+                  search.setOnClickListener(v->showYoutubeChannelSearchDialog());
+                  content.addView(search,m(-1,-2,0,0,0,17));
+                  content.addView(section("APPROVED CHANNELS"),m(-1,-2,0,0,0,8));
+                  if(channels.isEmpty())content.addView(note("Search YouTube and tap a channel to add it here."),m(-1,-2,0,0,0,8));
+                  java.util.ArrayList<String> sorted=new java.util.ArrayList<>(channels);java.util.Collections.sort(sorted,String.CASE_INSENSITIVE_ORDER);
+                  for(String channel:sorted){
+                      LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(12),dp(9),dp(10),dp(9));row.setBackground(bg(0xff1d1a24,14));
+                      TextView avatar=txt("▶",13,0xffd6b8fa,true);avatar.setGravity(Gravity.CENTER);avatar.setBackground(bg(0xff342640,dp(24)));row.addView(avatar,m(dp(36),dp(36),0,0,dp(11),0));
+                      LinearLayout labels=new LinearLayout(this);labels.setOrientation(LinearLayout.VERTICAL);labels.addView(txt(channel,12,WHITE,true));labels.addView(txt("APPROVED",8,0xffbfa1df,true),m(-1,-2,0,3,0,0));
+                      row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
+                      TextView remove=txt("×",22,0xffffa5b5,true);remove.setPadding(dp(12),dp(4),dp(5),dp(4));
+                      remove.setOnClickListener(v->{java.util.Set<String> next=CadenceEnforcement.youtubeProductiveChannels(this);next.remove(channel);CadenceEnforcement.saveYoutubeProductiveChannels(this,next);show("youtube_productive");});
+                      row.addView(remove);content.addView(row,m(-1,-2,0,0,0,6));
+                  }
+              }
+
+              private void showYoutubeChannelSearchDialog(){
+                  LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(14),dp(12),dp(14),dp(10));root.setBackground(bg(0xff111016,18));
+                  LinearLayout bar=new LinearLayout(this);bar.setGravity(Gravity.CENTER_VERTICAL);
+                  android.widget.EditText query=new android.widget.EditText(this);query.setSingleLine(true);query.setTextColor(WHITE);query.setHintTextColor(MUTED);query.setHint("Search channel name");query.setTextSize(14);query.setPadding(dp(12),0,dp(8),0);query.setBackground(bg(0xff211e29,12));
+                  bar.addView(query,new LinearLayout.LayoutParams(0,dp(48),1));
+                  TextView search=txt("GO",10,0xfff3eaff,true);search.setGravity(Gravity.CENTER);search.setPadding(dp(15),dp(13),dp(15),dp(13));search.setBackground(bg(0xff654b7f,12));LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-2,dp(48));sp.leftMargin=dp(7);bar.addView(search,sp);
+                  root.addView(bar);
+                  android.webkit.WebView results=new android.webkit.WebView(this);results.setBackgroundColor(0xff111016);results.getSettings().setJavaScriptEnabled(true);results.getSettings().setDomStorageEnabled(true);results.getSettings().setUserAgentString("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36");
+                  root.addView(results,new LinearLayout.LayoutParams(-1,0,1));
+                  android.app.Dialog dialog=new android.app.Dialog(this);dialog.setContentView(root);android.view.Window win=dialog.getWindow();if(win!=null){win.setBackgroundDrawableResource(android.R.color.transparent);win.setLayout(-1,(int)(getResources().getDisplayMetrics().heightPixels*.82f));}
+                  android.webkit.WebViewClient client=new android.webkit.WebViewClient(){
+                      private boolean select(String raw){
+                          if(raw==null)return false;
+                          android.net.Uri uri=android.net.Uri.parse(raw);String path=uri.getPath();if(path==null)return false;
+                          boolean channel=path.matches("^/@[^/]+(/.*)?$")||path.matches("^/channel/[^/]+(/.*)?$")||path.matches("^/c/[^/]+(/.*)?$")||path.matches("^/user/[^/]+(/.*)?$");
+                          if(!channel)return false;
+                          String normalized=CadenceEnforcement.normalizeYoutubeChannel(raw);
+                          if(normalized.isEmpty())return false;
+                          java.util.Set<String> next=CadenceEnforcement.youtubeProductiveChannels(CadenceActivity.this);next.add(normalized);CadenceEnforcement.saveYoutubeProductiveChannels(CadenceActivity.this,next);
+                          CadenceUiSounds.play(CadenceActivity.this,"save");dialog.dismiss();show("youtube_productive");
+                          return true;
+                      }
+                      @Override public boolean shouldOverrideUrlLoading(android.webkit.WebView view,String url){return select(url);}
+                      @Override public boolean shouldOverrideUrlLoading(android.webkit.WebView view,android.webkit.WebResourceRequest request){return select(request.getUrl().toString());}
+                  };
+                  results.setWebViewClient(client);
+                  Runnable runSearch=()->{String q=query.getText().toString().trim();if(q.isEmpty())return;String url="https://m.youtube.com/results?search_query="+android.net.Uri.encode(q)+"&sp=EgIQAg%3D%3D";results.loadUrl(url);};
+                  search.setOnClickListener(v->runSearch.run());query.setOnEditorActionListener((v,action,event)->{runSearch.run();return true;});
+                  dialog.show();if(win!=null)win.setLayout(-1,(int)(getResources().getDisplayMetrics().heightPixels*.82f));
+              }
+          '''
+          s=s[:start]+method+s[end:]
+          a.write_text(s)
+          # Keep the floating control alive through transient system/keyboard window events.
+          p=Path('app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java')
+          t=p.read_text()
+          t=t.replace('    private android.view.View youtubeProductiveButton;','    private android.view.View youtubeProductiveButton;\n    private boolean youtubeTickerScheduled=false;',1)
+          t=t.replace('if(YOUTUBE.equals(foregroundPackage)){updateYoutubeProductiveButton();evaluate(YOUTUBE);handler.postDelayed(this,5000L);}','if(YOUTUBE.equals(foregroundPackage)){youtubeTickerScheduled=false;updateYoutubeProductiveButton();evaluate(YOUTUBE);youtubeTickerScheduled=true;handler.postDelayed(this,1200L);}',1)
+          x=t.index('    @Override public void onAccessibilityEvent(AccessibilityEvent e){')
+          z=t.index('    private boolean isHomeLauncher(',x)
+          event='''    @Override public void onAccessibilityEvent(AccessibilityEvent e){
+                  if(e==null||e.getPackageName()==null)return;
+                  String pkg=e.getPackageName().toString();
+                  if(e.getEventType()==AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED&&!pkg.equals("com.android.systemui")&&!pkg.contains("inputmethod")&&!pkg.contains("keyboard")){
+                      if(!pkg.equals(foregroundPackage)){
+                          foregroundPackage=pkg;
+                          if(YOUTUBE.equals(pkg)){
+                              updateYoutubeProductiveButton();
+                              if(!youtubeTickerScheduled){youtubeTickerScheduled=true;handler.postDelayed(youtubeTicker,350L);}
+                          }else{
+                              handler.removeCallbacks(youtubeTicker);youtubeTickerScheduled=false;removeYoutubeProductiveButton();
+                              if(!pkg.equals(getPackageName())&&CadenceEnforcement.shouldMonitor(this,pkg))handler.postDelayed(()->evaluate(pkg),220L);
+                              else if(!pkg.equals(getPackageName()))evaluate(pkg);
+                          }
+                      }
+                  }else if(YOUTUBE.equals(foregroundPackage)&&YOUTUBE.equals(pkg)){
+                      updateYoutubeProductiveButton();
+                  }
+                  if(YOUTUBE.equals(foregroundPackage)&&!youtubeTickerScheduled){youtubeTickerScheduled=true;handler.postDelayed(youtubeTicker,350L);}
+                  inspectAdvancedWindows();
+              }
+          '''
+          t=t[:x]+event+t[z:]
+          t=t.replace('handler.removeCallbacks(youtubeTicker);removeProtectionOverlay();removeYoutubeProductiveButton();','handler.removeCallbacks(youtubeTicker);youtubeTickerScheduled=false;removeProtectionOverlay();removeYoutubeProductiveButton();')
+          p.write_text(t)
+          g=Path('app/build.gradle');v=g.read_text()
+          v=re.sub(r'versionCode\s+\d+','versionCode 107',v,count=1)
+          v=re.sub(r"versionName\s+'[^']+'","versionName '1.07'",v,count=1)
+          g.write_text(v)
+          assert 'Search YouTube channels' in a.read_text()
+          assert 'showYoutubeChannelSearchDialog' in a.read_text()
+          assert 'youtubeTickerScheduled' in t and 'handler.postDelayed(this,1200L)' in t
+          assert 'youtubeProductiveTile()' in a.read_text()
+          print('PASS: redesigned Productive Mode entry/page, in-app YouTube channel search, and non-resetting overlay ticker.')
+          PY
+          grep -q 'versionCode 107' app/build.gradle
+          grep -q 'Search YouTube channels' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'showYoutubeChannelSearchDialog' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'youtubeTickerScheduled' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
+          grep -q 'daily_allowance_packages' app/src/main/java/com/jeedaily/v3/CadenceEnforcement.java
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
