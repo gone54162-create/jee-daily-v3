@@ -71,7 +71,7 @@ helpers=r'''    private String youtubeTextValue(Object value){
             if(thumbs!=null&&thumbs.length()>0){org.json.JSONObject last=thumbs.optJSONObject(thumbs.length()-1);if(last!=null)thumb=last.optString("url","");}
             if(!title.isEmpty()&&!url.isEmpty()&&seen.add(url)){
                 org.json.JSONObject item=new org.json.JSONObject();
-                try{item.put("title",title);item.put("url",url);item.put("thumb",thumb);
+                try{item.put("title",title);item.put("url",url);item.put("thumb",thumb);item.put("channelId",id);
                 item.put("subscribers",subscribers);out.put(item);}catch(Exception ignored){}
             }
         }
@@ -115,7 +115,7 @@ helpers=r'''    private String youtubeTextValue(Object value){
             try{
                 android.content.SharedPreferences mp=getSharedPreferences("youtube_productive_channel_meta_v1",0);
                 org.json.JSONObject all=new org.json.JSONObject(mp.getString("items","{}"));
-                org.json.JSONObject meta=new org.json.JSONObject();meta.put("title",title);meta.put("url",url);meta.put("thumb",thumb);
+                org.json.JSONObject meta=new org.json.JSONObject();meta.put("title",title);meta.put("url",url);meta.put("thumb",thumb);meta.put("subscribers",item.optString("subscribers",""));meta.put("channelId",item.optString("channelId",""));
                 all.put(normalized,meta);mp.edit().putString("items",all.toString()).apply();
             }catch(Exception ignored){}
             add.setText("ADDED");add.setEnabled(false);add.setBackground(bg(0xff39313f,11));
