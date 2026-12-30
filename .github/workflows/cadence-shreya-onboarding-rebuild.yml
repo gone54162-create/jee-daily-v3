@@ -445,6 +445,11 @@ jobs:
           grep -q 'private void launchBedroomCutscene' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'class BedroomAnalysisView' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           test -s android-project/app/src/main/res/raw/shreya_bedroom_score.wav
+          grep -q 'clock.postDelayed(shot2,11500)' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'clock.postDelayed(shot5,65000)' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'AnimationDrawable acting' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'class BedroomCinematicOverlay' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'setMode(2)' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           python3 - <<'PY'
           from pathlib import Path
           from PIL import Image
@@ -479,8 +484,8 @@ jobs:
               assert track.is_file() and track.stat().st_size>1000000
 
           gradle=Path('android-project/app/build.gradle').read_text()
-          assert 'versionCode 105' in gradle and "versionName '2.05'" in gradle
-          print('PASS: 16 behaviour questions, four chapters, separate Shreya sprite, Bedroom cinematic routed after question 4; Cadence 2.05')
+          assert 'versionCode 106' in gradle and "versionName '2.06'" in gradle
+          print('PASS: 16 behaviour questions, four chapters, separate Shreya sprite, continuous multi-shot Bedroom cinematic routed after question 4; Cadence 2.06')
           PY
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
