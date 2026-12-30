@@ -1,0 +1,1 @@
+Trigger corrected v1.93 build: Focus-only card in Choose Your Rhythm; daily allowances remain on Blocks with animation; Penrose moved down by another 14dp.

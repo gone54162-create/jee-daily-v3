@@ -1,0 +1,7 @@
+name = "cadence-shreya-voice"
+main = "src/index.js"
+compatibility_date = "2026-12-22"
+
+# Set AZURE_SPEECH_REGION as a Worker variable in the Cloudflare dashboard.
+# Set AZURE_SPEECH_KEY as a Worker secret; never put it here.
+# Optional: AZURE_SPEECH_VOICE defaults to en-IN-NeerjaNeural.

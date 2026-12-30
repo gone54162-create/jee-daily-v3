@@ -1,0 +1,1 @@
+Run v1.92 after workflow update: app setup cards in Choose Your Rhythm, Blocks cleanup, Penrose scale/centering correction.

@@ -1,0 +1,744 @@
+name: Build Cadence V4 APK
+# Rebuild after persisted Penrose repairs; validate Shreya PCM-to-WAV synthesis before APK compilation.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "v4/**"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Extract preserved V3 Android project
+        run: unzip -o JEE-Daily-V3-Android-Project.zip -d .
+
+      - name: Export extracted Android source for inspection
+        run: zip -qr /tmp/cadence-source.zip app build.gradle settings.gradle gradle.properties README.md 2>/dev/null || zip -qr /tmp/cadence-source.zip app build.gradle settings.gradle gradle.properties
+      - name: Upload extracted Android source for inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: cadence-source-inspection
+          path: /tmp/cadence-source.zip
+          if-no-files-found: error
+
+      - name: Apply Cadence V4 foundation
+        run: python3 tools/cadence_v4_patch.py
+
+      - name: Apply Focus session upgrade
+        run: python3 tools/cadence_focus_upgrade.py
+
+      - name: Apply visual Focus and Schedule redesign
+        run: python3 tools/cadence_visual_schedule_upgrade.py
+
+      - name: Apply Focus environment and audio upgrade
+        run: python3 tools/cadence_focus_environment_upgrade.py
+
+      - name: Apply Focus polish and Screen Time analytics
+        run: python3 tools/cadence_polish_analytics_upgrade.py
+
+      - name: Apply Midnight Atelier visual pass
+        run: python3 tools/cadence_atelier_visual_upgrade.py
+
+      - name: Apply Midnight Atelier repair and Screen Time/audio fixes
+        run: python3 tools/cadence_midnight_repair.py
+
+      - name: Apply Cadence interaction and Schedule upgrade
+        run: python3 tools/cadence_interaction_schedule_upgrade.py
+
+      - name: Apply reliability, Screen Time categories and scene upgrade
+        run: python3 tools/cadence_reliability_categories_upgrade.py
+
+      - name: Apply Focus home, global themes and audio assets
+        run: python3 tools/cadence_focus_home_global_audio_upgrade.py
+
+      - name: Apply final Focus UI and ambience routing polish
+        run: python3 tools/cadence_final_polish.py
+
+      - name: Apply requested glass UI, audio, Screen Time and category refinements
+        run: python3 tools/cadence_feedback_polish.py
+
+      - name: Apply final requested Screen Time, category, audio and glass refinements
+        run: python3 tools/cadence_final_feedback_pass.py
+
+      - name: Apply final precision UI, H/M picker and smooth ambience repair
+        run: python3 tools/cadence_precision_repair.py
+
+      - name: Export fully patched Cadence source for repair
+        run: zip -qr /tmp/cadence-patched-source.zip app build.gradle settings.gradle gradle.properties README.md
+      - name: Upload fully patched Cadence source
+        uses: actions/upload-artifact@v4
+        with:
+          name: cadence-patched-source
+          path: /tmp/cadence-patched-source.zip
+          if-no-files-found: error
+
+      - name: Apply direct user feedback repair
+        run: python3 tools/cadence_user_feedback_repair.py
+
+      - name: Apply accurate usage, strict mode and glass background repair
+        run: python3 tools/cadence_accuracy_strict_repair.py
+
+      - name: Allow home-screen-only timed sessions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('app/src/main/java/com/jeedaily/v3/CadenceActivity.java')
+          s=p.read_text()
+          s=s.replace('if(CadenceEnforcement.selectedPackages(this).isEmpty()){dialog.dismiss();show("apps");return;}','if(CadenceEnforcement.selectedPackages(this).isEmpty() && !blockHome[0]){dialog.dismiss();show("apps");return;}',1)
+          p.write_text(s)
+          PY
+
+      - name: Apply visible glass background and guided permission repair
+        run: python3 tools/cadence_visible_background_permission_repair.py
+
+      - name: Apply persistent glass, neon category and Focus interaction repair
+        run: python3 tools/cadence_visual_interaction_repair.py
+
+      - name: Apply Cadence enforcement v2, managed restrictions and chooser polish
+        run: python3 tools/cadence_enforcement_v2.py
+
+      - name: Add JEE Daily page and polish allowance/category UI
+        run: python3 tools/cadence_daily_hud_upgrade.py
+
+      - name: Upgrade Checklist history, targets and performance
+        run: python3 tools/cadence_checklist_performance_upgrade.py
+
+      - name: Upgrade Focus stats, session history, swipe and ambience
+        run: python3 tools/cadence_focus_stats_upgrade.py
+
+      - name: Repair Focus alignment, target editors and allowance UI
+        run: python3 tools/cadence_ui_alignment_dialog_repair.py
+
+      - name: Tone down purple ambience and remove background animation artifact
+        run: python3 tools/cadence_subtle_ambience.py
+
+      - name: Apply separate Focus progress pages and final UI repair
+        run: |
+          python3 tools/cadence_progress_redesign.py
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('app/src/main/java/com/jeedaily/v3/CadenceActivity.java')
+          s=p.read_text()
+          s=s.replace('Math.max(dp(3),(int)(getResources().getDisplayMetrics().widthPixels-dp(70))*fraction)', 'Math.max(dp(3),(int)((getResources().getDisplayMetrics().widthPixels-dp(70))*fraction))')
+          p.write_text(s)
+          PY
+
+      - name: Add accurate focus percentages, calendar values and monthly average
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('app/src/main/java/com/jeedaily/v3/CadenceActivity.java')
+          s=p.read_text()
+          replacements=[
+          ('content.addView(progressPeriodCard("DAILY",formatDuration(today),"Goal · "+formatDuration(CadenceStore.dailyGoalMinutes(this)*60000L),"focus_progress_daily"),m(-1,-2,0,0,0,11));',
+           'long dg=CadenceStore.dailyGoalMinutes(this)*60000L;int dpct=dg<=0?0:(int)Math.round(today*100.0/dg);content.addView(progressPeriodCard("DAILY",formatDuration(today),"Goal · "+formatDuration(dg)+" · "+dpct+"% complete","focus_progress_daily"),m(-1,-2,0,0,0,11));'),
+          ('content.addView(progressPeriodCard("WEEKLY",formatDuration(w),"Weekly goal · "+formatDuration(CadenceStore.weeklyGoalMinutes(this)*60000L),"focus_progress_weekly"),m(-1,-2,0,0,0,11));',
+           'long wg=CadenceStore.weeklyGoalMinutes(this)*60000L;int wpct=wg<=0?0:(int)Math.round(w*100.0/wg);content.addView(progressPeriodCard("WEEKLY",formatDuration(w),"Weekly goal · "+formatDuration(wg)+" · "+wpct+"% complete","focus_progress_weekly"),m(-1,-2,0,0,0,11));'),
+          ('content.addView(progressPeriodCard("MONTHLY",formatDuration(mo),"Monthly calendar and daily records","focus_progress_monthly"),m(-1,-2,0,0,0,11));',
+           'long monthGoal=0,monthRecordedDays=0;java.util.Calendar md=(java.util.Calendar)month.clone();while(md.getTimeInMillis()<=now.getTimeInMillis()){long mv=focusForDate(md);if(mv>0){monthGoal+=CadenceStore.dailyGoalForDate(this,md.getTimeInMillis())*60000L;monthRecordedDays++;}md.add(java.util.Calendar.DAY_OF_YEAR,1);}int mpct=monthGoal<=0?0:(int)Math.round(mo*100.0/monthGoal);content.addView(progressPeriodCard("MONTHLY",formatDuration(mo),"Recorded-day goal · "+formatDuration(monthGoal)+" · "+mpct+"% complete","focus_progress_monthly"),m(-1,-2,0,0,0,11));'),
+          ('long value=focusForDate(d);total+=value;LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.addView(txt(names[i],9,MUTED,true),m(dp(38),-2,0,0,9,0));android.widget.FrameLayout track=new android.widget.FrameLayout(this);track.setBackground(bg(0xff393440,12));View fill=new View(this);fill.setBackground(bg(0xff9870c4,12));int width=(int)((getResources().getDisplayMetrics().widthPixels-dp(130))*Math.min(1f,value/(float)Math.max(1,CadenceStore.dailyGoalMinutes(this)*60000L)));track.addView(fill,new android.widget.FrameLayout.LayoutParams(Math.max(dp(2),width),dp(8),Gravity.LEFT|Gravity.CENTER_VERTICAL));row.addView(track,new LinearLayout.LayoutParams(0,dp(8),1));row.addView(txt(formatDuration(value),10,WHITE,true),m(dp(55),-2,0,8,0,0));content.addView(row,m(-1,dp(30),0,0,0,6));',
+           'long value=focusForDate(d);total+=value;long dayGoal=CadenceStore.dailyGoalForDate(this,d.getTimeInMillis())*60000L;int dayPct=dayGoal<=0?0:(int)Math.round(value*100.0/dayGoal);LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.addView(txt(names[i],9,MUTED,true),m(dp(38),-2,0,0,9,0));android.widget.FrameLayout track=new android.widget.FrameLayout(this);track.setBackground(bg(0xff393440,12));View fill=new View(this);fill.setBackground(bg(0xff9870c4,12));int width=(int)((getResources().getDisplayMetrics().widthPixels-dp(164))*Math.min(1f,value/(float)Math.max(1,dayGoal)));track.addView(fill,new android.widget.FrameLayout.LayoutParams(Math.max(dp(2),width),dp(8),Gravity.LEFT|Gravity.CENTER_VERTICAL));row.addView(track,new LinearLayout.LayoutParams(0,dp(8),1));row.addView(txt(formatDuration(value),9,WHITE,true),m(dp(48),-2,0,6,0,0));row.addView(txt(dayPct+"%",9,0xffc7a6ef,true),m(dp(34),-2,0,5,0,0));content.addView(row,m(-1,dp(30),0,0,0,6));'),
+          ('content.addView(progressPeriodCard("THIS WEEK",formatDuration(total),"Weekly goal · "+formatDuration(CadenceStore.weeklyGoalMinutes(this)*60000L),"focus_progress"),m(-1,-2,0,12,0,8));',
+           'long weeklyGoal=CadenceStore.weeklyGoalMinutes(this)*60000L;int weeklyPct=weeklyGoal<=0?0:(int)Math.round(total*100.0/weeklyGoal);content.addView(progressPeriodCard("THIS WEEK",formatDuration(total),"Weekly goal · "+formatDuration(weeklyGoal)+" · "+weeklyPct+"% complete","focus_progress"),m(-1,-2,0,12,0,8));'),
+          ('long hours=focusForDate(d);t.setBackground(bg(key.equals(selected)?0xff76569a:(hours>0?0xff383044:0xff24212b),10));t.setOnClickListener',
+           'long hours=focusForDate(d);t.setText(date+"\\n"+(hours>0?formatDuration(hours):"—"));t.setTextSize(8);t.setBackground(bg(key.equals(selected)?0xff76569a:(hours>0?0xff383044:0xff24212b),10));t.setOnClickListener'),
+          ('long focused=CadenceStore.focusTotalForDate(this,picked.getTimeInMillis());int goal=CadenceStore.dailyGoalForDate(this,picked.getTimeInMillis());String dateLabel=',
+           'long focused=CadenceStore.focusTotalForDate(this,picked.getTimeInMillis());int goal=CadenceStore.dailyGoalForDate(this,picked.getTimeInMillis());int datePct=goal<=0?0:(int)Math.round(focused*100.0/(goal*60000L));String dateLabel='),
+          ('detail.addView(txt("Goal: "+formatDuration(goal*60000L),14,WHITE,true),m(-1,-2,0,8,0,4));detail.addView(txt("Focused: "+formatDuration(focused),14,WHITE,true));content.addView(detail,m(-1,-2,0,0,0,10));',
+           'detail.addView(txt("Goal: "+(goal>0?formatDuration(goal*60000L):"Not recorded"),14,WHITE,true),m(-1,-2,0,8,0,4));detail.addView(txt("Focused: "+formatDuration(focused),14,WHITE,true),m(-1,-2,0,0,0,4));detail.addView(txt(goal>0?datePct+"% of daily goal":"Completion percentage unavailable",11,0xffc7a6ef,true));content.addView(detail,m(-1,-2,0,0,0,10));')
+          ]
+          for old,new in replacements:
+              if old not in s: raise SystemExit('Focus progress patch anchor missing: '+old[:90])
+              s=s.replace(old,new,1)
+          # Monthly detail summary: average only across dates with recorded focus.
+          anchor='content.addView(grid,m(-1,-2,0,0,0,12));'
+          extra='''content.addView(grid,m(-1,-2,0,0,0,12));
+          long monthTotal=0,monthGoalTotal=0,recordedDays=0;java.util.Calendar avgDay=(java.util.Calendar)first.clone();while(avgDay.getTimeInMillis()<=now.getTimeInMillis()){long v=focusForDate(avgDay);if(v>0){monthTotal+=v;int g=CadenceStore.dailyGoalForDate(this,avgDay.getTimeInMillis());if(g>0)monthGoalTotal+=g*60000L;recordedDays++;}avgDay.add(java.util.Calendar.DAY_OF_YEAR,1);}int monthPercent=monthGoalTotal<=0?0:(int)Math.round(monthTotal*100.0/monthGoalTotal);LinearLayout monthSummary=card();monthSummary.setOrientation(LinearLayout.VERTICAL);monthSummary.setPadding(dp(15),dp(13),dp(15),dp(13));monthSummary.setBackground(bg(0xff24212c,16));monthSummary.addView(txt("MONTHLY TOTAL  ·  "+formatDuration(monthTotal),15,WHITE,true));monthSummary.addView(txt("Recorded-day goal · "+formatDuration(monthGoalTotal)+" · "+monthPercent+"% complete",10,0xffc7a6ef,true),m(-1,-2,0,5,0,4));monthSummary.addView(txt("Daily average · "+(recordedDays>0?formatDuration(monthTotal/recordedDays):"No recorded days")+"  ("+recordedDays+" days with recorded focus)",10,MUTED,false));content.addView(monthSummary,m(-1,-2,0,0,0,12));'''
+          if anchor not in s: raise SystemExit('Monthly summary anchor missing')
+          s=s.replace(anchor,extra,1)
+          p.write_text(s)
+          # Preserve each date's goal snapshot; do not substitute today's goal for missing historical data.
+          st=Path('app/src/main/java/com/jeedaily/v3/CadenceStore.java')
+          q=st.read_text()
+          q=q.replace('static int dailyGoalForDate(Context c,long timestamp) { return p(c).getInt("focus_goal_"+focusDayKey(timestamp),dailyGoalMinutes(c)); }','static int dailyGoalForDate(Context c,long timestamp) { return p(c).getInt("focus_goal_"+focusDayKey(timestamp),0); }',1)
+          q=q.replace('static void setDailyGoalMinutes(Context c,int minutes) { p(c).edit().putInt("focus_daily_goal_minutes",Math.max(60,Math.min(1440,minutes))).apply();ensureDailyGoalSnapshot(c); }','static void setDailyGoalMinutes(Context c,int minutes) { int value=Math.max(60,Math.min(1440,minutes));p(c).edit().putInt("focus_daily_goal_minutes",value).putInt("focus_goal_"+focusDayKey(System.currentTimeMillis()),value).apply(); }',1)
+          q=q.replace('private static void startTimed(Context c,int m,String mode,int rest) {\n        long now=System.currentTimeMillis();','private static void startTimed(Context c,int m,String mode,int rest) {\n        long now=System.currentTimeMillis();ensureDailyGoalSnapshot(c);',1)
+          q=q.replace('static void startStopwatch(Context c) {\n        long now=System.currentTimeMillis();','static void startStopwatch(Context c) {\n        long now=System.currentTimeMillis();ensureDailyGoalSnapshot(c);',1)
+          if 'getInt("focus_goal_"+focusDayKey(timestamp),0)' not in q: raise SystemExit('Historical goal snapshot change failed')
+          st.write_text(q)
+          PY
+
+      - name: Apply Penrose progress and schedule duration repair
+        run: python3 tools/cadence_penrose_schedule_fix.py
+
+      - name: Apply true Penrose identity and proportional progress
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('app/src/main/java/com/jeedaily/v3/CadenceActivity.java')
+          s=p.read_text()
+          start=s.index('    private void renderDailyFocusProgress(){')
+          end=s.index('\n    private void progressPageHeader(',start)
+          new='''    private void renderDailyFocusProgress(){
+                  CadenceStore.ensureDailyGoalSnapshot(this);
+                  long done=CadenceStore.currentFocusMs(this),goal=CadenceStore.dailyGoalMinutes(this)*60000L;
+                  float fraction=goal<=0?0f:Math.max(0f,Math.min(1f,done/(float)goal));
+                  LinearLayout card=card();card.setOrientation(LinearLayout.VERTICAL);card.setGravity(Gravity.CENTER_HORIZONTAL);card.setPadding(dp(15),dp(14),dp(15),dp(14));card.setBackground(bg(0xff17131f,18));card.setOnClickListener(v->show("focus_progress_daily"));
+                  TextView heading=txt("DAILY FOCUS PROGRESS",10,0xffe0d2ed,true);heading.setGravity(Gravity.CENTER);card.addView(heading,m(-1,-2,0,0,0,2));
+                  android.widget.FrameLayout emblem=new android.widget.FrameLayout(this);emblem.addView(new PenroseProgressView(this,fraction),new android.widget.FrameLayout.LayoutParams(-1,-1));
+                  LinearLayout inside=new LinearLayout(this);inside.setOrientation(LinearLayout.VERTICAL);inside.setGravity(Gravity.CENTER);
+                  TextView amount=txt(formatDuration(done),17,WHITE,true);amount.setGravity(Gravity.CENTER);
+                  TextView target=txt("of "+formatDuration(goal),10,0xffc9bfd3,false);target.setGravity(Gravity.CENTER);
+                  TextView percent=txt(Math.round(done*100.0/Math.max(1L,goal))+"%",11,0xffd9b8ff,true);percent.setGravity(Gravity.CENTER);
+                  inside.addView(amount);inside.addView(target,m(-1,-2,0,1,0,1));inside.addView(percent,m(-1,-2,0,3,0,0));
+                  emblem.addView(inside,new android.widget.FrameLayout.LayoutParams(dp(112),dp(76),Gravity.CENTER));card.addView(emblem,new LinearLayout.LayoutParams(dp(214),dp(184)));
+                  TextView hint=txt("Tap to open daily report",9,MUTED,false);hint.setGravity(Gravity.CENTER);card.addView(hint);content.addView(card,m(-1,-2,0,0,0,15));
+              }
+              private final class PenroseProgressView extends View {
+                  private final android.graphics.Paint paint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);private final android.graphics.Path shape=new android.graphics.Path();private final float progress;
+                  PenroseProgressView(Context c,float f){super(c);progress=Math.max(0f,Math.min(1f,f));setLayerType(View.LAYER_TYPE_SOFTWARE,null);}
+                  @Override protected void onDraw(android.graphics.Canvas c){super.onDraw(c);float w=getWidth(),h=getHeight(),cx=w/2f,top=dp(17),bottom=h-dp(17),left=dp(24),right=w-dp(24),sw=dp(17);
+                      shape.reset();shape.moveTo(cx,top);shape.lineTo(right,bottom);shape.lineTo(left,bottom);shape.close();
+                      paint.setStyle(android.graphics.Paint.Style.STROKE);paint.setStrokeWidth(sw);paint.setStrokeCap(android.graphics.Paint.Cap.BUTT);paint.setStrokeJoin(android.graphics.Paint.Join.BEVEL);paint.setColor(0xffaeb0bd);paint.clearShadowLayer();c.drawPath(shape,paint);
+                      android.graphics.PathMeasure pm=new android.graphics.PathMeasure(shape,false);android.graphics.Path lit=new android.graphics.Path();pm.getSegment(0,pm.getLength()*progress,lit,true);paint.setColor(0xffbd83ff);paint.setStrokeWidth(sw);paint.setShadowLayer(dp(12),0,0,0xaa8b35ff);c.drawPath(lit,paint);paint.clearShadowLayer();
+                      paint.setStrokeWidth(dp(2));paint.setColor(0xffe5dff0);c.drawPath(shape,paint);
+                      // Alternating dark corner masks create the impossible over-under beam junctions.
+                      paint.setStyle(android.graphics.Paint.Style.FILL);paint.setColor(0xff17131f);float r=dp(7);c.drawCircle(cx,top,r,paint);c.drawCircle(right,bottom,r,paint);c.drawCircle(left,bottom,r,paint);
+                      paint.setStyle(android.graphics.Paint.Style.STROKE);paint.setStrokeWidth(sw);paint.setColor(0xffaeb0bd);
+                      android.graphics.Path e1=new android.graphics.Path();e1.moveTo(cx+dp(5),top+dp(8));e1.lineTo(right-dp(8),bottom-dp(5));c.drawPath(e1,paint);
+                      android.graphics.Path e2=new android.graphics.Path();e2.moveTo(right-dp(9),bottom);e2.lineTo(left+dp(9),bottom);c.drawPath(e2,paint);
+                      android.graphics.Path e3=new android.graphics.Path();e3.moveTo(left+dp(8),bottom-dp(5));e3.lineTo(cx-dp(5),top+dp(8));c.drawPath(e3,paint);
+                  }
+              }
+          '''
+          s=s[:start]+new+s[end:]
+          p.write_text(s)
+          icon=Path('app/src/main/res/drawable/ic_jee_mark.xml')
+          icon.write_text('''<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="#100C18" android:pathData="M0,0h108v108h-108z"/>
+              <path android:fillColor="#AEB0BD" android:pathData="M50,13 L61,13 L91,72 L80,78 Z"/>
+              <path android:fillColor="#AEB0BD" android:pathData="M80,72 L91,78 L26,78 L26,66 Z"/>
+              <path android:fillColor="#AEB0BD" android:pathData="M17,72 L47,13 L58,19 L28,78 Z"/>
+              <path android:fillColor="#8D43D8" android:pathData="M50,13 L61,13 L91,72 L80,78 Z"/>
+              <path android:fillColor="#B879FF" android:pathData="M80,72 L91,78 L57,78 L51,66 Z"/>
+              <path android:fillColor="#8D43D8" android:pathData="M17,72 L34,39 L45,45 L28,78 Z"/>
+          </vector>''')
+          if 'PenroseProgressView' not in p.read_text() or '0xffaeb0bd' not in p.read_text(): raise SystemExit('Penrose progress verification failed')
+          PY
+
+      - name: Verify final Cadence source and advance install version
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('app/src/main/java/com/jeedaily/v3/CadenceActivity.java')
+          s=p.read_text()
+          required=[
+            'scroll.setBackgroundColor(Color.TRANSPARENT)',
+            'new android.widget.HorizontalScrollView(this)',
+            'addShortControlTile(',
+            'Select the apps you want Cadence to treat as distracting.',
+            '0xff55b7ff',
+            '0xffff526f',
+            'LOCKED ON',
+            'showEndFocusDialog()',
+            'KEEP FOCUSING',
+            'renderReels()',
+            'youtube_shorts_enabled',
+            'instagram_reels_enabled',
+            'pages.addView(recommendation',
+            'INDIVIDUAL DAILY ALLOWANCES',
+            'ADVANCED PROTECTION',
+            'CadenceDevicePolicy.enterFocusRestrictions(this)',
+            'dailyLimitMinutes',
+            'new android.widget.FrameLayout(this)',
+            'renderJeeDaily()',
+            'HOURS',
+            'MINUTES',
+            'jee_daily',
+            'header("Checklist"',
+            'addJeeWeeklyChart(true)',
+            'addJeeWeeklyChart(false)',
+            'readMonthlyUsage(',
+            'DailyData.lectureTarget(this)',
+            'renderFocusStats()',
+            'CadenceAmbienceView ambience=new CadenceAmbienceView(this)',
+            'CadenceStore.focusSessions(this)',
+            'focusTotalBetween(this,',
+            'private void styleEditorDialog(',
+            'Save allowance',
+            'renderDailyFocusProgress()',
+            'renderProgressOverview()',
+            'renderMonthlyProgressPage()',
+            'focusTotalForDate(',
+            'dailyGoalForDate(',
+            'ensureDailyGoalSnapshot(',
+            'dayPct+"%"',
+            'MONTHLY TOTAL',
+            'Recorded-day goal',
+            'days with recorded focus',
+            'Tap to open daily report',
+            'draftPrefs.getInt("draft_focus_minutes",45)',
+            'item.put("focus_minutes"',
+            'item.put("break_minutes"',
+          ]
+          missing=[x for x in required if x not in s]
+          if missing:
+            raise SystemExit('Final source verification failed: '+', '.join(missing))
+          store=Path('app/src/main/java/com/jeedaily/v3/CadenceStore.java').read_text()
+          store_required=['focus_goal_', 'focusTotalForDate(', 'dailyGoalForDate(', 'ensureDailyGoalSnapshot(', 'getInt("focus_goal_"+focusDayKey(timestamp),0)']
+          store_missing=[x for x in store_required if x not in store]
+          if store_missing:
+            raise SystemExit('Focus history verification failed: '+', '.join(store_missing))
+          admin=Path('app/src/main/java/com/jeedaily/v3/CadenceDeviceAdminReceiver.java')
+          policy=Path('app/src/main/java/com/jeedaily/v3/CadenceDevicePolicy.java')
+          expiry=Path('app/src/main/java/com/jeedaily/v3/CadenceRestrictionExpiryReceiver.java')
+          manifest=Path('app/src/main/AndroidManifest.xml').read_text()
+          if not admin.exists() or not policy.exists() or not expiry.exists() or '.CadenceDeviceAdminReceiver' not in manifest or '.CadenceRestrictionExpiryReceiver' not in manifest:
+            raise SystemExit('Managed-device policy receiver, expiry recovery, or manifest registration missing')
+          g=Path('app/build.gradle')
+          t=g.read_text()
+          import re
+          t,nc=re.subn(r'versionCode\s+\d+', 'versionCode 13', t, count=1)
+          t,nv=re.subn(r"versionName\s+'[^']+'", "versionName '1.12'", t, count=1)
+          if nc!=1 or nv!=1:
+            raise SystemExit('Could not set the next Android install version')
+          g.write_text(t)
+          PY
+      - name: Apply polished 3D Penrose redesign
+        run: python3 tools/cadence_penrose_3d_polish.py
+      - name: Repair 3D Penrose, restore Focus analytics and launcher mark
+        run: python3 tools/cadence_penrose_repair.py
+
+      - name: Apply separate Focus pages and dimensional Penrose repair
+        run: python3 tools/cadence_focus_separate_pages_3d_repair.py
+
+      - name: Apply Cadence Atelier II photographic themes and audio artwork
+        run: python3 tools/cadence_atelier_ii_upgrade.py
+
+      - name: Repair dimensional Penrose, calming audio and distinct sound artwork
+        run: |
+          python3 - <<'PY'
+          import base64, zlib
+          from pathlib import Path
+          payload = ''.join(Path(f'tools/cadence_audio_penrose_repair.part{i}.b64').read_text() for i in range(1, 5))
+          source = zlib.decompress(base64.b64decode(payload))
+          exec(compile(source, 'tools/cadence_audio_penrose_repair.py', 'exec'))
+          PY
+
+      - name: Apply animated Penrose splash and UI sound cues
+        run: python3 tools/cadence_motion_splash_audio_upgrade.py
+
+      - name: Apply spark-formed Penrose reveal and Cadence signature chime
+        run: python3 tools/cadence_spark_reveal_chime.py
+
+      - name: Repair continuous Penrose junctions and launch chime playback
+        run: python3 tools/cadence_junction_audio_repair.py
+
+      - name: Apply true Penrose over-under junctions and refined launch chime
+        run: python3 tools/cadence_penrose_chime_final_repair.py
+
+      - name: Redesign Penrose junction layering and startup signature
+        run: python3 tools/cadence_penrose_geometry_audio_redesign.py
+
+      - name: Replace segmented Penrose with welded continuous geometry
+        run: python3 tools/cadence_penrose_welded_geometry.py
+
+      - name: Apply exact continuous Penrose reference styling and progress fill
+        run: python3 tools/cadence_penrose_reference_redesign.py
+
+      - name: Build Penrose UI from complete 3D beams
+        run: python3 tools/cadence_penrose_beam_renderer.py
+
+      - name: Upgrade Cadence sound design, app chooser and launch splash
+        run: python3 tools/cadence_sound_splash_apps_upgrade.py
+
+      - name: Verify custom app selector imports
+        run: python3 tools/cadence_picker_import_fix.py
+
+      - name: Repair Checklist targets, page transition sound and YouTube Shorts
+        run: python3 tools/cadence_checklist_shorts_sound_fix.py
+
+      - name: Apply verified Cadence 1.22 protection repair
+        run: |
+          cat tools/cadence_v122_patch.part1.b64 tools/cadence_v122_patch.part2a.b64 tools/cadence_v122_patch.part2b.b64 > /tmp/cadence-v122-patch.b64
+          python3 - <<'PY'
+          import base64, zlib
+          from pathlib import Path
+          payload=Path('/tmp/cadence-v122-patch.b64').read_text().strip()
+          source=zlib.decompress(base64.b64decode(payload))
+          exec(compile(source,'cadence_v122_patch.py','exec'))
+          PY
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java')
+          s=p.read_text()
+          s=s.replace('    @Override public void onInterrupt() { }\n','',1)
+          if s.count('void onInterrupt()') != 1:
+              raise SystemExit('Accessibility interrupt lifecycle verification failed')
+          p.write_text(s)
+          PY
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java')
+          s=p.read_text()
+          old='if(foreground.equals(getPackageName())){removeOverlayBlock();return;}'
+          new='if(foreground.equals(getPackageName())){String cls=event.getClassName()==null?"":event.getClassName().toString();if(cls.endsWith("CadenceActivity")||cls.endsWith("CadenceBlockedActivity"))removeOverlayBlock();return;}'
+          if old not in s: raise SystemExit('Cadence foreground overlay lifecycle anchor missing')
+          s=s.replace(old,new,1)
+          p.write_text(s)
+          PY
+
+      - name: Improve Android restricted-settings permission handoff
+        run: python3 tools/cadence_restricted_settings_handoff.py
+
+      - name: Apply daily allowance and Shorts enforcement
+        run: python3 tools/cadence_allowance_shorts_enforcement.py
+
+      - name: Apply per-app allowance compatibility repair
+        run: python3 tools/cadence_allowance_compatibility_repair.py
+
+      - name: Guard blocked YouTube playback windows and PiP
+        run: |
+          python3 tools/cadence_pip_playback_guard.py
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('app/build.gradle')
+          s=p.read_text()
+          if 'versionCode 26' not in s or "versionName '1.25'" not in s:
+              raise SystemExit('Expected Cadence 1.25 version markers were not found')
+          s=s.replace('versionCode 26','versionCode 27',1).replace("versionName '1.25'","versionName '1.26'",1)
+          p.write_text(s)
+          PY
+
+      - name: Build Shreya first-launch onboarding
+        run: python3 tools/cadence_shreya_onboarding.py
+      - name: Build Shreya companion artwork, voice and page guidance
+        run: |
+          python3 - <<'PY'
+          import base64, zlib
+          from pathlib import Path
+          source=zlib.decompress(base64.b64decode(Path('tools/cadence_shreya_companion_upgrade.py.zlib.b64').read_text().strip()))
+          exec(compile(source,'tools/cadence_shreya_companion_upgrade.py','exec'))
+          PY
+
+      - name: Add private Shreya conversation history and memory controls
+        run: python3 tools/cadence_shreya_memory_upgrade.py
+
+      - name: Install image decoder for companion artwork repair
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      - name: Apply visual companion guide and remove robotic system voice
+        run: python3 tools/cadence_shreya_visual_voice_fix.py
+      - name: Repair Shreya artwork transparency and remove checkerboard artifacts
+        run: |
+          python3 -m pip install --quiet opencv-python-headless scipy pillow
+          python3 tools/cadence_shreya_alpha_repair.py
+
+      - name: Validate Shreya expression and voice patch syntax
+        run: python3 -m py_compile tools/cadence_shreya_expression_voice_upgrade.py
+
+      - name: Connect Shreya to the hosted Piper neural voice API
+        run: python3 tools/cadence_shreya_expression_voice_upgrade.py
+
+      - name: Apply Shreya expression, motion and introduction choreography
+        run: python3 tools/cadence_shreya_motion_upgrade.py
+
+      - name: Add Shreya behavioural interview, personalised analysis and intro polish
+        run: python3 tools/cadence_shreya_intelligence_upgrade.py
+
+      - name: Replace Shreya with complete animated mascot and always-on neural voice
+        run: |
+          python3 tools/cadence_shreya_final_repair.py
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p=Path('app/build.gradle')
+          s=p.read_text()
+          s,n1=re.subn(r'versionCode\s+\d+', 'versionCode 28', s, count=1)
+          s,n2=re.subn(r"versionName\s+(['\"])[^'\"]+\1", "versionName '1.27'", s, count=1)
+          if n1!=1 or n2!=1:
+              raise SystemExit('Cadence install version bump failed')
+          p.write_text(s)
+          PY
+
+
+      - name: Remove direct microphone permission and delegate optional voice input
+        run: python3 tools/cadence_sensitive_permission_repair.py
+
+      - name: Reduce unnecessary sensitive permissions and verify app-blocking access
+        run: python3 tools/cadence_privacy_manifest_repair.py
+
+      - name: Remove redundant overlay and Device Admin privileges
+        run: python3 tools/cadence_privilege_surface_repair.py
+
+      - name: Redesign only Shreya page and enable automatic memory saving
+        run: |
+          python3 tools/cadence_shreya_page_autosave_redesign.py
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('app/build.gradle')
+          s=p.read_text()
+          import re
+          s,n1=re.subn(r'versionCode\s+\d+', 'versionCode 35', s, count=1)
+          s,n2=re.subn(r"versionName\s+(['\"])[^'\"]+\1", "versionName '1.34'", s, count=1)
+          if n1!=1 or n2!=1:
+              raise SystemExit('Could not set Shreya build version after permission patches')
+          p.write_text(s)
+          PY
+
+      - name: Validate Shreya repair scripts
+        run: python3 -m py_compile tools/cadence_shreya_experience_repair.py tools/cadence_shreya_analytics_tabs.py
+
+      - name: Repair Shreya identity, voice, onboarding and visual interpretation only
+        run: python3 tools/cadence_shreya_experience_repair.py
+
+      - name: Add five-tab Shreya Focus Intelligence analytics
+        run: |
+          python3 -m py_compile tools/cadence_shreya_analytics_tabs.py
+          python3 tools/cadence_shreya_analytics_tabs.py
+          python3 - <<'PY'
+          from pathlib import Path
+          s=Path('app/src/main/java/com/jeedaily/v3/CadenceActivity.java').read_text()
+          required=['Overview','Usage','Distractions','Reduction plan',"Shreya's insights",'shreyaUsageTab','shreyaReductionTab']
+          missing=[x for x in required if x not in s]
+          if missing: raise SystemExit('Analytics acceptance checks failed: '+', '.join(missing))
+          print('Five-tab Shreya analytics checks passed')
+          PY
+
+      - name: Check hosted Shreya neural voice service (non-blocking)
+        continue-on-error: true
+        run: |
+          ready=0
+          for attempt in 1 2 3; do
+            health=$(curl --silent --show-error --max-time 15 https://shreya-voice-service.onrender.com/health || true)
+            echo "Voice service health attempt $attempt: $health"
+            if echo "$health" | grep -q 'piper-synthesize-wavfile-5'; then
+              ready=1
+              break
+            fi
+            sleep 5
+          done
+          if [ "$ready" != "1" ]; then
+            echo "::warning::Hosted Shreya voice is temporarily unavailable; continuing APK build. Voice playback will depend on service recovery."
+          fi
+
+      - name: Test hosted Shreya neural voice endpoint (non-blocking)
+        continue-on-error: true
+        run: |
+          code=$(curl --silent --show-error --retry 2 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 60 \
+            -H 'Content-Type: application/json' -H 'Accept: audio/wav' \
+            -d '{"text":"Hello, I am Shreya, your Cadence companion."}' \
+            -o /tmp/shreya-voice-response -w '%{http_code}' \
+            https://shreya-voice-service.onrender.com/v1/speak || true)
+          if [ "$code" != "200" ]; then
+            echo "::warning::Shreya voice endpoint returned HTTP ${code:-unavailable}; APK build continues."
+            exit 0
+          fi
+          mv /tmp/shreya-voice-response /tmp/shreya-voice-test.wav
+          test -s /tmp/shreya-voice-test.wav
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('/tmp/shreya-voice-test.wav')
+          data=p.read_bytes()
+          if len(data)<45 or data[:4]!=b'RIFF' or data[8:12]!=b'WAVE':
+              raise SystemExit('Shreya endpoint did not return a valid non-empty WAV audio file')
+          print(f'Shreyas neural voice synthesis verified: {len(data)} bytes of WAV audio')
+          PY
+          file /tmp/shreya-voice-test.wav
+          test "$(stat -c%s /tmp/shreya-voice-test.wav)" -gt 44
+
+      - name: Fetch the exact approved Shreya pose atlas
+        run: |
+          curl --fail --location --retry 3 --retry-all-errors 'https://github.com/user-attachments/assets/3cf51544-531b-4c86-9ea1-622e96466804' -o tools/shreya-approved-3x3.png
+          python3 -m pip install --quiet pillow
+          python3 - <<'PY'
+          from PIL import Image
+          im=Image.open('tools/shreya-approved-3x3.png').convert('RGBA')
+          if im.size != (1254, 1254): raise SystemExit('Approved Shreya atlas dimensions mismatch')
+          print('Exact approved 3x3 Shreya atlas verified')
+          PY
+      - name: Implement premium Shreya onboarding and companion redesign
+        run: python3 tools/cadence_premium_shreya_redesign.py
+      - name: Apply cinematic Shreya onboarding and original score
+        run: python3 tools/cadence_cinematic_onboarding.py
+      - name: Generate handcrafted pixel-art chapter environments
+        run: python3 tools/cadence_shreya_environment_art_upgrade.py
+      - name: Apply cinematic chapter choreography, Shreya poses and QA interaction polish
+        run: python3 tools/cadence_cinematic_chapter_upgrade.py
+      - name: Repair five-chapter Shreya cinematic storytelling and Q&A flow
+        run: python3 tools/cadence_shreya_cinematic_repair.py
+
+      - name: Apply Shreya as a staged cinematic character
+        run: |
+          python3 -m py_compile tools/cadence_story_actor_upgrade.py
+          python3 tools/cadence_story_actor_upgrade.py
+
+      - name: Apply immersive full-screen Shreya cinematic presentation
+        run: |
+          python3 -m py_compile tools/cadence_shreya_cinematic_immersion.py
+          python3 tools/cadence_shreya_cinematic_immersion.py
+
+      - name: Apply redesigned Shreya question UI
+        run: |
+          python3 -m py_compile tools/cadence_shreya_question_ui_upgrade.py
+          python3 tools/cadence_shreya_question_ui_upgrade.py
+          python3 - <<'PY'
+          from pathlib import Path
+          s=Path('app/src/main/java/com/jeedaily/v3/CadenceActivity.java').read_text()
+          required=['YOUR JOURNEY','CHOOSE ONE','SELECT ALL THAT APPLY','private void shreyaChoiceCard','setContentDescription(label']
+          missing=[x for x in required if x not in s]
+          if missing: raise SystemExit('Shreya question UI acceptance failed: '+', '.join(missing))
+          print('Shreya question UI acceptance checks passed')
+          PY
+
+      - name: Apply Shreya question selection, counter and Penrose-only splash fixes
+        run: |
+          python3 -m py_compile tools/cadence_shreya_feedback_fix.py
+          python3 tools/cadence_shreya_feedback_fix.py
+
+      - name: Implement Phase 2 Shreya character animation system
+        run: |
+          python3 -m py_compile tools/cadence_shreya_character_phase2.py
+          python3 tools/cadence_shreya_character_phase2.py
+          grep -q 'onViewDetachedFromWindow' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -Fq 'new int[]{8,3,8,0}' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+      - name: Repair Phase 2 Shreya idle animation, answer selection and dialogue
+        run: |
+          python3 -m py_compile tools/cadence_shreya_phase2_repair.py
+          python3 tools/cadence_shreya_phase2_repair.py
+          ! grep -q 'shreyaScrollToQuestion' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -Fq 'shreyaRefreshChoiceCards(box,p,key,false)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -Fq 'shreyaRefreshChoiceCards(box,p,key,true)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -Fq 'blinkHandler.postDelayed(blinkTask[0],1250L)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -Fq 'shreyaOnboardingPrompt(step,p)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+
+      - name: Render Shreya in nuanced multi-colour pixel art (not 1-bit)
+        run: |
+          python3 -m py_compile tools/cadence_until_then_pixel_art.py
+          python3 tools/cadence_until_then_pixel_art.py
+
+      - name: Apply Cadenza companion identity rename
+        run: python3 tools/cadence_cadenza_identity.py
+
+      - name: Enlarge Cadenza and remove idle drift/rotation
+        run: python3 tools/cadence_cadenza_actor_scale.py
+
+      - name: Apply YouTube allowance, Pomodoro cycle and app chooser repair
+        run: |
+          python3 - <<'PY'
+          import base64, zlib
+          from pathlib import Path
+          source=zlib.decompress(base64.b64decode(Path('tools/cadence_precision_feature_upgrade.py.zlib.b64').read_text().strip()))
+          exec(compile(source,'tools/cadence_precision_feature_upgrade.py','exec'))
+          PY
+          grep -q 'versionCode 79' app/build.gradle
+          grep -q 'Choose Apps to Block' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'pomodoro_cycles_before_long' app/src/main/java/com/jeedaily/v3/CadenceStore.java
+          grep -q 'pomodoroBreakAllowsApps' app/src/main/java/com/jeedaily/v3/CadenceEnforcement.java
+          grep -q 'youtube_limit_minutes' app/src/main/java/com/jeedaily/v3/CadenceEnforcement.java
+          grep -q 'advanceExpiredPomodoro(this)' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
+
+      - name: Apply v82 pre-focus and Screen Time UX repairs
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/cadence_v82_focus_prestart_repair.py
+          python3 tools/cadence_v82_focus_prestart_repair.py
+          grep -q 'versionCode 82' app/build.gradle
+          grep -q 'CHOOSE APPS TO BLOCK' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'showPomodoroCyclePicker' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'getApplicationIcon(pkg)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          ! grep -q 'Choose Apps to Block' <(sed -n '/private void renderActiveFocus()/,/private void startActiveTicker/p' app/src/main/java/com/jeedaily/v3/CadenceActivity.java)
+      - name: Export final compiled source for inspection
+        run: zip -qr /tmp/cadence-final-source.zip app/src/main/java app/src/main/res app/src/main/AndroidManifest.xml app/build.gradle
+      - name: Upload final compiled source
+        uses: actions/upload-artifact@v4
+        with:
+          name: cadence-final-source
+          path: /tmp/cadence-final-source.zip
+          if-no-files-found: error
+
+      - name: Build debug APK with Maven Central rate-limit retries
+        run: |
+          # Maven Central can temporarily return HTTP 429 when Gradle resolves
+          # many Android Gradle Plugin transitive dependencies in parallel.
+          # Retry the complete resolution/build with backoff and bounded workers.
+          for attempt in 1 2 3 4; do
+            echo "Cadence Gradle build attempt $attempt/4"
+            if gradle --no-daemon --max-workers=2 assembleDebug; then
+              echo "Cadence APK compilation succeeded."
+              exit 0
+            fi
+            if [ "$attempt" -lt 4 ]; then
+              delay=$((attempt * 30))
+              echo "Gradle dependency resolution/build failed; waiting ${delay}s before retry."
+              sleep "$delay"
+            fi
+          done
+          echo "Cadence APK compilation failed after four attempts."
+          exit 1
+
+      - name: Upload Cadence APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Cadence-V4-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+
+      - name: Enable KVM or allow software emulator fallback
+        if: false # User requested APK build without emulator testing.
+        run: |
+          if [ -e /dev/kvm ]; then
+            echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+            sudo udevadm control --reload-rules
+            sudo udevadm trigger --name-match=kvm
+          fi
+          if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
+            echo "KVM is unavailable; explicitly permitting Android Emulator TCG software mode."
+            echo "ANDROID_I_WANT_MY_TCG=yes" >> "$GITHUB_ENV"
+          fi
+
+      - name: Launch Cadence in Android emulator and capture preview
+        if: false # User requested APK build without emulator testing.
+        timeout-minutes: 12
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: |
+            adb wait-for-device
+            test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            mkdir -p /tmp/cadence-emulator-preview
+            python3 tools/cadence_onboarding_acceptance.py
+            adb shell pidof com.jeedaily.v3
+            adb logcat -d -t 12000 > /tmp/cadence-emulator-preview/logcat.txt
+            if grep -A8 -B2 'Process: com.jeedaily.v3' /tmp/cadence-emulator-preview/logcat.txt | grep -q 'FATAL EXCEPTION'; then echo 'Cadence crashed during onboarding acceptance'; exit 1; fi
+      - name: Upload Android emulator preview
+        if: false # Emulator testing is intentionally disabled.
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cadence-android-emulator-preview
+          path: /tmp/cadence-emulator-preview/
+          if-no-files-found: warn
+
+

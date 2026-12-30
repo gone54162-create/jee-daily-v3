@@ -1,0 +1,106 @@
+name: Cadence Phase 3 Chapter 1 build and smoke test
+
+on:
+  push:
+    branches:
+      - v4/shreya-phase3-chapter1
+      - v4/shreya-phase3-multiscene-audio
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out isolated Phase 3 branch
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Download approved Phase 2 source from the completed Cadence build
+        uses: actions/download-artifact@v4
+        with:
+          name: cadence-final-source
+          run-id: 51768122390
+          repository: ${{ github.repository }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: source-artifact
+
+      - name: Restore the complete Phase 2 app into the original Gradle project
+        shell: bash
+        run: |
+          set -euo pipefail
+          base_zip="$(find . -maxdepth 2 -type f -iname 'JEE-Daily-V3-Android-Project.zip' | head -n 1)"
+          source_zip="$(find source-artifact -type f -name '*.zip' | head -n 1)"
+          test -n "$base_zip"
+          test -n "$source_zip"
+          mkdir -p android-project patched-source
+          unzip -q "$base_zip" -d android-project
+          unzip -q "$source_zip" -d patched-source
+          test -d patched-source/app
+          cp -a patched-source/app/. android-project/app/
+          echo "Restored the exact compiled Phase 2 source."
+
+      - name: Apply Chapter 1 cinematic acting upgrade
+        run: python3 tools/cadence_shreya_phase3_chapter1.py android-project
+
+      - name: Expand Shreya into 15 cinematic story scenes and generate original chapter audio
+        run: python3 tools/cadence_shreya_phase3_multiscene_audio.py android-project
+
+      - name: Advance app version
+        shell: bash
+        run: |
+          sed -i "s/versionCode 45/versionCode 47/; s/versionName '1.45'/versionName '1.47'/" android-project/app/build.gradle
+          grep -E 'versionCode|versionName' android-project/app/build.gradle
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build debug APK
+        working-directory: android-project
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if gradle --no-daemon --stacktrace assembleDebug; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then sleep 20; fi
+          done
+          exit 1
+
+      - name: Upload Phase 3 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: cadence-phase3-multiscene-audio-debug-apk
+          path: android-project/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Install and launch on Android emulator
+        continue-on-error: true
+        timeout-minutes: 8
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          disable-animations: true
+          script: |
+            adb install -r android-project/app/build/outputs/apk/debug/app-debug.apk
+            adb shell monkey -p com.jeedaily.v3 1
+            sleep 12
+            adb logcat -d -t 2500 > /tmp/cadence-phase3-logcat.txt
+            if grep -E "FATAL EXCEPTION|Process: com.jeedaily.v3" /tmp/cadence-phase3-logcat.txt; then
+              echo "Cadence crashed during the Chapter 1 smoke test."
+              exit 1
+            fi
+            adb shell pidof com.jeedaily.v3
