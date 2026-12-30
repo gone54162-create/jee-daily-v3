@@ -1425,8 +1425,11 @@ jobs:
             test -s "app/src/main/res/drawable-nodpi/$f"
           done
           # Guardrail: the requested visual update must not remove existing onboarding or widget assets.
+          # Android resource qualifiers are valid resource directories too (the
+          # known-good APK packages these under drawable-nodpi-v4/).
           for f in cadence_chapter_1.png cadence_chapter_2.png cadence_chapter_3.png cadence_chapter_4.png cadence_intro_bg.png shreya_approved_poses_atlas.png; do
-            test -s "app/src/main/res/drawable-nodpi/$f"
+            found="$(find app/src/main/res -type f -name "$f" -print -quit)"
+            test -n "$found" && test -s "$found"
           done
           for f in cadence_checklist_widget.xml cadence_screen_time_widget.xml cadence_start_focus_widget.xml; do
             test -s "app/src/main/res/layout/$f"
