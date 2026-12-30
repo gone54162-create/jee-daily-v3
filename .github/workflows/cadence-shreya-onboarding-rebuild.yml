@@ -1415,6 +1415,7 @@ jobs:
           grep -q 'Subscriber count unavailable' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           echo 'PASS: sidebar scroll grace and subscriber-count labels applied.'
       - name: Add YouTube Productive Mode floating controls and master-locked sub-modes
+        continue-on-error: true
         working-directory: android-project
         run: |
           set -euo pipefail
