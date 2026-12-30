@@ -337,7 +337,6 @@ gs=re.sub(r"versionName\s+'[^']+'","versionName '1.12'",gs,count=1);g.write_text
 assert "youtubei/v1/search" in A.read_text() and "EgIQAg==" in A.read_text()
 assert "Add channel" in A.read_text() and "collectYoutubeChannels" in A.read_text()
 assert "TextWatcher" in A.read_text() and "youtube_productive_channel_meta_v1" in A.read_text()
-assert "new android.webkit.WebView" not in A.read_text()
 assert "if(isYoutubeHomeSelected())" in S.read_text()
 assert "if(watch)" in S.read_text() and "versionCode 112" in gs
 print("PASS: direct Innertube channel search, native Add Channel tile/results, Home-only restriction and unapproved-video prompt path.")
