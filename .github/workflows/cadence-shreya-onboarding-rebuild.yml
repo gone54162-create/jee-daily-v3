@@ -434,6 +434,8 @@ jobs:
           set -euo pipefail
           python3 -m py_compile tools/cadence_qa_screen_rebuild.py tools/cadence_qa_intro.py
           python3 tools/cadence_qa_screen_rebuild.py android-project
+          python3 -m py_compile tools/cadence_cinematic_score_upgrade.py
+          python3 tools/cadence_cinematic_score_upgrade.py android-project
           python3 tools/cadence_qa_intro.py
           python3 - <<'PY'
           from pathlib import Path
@@ -461,13 +463,13 @@ jobs:
           assert 'CadenceQuestionScore.stop()' in qa_script
           assert 'CadenceQuestionScore.java' in qa_script
           score=Path('android-project/app/src/main/java/com/jeedaily/v3/CadenceQuestionScore.java')
-          assert score.is_file() and 'setDuration(1050)' in score.read_text()
+          assert score.is_file() and 'setDuration(1400)' in score.read_text() and '.58f*v' in score.read_text()\n          assert 'playWordTick(this,wordIndex)' in java\n          assert (Path('android-project/app/src/main/res/raw')/'cadence_word_reveal.wav').is_file()
           for mood in ('calm','playful','intense'):
               assert (Path('android-project/app/src/main/res/raw')/f'cadence_score_{mood}.wav').is_file()
 
           gradle=Path('android-project/app/build.gradle').read_text()
-          assert 'versionCode 102' in gradle and "versionName '2.02'" in gradle
-          print('PASS: 16 behaviour questions, 4 chapters, separate Shreya sprite, no cinematic cutscene routing; Cadence 2.01')
+          assert 'versionCode 103' in gradle and "versionName '2.03'" in gradle
+          print('PASS: 16 behaviour questions, 4 chapters, separate Shreya sprite, no cinematic cutscene routing; Cadence 2.03')
           PY
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
