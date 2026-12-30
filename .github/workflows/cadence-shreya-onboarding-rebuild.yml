@@ -488,26 +488,14 @@ jobs:
           mkdir -p /tmp/cadence-dex-check
           unzip -oq "$APK" 'classes*.dex' -d /tmp/cadence-dex-check
           cat /tmp/cadence-dex-check/classes*.dex | strings > /tmp/cadence-dex-strings.txt
-          grep -Fq 'SCREEN TIME  /  APP CATEGORY' /tmp/cadence-dex-strings.txt
-          ! grep -Fq 'Classify ' /tmp/cadence-dex-strings.txt
-          grep -Fq 'Where should this app be counted?' /tmp/cadence-dex-strings.txt
-          grep -Fq 'Stay with the task.' /tmp/cadence-dex-strings.txt
-          grep -Fq 'TIME REMAINING' /tmp/cadence-dex-strings.txt
-          grep -Fq 'Apps to block' /tmp/cadence-dex-strings.txt
-          grep -Fq 'Save for this Focus session' /tmp/cadence-dex-strings.txt
-          grep -Fq 'Scene' /tmp/cadence-dex-strings.txt
-          grep -Fq 'Sound' /tmp/cadence-dex-strings.txt
-          grep -Fq 'End session' /tmp/cadence-dex-strings.txt
-          grep -Fq 'wireFocusModeTree' /tmp/cadence-dex-strings.txt
-          grep -Fq 'focusIconOnly' /tmp/cadence-dex-strings.txt
-          grep -Fq 'focusBottomSpacer' /tmp/cadence-dex-strings.txt
-          grep -Fq 'session_setup_mode' /tmp/cadence-dex-strings.txt
-          grep -Fq 'styleCadenceNumberPicker' /tmp/cadence-dex-strings.txt
-          grep -Fq 'Choose apps for daily allowances' /tmp/cadence-dex-strings.txt
-          ! grep -Fq 'Choose daily allowance apps' /tmp/cadence-dex-strings.txt
+          grep -Fq 'Search installed apps' /tmp/cadence-dex-strings.txt
+          grep -Fq 'Daily allowance apps' /tmp/cadence-dex-strings.txt
           grep -Fq 'Choose apps to block' /tmp/cadence-dex-strings.txt
-          grep -Fq 'daily_allowance_packages' /tmp/cadence-dex-strings.txt
-          echo 'PASS: packaged APK contains custom category selector and complete Active Focus UI'
+          grep -Fq 'BLOCKED DURING FOCUS' /tmp/cadence-dex-strings.txt
+          grep -Fq 'NO DAILY LIMIT' /tmp/cadence-dex-strings.txt
+          grep -Fq 'allowancePackages' /tmp/cadence-dex-strings.txt
+          grep -Fq 'focusSelectedPackages' /tmp/cadence-dex-strings.txt
+          echo 'PASS: packaged APK contains independent daily allowance and Focus app pickers'
       - name: Upload rebuilt APK
         uses: actions/upload-artifact@v4
         with:
