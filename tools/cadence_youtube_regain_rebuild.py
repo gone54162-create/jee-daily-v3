@@ -39,6 +39,36 @@ dialog=r'''    private void showYoutubeChannelSearchDialog(){
         root.addView(status,m(-1,-2,0,dp(3),0,8));
         android.widget.ScrollView scroll=new android.widget.ScrollView(this);
         LinearLayout results=new LinearLayout(this);results.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout savedChannels=new LinearLayout(this);savedChannels.setOrientation(LinearLayout.VERTICAL);
+        try{
+            android.content.SharedPreferences mp=getSharedPreferences("youtube_productive_channel_meta_v1",0);
+            org.json.JSONObject all=new org.json.JSONObject(mp.getString("items","{}"));
+            java.util.Iterator<String> keys=all.keys();
+            if(keys.hasNext())savedChannels.addView(txt("YOUR STUDY CHANNELS",9,0xffcbb0e8,true),m(-1,-2,0,dp(4),0,7));
+            while(keys.hasNext()){
+                String key=keys.next();org.json.JSONObject meta=all.optJSONObject(key);if(meta==null)continue;
+                String savedTitle=meta.optString("title",key),savedThumb=meta.optString("thumb","");
+                LinearLayout savedRow=new LinearLayout(this);savedRow.setGravity(Gravity.CENTER_VERTICAL);
+                savedRow.setPadding(dp(9),dp(7),dp(9),dp(7));savedRow.setBackground(bg(0xff191620,12));
+                android.widget.ImageView savedAvatar=new android.widget.ImageView(this);
+                savedAvatar.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+                savedAvatar.setBackground(bg(0xff342640,dp(22)));
+                savedRow.addView(savedAvatar,m(dp(36),dp(36),0,0,dp(9),0));
+                TextView initial=txt(savedTitle.substring(0,1).toUpperCase(java.util.Locale.ROOT),14,0xffe2c9ff,true);
+                initial.setGravity(Gravity.CENTER);initial.setBackground(bg(0xff342640,dp(22)));
+                savedAvatar.setImageDrawable(initial.getBackground());
+                savedRow.addView(txt(savedTitle,11,WHITE,true),new LinearLayout.LayoutParams(0,-2,1));
+                savedRow.addView(txt("ADDED",8,0xffcbb0e8,true));
+                savedChannels.addView(savedRow,m(-1,-2,0,0,0,5));
+                if(!savedThumb.isEmpty())new Thread(()->{try{
+                    java.net.HttpURLConnection cc=(java.net.HttpURLConnection)new java.net.URL(savedThumb).openConnection();
+                    cc.setConnectTimeout(4500);cc.setReadTimeout(4500);java.io.InputStream ii=cc.getInputStream();
+                    android.graphics.Bitmap bb=android.graphics.BitmapFactory.decodeStream(ii);ii.close();cc.disconnect();
+                    if(bb!=null)savedAvatar.post(()->savedAvatar.setImageBitmap(bb));
+                }catch(Exception ignored){}}).start();
+            }
+        }catch(Exception ignored){}
+        if(savedChannels.getChildCount()>0)root.addView(savedChannels,m(-1,-2,0,0,0,8));
         scroll.addView(results);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         android.app.Dialog dialog=new android.app.Dialog(this);dialog.setContentView(root);
         android.webkit.WebView scraper=new android.webkit.WebView(this);
@@ -144,28 +174,28 @@ ev=r'''    private void evaluate(String pkg){
                 removeYoutubePrompt();
                 if(shorts){
                     String sr=CadenceEnforcement.productiveBlockingReason(this,pkg,true,false);
-                    if(sr!=null)launchYoutubeBlock(sr);return;
+                    if(sr!=null)launchBlock(pkg,sr);return;
                 }
                 if(isYoutubeHomeSelected()){openYoutubeSearch();return;}
                 lastBlockedPackage="";lastBlockedReason="";return;
             }
             removeYoutubePrompt();
             String nr=CadenceEnforcement.productiveBlockingReason(this,pkg,shorts,false);
-            if(nr!=null)launchYoutubeBlock(nr);else{lastBlockedPackage="";lastBlockedReason="";}
+            if(nr!=null)launchBlock(pkg,nr);else{lastBlockedPackage="";lastBlockedReason="";}
             return;
         }
         if(!pkg.equals(foregroundPackage))return;
         String reason=CadenceEnforcement.productiveBlockingReason(this,pkg,false,false);
         if(reason==null){lastBlockedPackage="";lastBlockedReason="";return;}
-        launchYoutubeBlock(reason);
+        launchBlock(pkg,reason);
     }
-    private void launchYoutubeBlock(String reason){
+    private void launchBlock(String packageName,String reason){
         long now=System.currentTimeMillis();
-        if(YOUTUBE.equals(lastBlockedPackage)&&reason.equals(lastBlockedReason)&&now-lastLaunchAt<1800L)return;
-        lastBlockedPackage=YOUTUBE;lastBlockedReason=reason;lastLaunchAt=now;
+        if(packageName.equals(lastBlockedPackage)&&reason.equals(lastBlockedReason)&&now-lastLaunchAt<1800L)return;
+        lastBlockedPackage=packageName;lastBlockedReason=reason;lastLaunchAt=now;
         try{
             Intent i=new Intent(this,CadenceBlockedActivity.class);
-            i.putExtra("blocked_app",YOUTUBE);i.putExtra("blocked_reason",reason);
+            i.putExtra("blocked_app",packageName);i.putExtra("blocked_reason",reason);
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
             startActivity(i);
         }catch(Exception ignored){}
