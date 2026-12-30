@@ -11,7 +11,7 @@ def span(src, signature):
         ch=src[i]
         if quoted:
             if escaped: escaped=False
-            elif ch=="\\\\": escaped=True
+            elif ch=="\\": escaped=True
             elif ch=='"': quoted=False
         elif ch=='"': quoted=True
         elif ch=="{": depth+=1
@@ -31,7 +31,7 @@ blocks=s[a:b]
 while "Choose apps to block" in blocks:
     pos=blocks.index("Choose apps to block")
     start=blocks.rfind("content.addView(",0,pos)
-    if start<0: start=blocks.rfind("\\n",0,pos)+1
+    if start<0: start=blocks.rfind("\n",0,pos)+1
     par=0; quoted=False; escaped=False; end=None
     for i in range(start,len(blocks)):
         ch=blocks[i]
@@ -70,7 +70,7 @@ helper='''
 '''
 if "private LinearLayout checklistGlassCard()" not in s:
     pos=s.rfind("}")
-    s=s[:pos]+helper+"\\n"+s[pos:]
+    s=s[:pos]+helper+"\n"+s[pos:]
 
 # Use glass tiles consistently across the complete Checklist page.
 for sig in [
