@@ -856,7 +856,7 @@ jobs:
           e=enf.read_text()
           getter='''    static boolean youtubeProductiveActive(Context c){return prefs(c).getBoolean("youtube_productive_active_v1",false);}'''
           e=replace_method(e,'static boolean youtubeProductiveActive(Context c)',getter)
-          if 'static void setYoutubeProductiveActive(Context c,boolean enabled)' not in e:
+          if 'static void setYoutubeProductiveActive(Context c,boolean' not in e:
               e=e.replace(getter,getter+'''
               static void setYoutubeProductiveActive(Context c,boolean enabled){
                   prefs(c).edit().putBoolean("youtube_productive_active_v1",enabled).apply();
