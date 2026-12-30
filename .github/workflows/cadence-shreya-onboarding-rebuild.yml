@@ -111,6 +111,13 @@ jobs:
           python3 tools/install_approved_shreya_art.py android-project
           test -s android-project/app/src/main/res/drawable-nodpi/shreya_pose_0.png
           test -s android-project/app/src/main/res/drawable-nodpi/shreya_pose_8.png
+      - name: Polish the supplied Penrose reference for the Android launcher icon
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet pillow
+          python3 -m py_compile tools/cadence_penrose_launcher_icon.py
+          python3 tools/cadence_penrose_launcher_icon.py
+          find android-project/app/src/main/res -path '*/ic_launcher*.png' -type f -print
       - name: Validate the four approved chapter environments
         run: |
           set -euo pipefail
