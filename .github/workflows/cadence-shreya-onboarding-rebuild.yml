@@ -456,8 +456,8 @@ jobs:
               assert token not in qa, f'legacy cinematic route/resource still in QA: {token}'
           assert 'renderCadenzaIntro()' in java and 'Hey! I\'m Shreya.' in java
           gradle=Path('android-project/app/build.gradle').read_text()
-          assert 'versionCode 100' in gradle and "versionName '2.00'" in gradle
-          print('PASS: 16 behaviour questions, 4 chapters, separate Shreya sprite, no cinematic cutscene routing; Cadence 2.00')
+          assert 'versionCode 101' in gradle and "versionName '2.01'" in gradle
+          print('PASS: 16 behaviour questions, 4 chapters, separate Shreya sprite, no cinematic cutscene routing; Cadence 2.01')
           PY
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
