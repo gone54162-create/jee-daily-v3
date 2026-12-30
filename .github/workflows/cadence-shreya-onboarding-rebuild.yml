@@ -538,6 +538,31 @@ jobs:
           assert 'versionCode 103' in g and "versionName '2.03'" in g
           print('PASS: final source-level checks for Blocks, allowance retention, Schedule tile, Progress and Competitive Exams onboarding')
           PY
+      - name: Fix exact Blocks card and preserve Checklist Progress slide
+        working-directory: android-project
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ../tools/cadence_v101_blocks_checklist_state_fix.py
+          python3 ../tools/cadence_v101_blocks_checklist_state_fix.py .
+          python3 - <<'PY'
+          from pathlib import Path
+          s=Path('app/src/main/java/com/jeedaily/v3/CadenceActivity.java').read_text()
+          def method(name):
+              a=s.index(name); b=s.index('    private ',a+len(name))
+              return s[a:b]
+          blocks=method('private void renderBlocks()')
+          checklist=method('private void renderJeeDaily()')
+          assert 'blockActionCard("Choose apps"' not in blocks
+          assert 'PERSONALISE YOUR BLOCK LIST' not in blocks
+          assert 'Daily app allowance' in blocks or 'allowance_apps' in blocks
+          assert 'SHORT-FORM FEEDS' in blocks
+          assert 'checklistActiveSlide=1;slides.setDisplayedChild(1)' in checklist
+          assert 'if(checklistActiveSlide==1)selectJee.run();else selectDaily.run();' in checklist
+          assert 'slides.setOnTouchListener' in checklist
+          g=Path('app/build.gradle').read_text()
+          assert 'versionCode 104' in g and "versionName '2.04'" in g
+          print('PASS: exact Blocks focus card removed, allowance/Shorts retained, Progress slide survives counter refresh.')
+          PY
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -576,6 +601,6 @@ jobs:
       - name: Upload rebuilt APK
         uses: actions/upload-artifact@v4
         with:
-          name: cadence-cadence-v2.03
+          name: cadence-cadence-v2.04
           path: android-project/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
