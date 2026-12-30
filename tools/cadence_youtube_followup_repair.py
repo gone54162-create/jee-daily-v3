@@ -62,17 +62,44 @@ if "private void returnToYoutubeHome()" not in s:
     if anchor not in s: raise SystemExit("launchBlock insertion point missing")
     s=s.replace(anchor,helper+"\n"+anchor,1)
 
+watch_guard=r'''    private boolean shouldBlockUnapprovedYoutubeWatch(boolean approved){
+        android.content.SharedPreferences prefs=getSharedPreferences("youtube_productive_runtime_v1",MODE_PRIVATE);
+        if(approved){
+            prefs.edit().remove("watch_pending_since").apply();
+            return false;
+        }
+        long now=System.currentTimeMillis();
+        long since=prefs.getLong("watch_pending_since",0L);
+        if(since<=0L||now<since){
+            prefs.edit().putLong("watch_pending_since",now).apply();
+            // Re-check after YouTube has had time to populate creator metadata in its accessibility tree.
+            handler.postDelayed(()->{if(YOUTUBE.equals(foregroundPackage))evaluate(YOUTUBE);},1900L);
+            return false;
+        }
+        return now-since>=1800L;
+    }
+    private void clearYoutubeWatchPending(){
+        getSharedPreferences("youtube_productive_runtime_v1",MODE_PRIVATE)
+            .edit().remove("watch_pending_since").apply();
+    }'''
+if "private boolean shouldBlockUnapprovedYoutubeWatch(boolean approved)" not in s:
+    anchor="    private void evaluate(String pkg)"
+    if anchor not in s: raise SystemExit("evaluate insertion anchor missing")
+    s=s.replace(anchor,watch_guard+"\n"+anchor,1)
+
 evaluate=r'''    private void evaluate(String pkg){
         if(pkg==null||pkg.isEmpty())return;
         if(YOUTUBE.equals(pkg)){
             boolean productive=CadenceEnforcement.youtubeProductiveActive(this);
             boolean shorts=isShortsPlayerVisible();
             if(shorts){
+                clearYoutubeWatchPending();
                 String shortsReason=CadenceEnforcement.productiveBlockingReason(this,pkg,true,false);
                 if(shortsReason!=null)launchBlock(pkg,shortsReason);
                 return;
             }
             if(!productive){
+                clearYoutubeWatchPending();
                 removeYoutubePrompt();
                 String normal=CadenceEnforcement.productiveBlockingReason(this,pkg,false,false);
                 if(normal!=null)launchBlock(pkg,normal);
@@ -84,11 +111,16 @@ evaluate=r'''    private void evaluate(String pkg){
             // Passing approved=false is fail-closed for every unapproved video.
             if(isYoutubeWatchPage()){
                 boolean approved=isApprovedYoutubeChannelVisible();
+                if(!shouldBlockUnapprovedYoutubeWatch(approved)){
+                    lastBlockedPackage="";lastBlockedReason="";
+                    return;
+                }
                 String reason=CadenceEnforcement.productiveBlockingReason(this,pkg,false,approved);
                 if(reason!=null)launchBlock(pkg,reason);
                 else{lastBlockedPackage="";lastBlockedReason="";}
                 return;
             }
+            clearYoutubeWatchPending();
             // Home, search results, channel pages and other discovery surfaces remain accessible.
             lastBlockedPackage="";lastBlockedReason="";
             return;
@@ -454,11 +486,14 @@ old_guard = '''            boolean policyBlocked=CadenceEnforcement.productiveBl
                 YOUTUBE.equals(pkg)&&isShortsPlayerVisible(),YOUTUBE.equals(pkg)&&isApprovedYoutubeChannelVisible())!=null;'''
 new_guard = '''            boolean youtubeShorts=YOUTUBE.equals(pkg)&&isShortsPlayerVisible();
             boolean youtubeWatch=YOUTUBE.equals(pkg)&&isYoutubeWatchPage();
+            boolean youtubeApproved=youtubeWatch&&isApprovedYoutubeChannelVisible();
             boolean policyBlocked;
             if(YOUTUBE.equals(pkg)&&CadenceEnforcement.youtubeProductiveActive(this)){
-                // Home, search and channel discovery are not playback and must remain usable.
-                policyBlocked=youtubeShorts||(youtubeWatch&&!isApprovedYoutubeChannelVisible());
+                // Keep the whole-window guard aligned with the same metadata grace period as evaluate().
+                boolean youtubeWatchBlocked=youtubeWatch&&shouldBlockUnapprovedYoutubeWatch(youtubeApproved);
+                policyBlocked=youtubeShorts||youtubeWatchBlocked;
             }else{
+                if(YOUTUBE.equals(pkg))clearYoutubeWatchPending();
                 policyBlocked=CadenceEnforcement.productiveBlockingReason(this,pkg,youtubeShorts,false)!=null;
             }'''
 if old_guard not in s:
@@ -482,4 +517,6 @@ policy=r'''    static String productiveBlockingReason(Context c,String packageNa
 e=replace_method(e,"static String productiveBlockingReason(Context c,String packageName,boolean shortsVisible,boolean approvedChannelVisible)",policy)
 E.write_text(e)
 
-print("PASS: Home/discovery surfaces allowed; unapproved watch pages return to YouTube Home; approved channels pass; tile layout repaired.")
+assert "shouldBlockUnapprovedYoutubeWatch" in s
+assert "watch_pending_since" in s
+print("PASS: Home/discovery allowed; approved playback gets metadata grace/recheck; unapproved playback still returns Home; Shorts remain immediate; tile layout repaired.")
