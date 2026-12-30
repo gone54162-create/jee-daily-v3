@@ -56,29 +56,32 @@ finished = ImageEnhance.Brightness(finished).enhance(1.015)
 res = PROJECT / "app" / "src" / "main" / "res"
 if not res.exists():
     raise SystemExit(f"Android res directory not found: {res}")
+# Create standard density launcher assets even when this project defines
+# its launcher exclusively through adaptive XML resources.
 targets = []
-for folder in res.glob("mipmap-*"):
+density_sizes = {
+    "mipmap-mdpi": 48, "mipmap-hdpi": 72, "mipmap-xhdpi": 96,
+    "mipmap-xxhdpi": 144, "mipmap-xxxhdpi": 192,
+}
+for folder_name, size in density_sizes.items():
+    folder = res / folder_name
+    folder.mkdir(parents=True, exist_ok=True)
     for name in ("ic_launcher.png", "ic_launcher_round.png"):
-        p = folder / name
-        if p.exists():
-            targets.append(p)
-# Adaptive icon foreground, where present, gets the same approved artwork
-# with comfortable safe-zone padding; the adaptive background stays untouched.
-for folder in res.glob("drawable*"):
-    p = folder / "ic_launcher_foreground.png"
-    if p.exists():
-        targets.append(p)
-if not targets:
-    raise SystemExit("No existing launcher icon resources found; refusing to silently miss the app icon.")
+        target = folder / name
+        finished.resize((size, size), Image.Resampling.LANCZOS).save(target, "PNG", optimize=True)
+        print(f"Created {target}")
+        targets.append(target)
 
-for target in targets:
-    if "foreground" in target.name:
+# Update adaptive foreground if this project supplies one as a raster image.
+for folder in res.glob("drawable*"):
+    target = folder / "ic_launcher_foreground.png"
+    if target.exists():
         canvas = Image.new("RGBA", (432, 432), (0, 0, 0, 0))
         art_fit = ImageOps.contain(finished, (330, 330), method=Image.Resampling.LANCZOS).convert("RGBA")
         canvas.alpha_composite(art_fit, ((432-art_fit.width)//2, (432-art_fit.height)//2))
         canvas.save(target, "PNG", optimize=True)
-    else:
-        size = Image.open(target).size
-        finished.resize(size, Image.Resampling.LANCZOS).save(target, "PNG", optimize=True)
-    print(f"Updated {target}")
+        print(f"Updated {target}")
+        targets.append(target)
+if not targets:
+    raise SystemExit("Failed to create launcher PNG assets.")
 print(f"Installed polished approved Penrose icon into {len(targets)} launcher resources.")
