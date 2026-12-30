@@ -310,8 +310,8 @@ s=re.sub(
 )
 
 # Ensure Focus chooser is not rendered anywhere in Blocks.
-_,_,blocks=span(s,"    private void renderBlocks()")
-blocks=s[span(s,"    private void renderBlocks()")[0]:span(s,"    private void renderBlocks()")[1]]
+ba,bb=span(s,"    private void renderBlocks()")
+blocks=s[ba:bb]
 assert 'show("focus_apps")' not in blocks, "Focus app picker entry still exists in Blocks"
 assert 'cadenceAppEntryCard("Daily app allowance"' in blocks, "Allowance entry card missing from Blocks"
 assert 'cadenceAppEntryCard("Choose apps to block"' in s, "Focus entry card not upgraded"
