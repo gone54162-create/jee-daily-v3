@@ -37,7 +37,7 @@ while "Choose apps to block" in blocks:
         ch=blocks[i]
         if quoted:
             if escaped: escaped=False
-            elif ch=="\\\\": escaped=True
+            elif ch=="\\": escaped=True
             elif ch=='"': quoted=False
             continue
         if ch=='"': quoted=True
