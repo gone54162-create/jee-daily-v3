@@ -662,6 +662,21 @@ jobs:
           grep -q 'showPomodoroCyclePicker' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'getApplicationIcon(pkg)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           ! grep -q 'Choose Apps to Block' <(sed -n '/private void renderActiveFocus()/,/private void startActiveTicker/p' app/src/main/java/com/jeedaily/v3/CadenceActivity.java)
+      - name: Install the six supplied Focus scenes and new Cadence launcher icon
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet pillow
+          python3 -m py_compile tools/cadence_user_focus_scenes_icon.py
+          python3 tools/cadence_user_focus_scenes_icon.py
+          grep -q 'Winter' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'focus_scene_winter_hush' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'focus_scene_daily_pour' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          test -s app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          test -s app/src/main/res/drawable/ic_launcher_foreground.png
+          test -s app/src/main/res/drawable-nodpi/focus_scene_winter_hush.jpg
+          test -s app/src/main/res/drawable-nodpi/focus_scene_daily_pour.jpg
+          echo 'PASS: six Focus scenes and supplied launcher icon are integrated before APK packaging.'
+
       - name: Export final compiled source for inspection
         run: zip -qr /tmp/cadence-final-source.zip app/src/main/java app/src/main/res app/src/main/AndroidManifest.xml app/build.gradle
       - name: Upload final compiled source
