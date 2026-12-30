@@ -437,6 +437,14 @@ jobs:
           python3 -m py_compile tools/cadence_cinematic_score_upgrade.py
           python3 tools/cadence_cinematic_score_upgrade.py android-project
           python3 tools/cadence_qa_intro.py
+      - name: Implement the Chapter 1 Bedroom cinematic
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/cadence_bedroom_cinematic.py
+          python3 tools/cadence_bedroom_cinematic.py android-project
+          grep -q 'private void launchBedroomCutscene' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'class BedroomAnalysisView' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          test -s android-project/app/src/main/res/raw/shreya_bedroom_score.wav
           python3 - <<'PY'
           from pathlib import Path
           from PIL import Image
@@ -471,8 +479,8 @@ jobs:
               assert track.is_file() and track.stat().st_size>1000000
 
           gradle=Path('android-project/app/build.gradle').read_text()
-          assert 'versionCode 104' in gradle and "versionName '2.04'" in gradle
-          print('PASS: 16 behaviour questions, 4 chapters, separate Shreya sprite, no cinematic cutscene routing; Cadence 2.04')
+          assert 'versionCode 105' in gradle and "versionName '2.05'" in gradle
+          print('PASS: 16 behaviour questions, four chapters, separate Shreya sprite, Bedroom cinematic routed after question 4; Cadence 2.05')
           PY
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
