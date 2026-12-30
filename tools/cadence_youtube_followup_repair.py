@@ -89,7 +89,7 @@ evaluate=r'''    private void evaluate(String pkg){
                 else{lastBlockedPackage="";lastBlockedReason="";}
                 return;
             }
-            // Search, channel pages and Home remain accessible for discovery.
+            // Home, search results, channel pages and other discovery surfaces remain accessible.
             lastBlockedPackage="";lastBlockedReason="";
             return;
         }
