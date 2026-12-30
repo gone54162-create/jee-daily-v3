@@ -856,7 +856,8 @@ jobs:
           grep -Fq 'youtube_productive_channels_v1' /tmp/cadence-dex-strings.txt
           grep -Fq 'youtube_productive_restricted' /tmp/cadence-dex-strings.txt
           grep -Fq 'PRODUCTIVE ON' /tmp/cadence-dex-strings.txt
-          grep -Fq 'Manage allowed YouTube channels' /tmp/cadence-dex-strings.txt
+          grep -Fq 'YouTube Productive Mode' /tmp/cadence-dex-strings.txt
+          grep -Fq 'Search YouTube channels' /tmp/cadence-dex-strings.txt
           echo 'PASS: packaged APK contains independent daily allowance and Focus app pickers plus YouTube Productive Mode.'
       - name: Upload rebuilt APK
         uses: actions/upload-artifact@v4
