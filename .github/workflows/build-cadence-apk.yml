@@ -563,7 +563,7 @@ jobs:
 
       - name: Fetch the exact approved Shreya pose atlas
         run: |
-          curl --fail --location --retry 3 --retry-all-errors 'https://github.com/user-attachments/assets/3cf51544-531b-4c86-9ea1-622e96466804' -o tools/shreya-approved-3x3.png
+          curl --fail --location --retry 3 --retry-all-errors 'https://github.com/user-attachments/assets/51c2a1dc-255b-40bb-ac0e-3d2d788e2d27' -o tools/shreya-approved-3x3.png
           python3 -m pip install --quiet pillow
           python3 - <<'PY'
           from PIL import Image
