@@ -161,7 +161,7 @@ home=r'''    private boolean isYoutubeHomeSelected(){
                 CharSequence tx=n.getText(),cd=n.getContentDescription();
                 String label=((tx==null?"":tx.toString())+" "+(cd==null?"":cd.toString())).trim().toLowerCase(java.util.Locale.ROOT);
                 String id=n.getViewIdResourceName();String rid=id==null?"":id.toLowerCase(java.util.Locale.ROOT);
-                boolean selected=n.isSelected()||n.isChecked()||n.isActivated();
+                boolean selected=n.isSelected()||n.isChecked();
                 if(selected&&((label.equals("home")||label.equals("home tab")||label.equals("home button"))||rid.contains("home")))return true;
                 for(int i=0;i<n.getChildCount();i++){AccessibilityNodeInfo child=n.getChild(i);if(child!=null)q.addLast(child);}
             }catch(Exception ignored){}
