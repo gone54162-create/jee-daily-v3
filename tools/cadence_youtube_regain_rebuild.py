@@ -174,6 +174,15 @@ dialog=r'''    private void renderYoutubeProductive(){
         TextView orb=txt("◈",23,0xffd8b8fa,true);status.addView(orb,m(dp(34),dp(34),0,0,dp(10),0));
         LinearLayout state=new LinearLayout(this);state.setOrientation(LinearLayout.VERTICAL);state.addView(txt(channels.isEmpty()?"READY TO SET UP":"CHANNEL WHITELIST",9,0xffd7b8f4,true));
         state.addView(txt(channels.size()+" approved "+(channels.size()==1?"channel":"channels"),13,WHITE,true),m(-1,-2,0,3,0,0));status.addView(state,new LinearLayout.LayoutParams(0,-2,1));content.addView(status,m(-1,-2,0,0,0,15));
+        android.widget.Switch modeSwitch=new android.widget.Switch(this);
+        modeSwitch.setText("Productive Mode");modeSwitch.setTextColor(WHITE);
+        modeSwitch.setChecked(CadenceEnforcement.youtubeProductiveActive(this));
+        modeSwitch.setOnCheckedChangeListener((button,enabled)->{
+            CadenceEnforcement.setYoutubeProductiveActive(this,enabled);
+            CadenceUiSounds.play(this,"select");
+            android.widget.Toast.makeText(this,enabled?"YouTube Productive Mode on":"YouTube Productive Mode off",android.widget.Toast.LENGTH_SHORT).show();
+        });
+        status.addView(modeSwitch,m(-2,dp(48),dp(8),0,0,0));
         LinearLayout tile=new LinearLayout(this);tile.setGravity(Gravity.CENTER_VERTICAL);tile.setPadding(dp(15),dp(13),dp(13),dp(13));
         android.graphics.drawable.GradientDrawable gd=bg(0xff211a2b,17);gd.setStroke(dp(1),0xff72558e);tile.setBackground(gd);
         TextView plus=txt("＋",23,0xffdfc5ff,true);plus.setGravity(Gravity.CENTER);plus.setBackground(bg(0xff39284a,dp(14)));tile.addView(plus,m(dp(43),dp(43),0,0,dp(12),0));
@@ -236,7 +245,7 @@ dialog=r'''    private void renderYoutubeProductive(){
             String q=query.getText().toString().trim();
             if(q.length()>1){if(pending[0]!=null)debounce.removeCallbacks(pending[0]);
                 int ticket=generation.incrementAndGet();status.setText("Searching YouTube channels…");
-                searchYoutubeChannels(q,ticket,generation,results,status);}
+                searchYoutubeChannels(q,ticket,generation,results,status,dialog);}
             return true;
         });
         close.setOnClickListener(v->dialog.dismiss());
@@ -275,7 +284,7 @@ ev=r'''    private void evaluate(String pkg){
             boolean shorts=isShortsPlayerVisible(),watch=isYoutubeWatchPage();
             boolean approved=productive&&isApprovedYoutubeChannelVisible();
             if(productive){
-                if(watch){if(approved)removeYoutubePrompt();else showYoutubeChannelPrompt();return;}
+                /* Watch pages remain available; only Shorts and Home are restricted. */
                 removeYoutubePrompt();
                 if(shorts){
                     String sr=CadenceEnforcement.productiveBlockingReason(this,pkg,true,false);
@@ -329,6 +338,11 @@ event=r'''    @Override public void onAccessibilityEvent(AccessibilityEvent e){
             }
         }
         if(YOUTUBE.equals(foregroundPackage)&&YOUTUBE.equals(pkg)){
+            if(CadenceEnforcement.youtubeProductiveActive(this)&&type==AccessibilityEvent.TYPE_VIEW_CLICKED){
+                String clicked=e.getText()==null?"":e.getText().toString().toLowerCase(java.util.Locale.ROOT);
+                CharSequence description=e.getContentDescription();if(description!=null)clicked=clicked+" "+description.toString().toLowerCase(java.util.Locale.ROOT);
+                if(clicked.equals("home")||clicked.contains("home tab")||clicked.contains("home button"))handler.postDelayed(()->{if(YOUTUBE.equals(foregroundPackage)&&CadenceEnforcement.youtubeProductiveActive(this))openYoutubeSearch();},100L);
+            }
             if(type==AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED||type==AccessibilityEvent.TYPE_VIEW_SELECTED||
                type==AccessibilityEvent.TYPE_VIEW_CLICKED||type==AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)
                 handler.postDelayed(()->{if(YOUTUBE.equals(foregroundPackage))evaluate(YOUTUBE);},220L);
@@ -367,6 +381,8 @@ assert "youtubei/v1/search" in A.read_text() and "EgIQAg==" in A.read_text()
 assert "Add channel" in A.read_text() and "collectYoutubeChannels" in A.read_text()
 assert "CHANNEL WHITELIST" in A.read_text() and "youtube_productive_channel_meta_v1" in A.read_text()
 assert "Referer" in A.read_text()
+assert "setYoutubeProductiveActive(this,enabled)" in A.read_text()
+assert "Watch pages remain available" in S.read_text()
 assert "TextWatcher" in A.read_text() and "youtube_productive_channel_meta_v1" in A.read_text()
 assert "if(isYoutubeHomeSelected())" in S.read_text()
 assert "if(watch)" in S.read_text() and "versionCode 112" in gs
