@@ -194,11 +194,11 @@ avatar_helper=r'''    private void resolveYoutubeAvatar(String channel,android.w
                 while((count=input.read(buffer))!=-1)bytes.write(buffer,0,count);
                 input.close();
                 String html=bytes.toString("UTF-8");
-                java.util.regex.Matcher m=java.util.regex.Pattern.compile("<meta[^>]+property=[\\"']og:image[\\"'][^>]+content=[\\"']([^\\"']+)",java.util.regex.Pattern.CASE_INSENSITIVE).matcher(html);
+                java.util.regex.Matcher m=java.util.regex.Pattern.compile("<meta[^>]+property=[\\x22']og:image[\\x22'][^>]+content=[\\x22']([^\\x22']+)",java.util.regex.Pattern.CASE_INSENSITIVE).matcher(html);
                 String imageUrl="";
                 if(m.find())imageUrl=m.group(1);
                 if(imageUrl.isEmpty()){
-                    m=java.util.regex.Pattern.compile("\\"avatar\\".{0,1200}?\\"url\\"\\s*:\\s*\\"(https?:\\\\/\\\\/[^\\"]+)",java.util.regex.Pattern.CASE_INSENSITIVE|java.util.regex.Pattern.DOTALL).matcher(html);
+                    m=java.util.regex.Pattern.compile("\\x22avatar\\x22.{0,1200}?\\x22url\\x22\\s*:\\s*\\x22(https?:\\\\/\\\\/[^\\x22]+)",java.util.regex.Pattern.CASE_INSENSITIVE|java.util.regex.Pattern.DOTALL).matcher(html);
                     if(m.find())imageUrl=m.group(1).replace("\\\\/","/");
                 }
                 imageUrl=imageUrl.replace("&amp;","&").replace("\\u0026","&");
