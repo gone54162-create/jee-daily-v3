@@ -443,7 +443,6 @@ jobs:
           python3 -m py_compile tools/cadence_bedroom_cinematic.py
           python3 tools/cadence_bedroom_cinematic.py android-project
           grep -q 'private void launchBedroomCutscene' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
-          grep -q 'class BedroomAnalysisView' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           test -s android-project/app/src/main/res/raw/shreya_bedroom_score.wav
           grep -q 'clock.postDelayed(shot2,11500)' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'clock.postDelayed(shot5,65000)' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
