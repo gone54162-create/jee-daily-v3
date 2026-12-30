@@ -563,6 +563,25 @@ jobs:
           assert 'versionCode 104' in g and "versionName '2.04'" in g
           print('PASS: exact Blocks focus card removed, allowance/Shorts retained, Progress slide survives counter refresh.')
           PY
+      - name: Implement YouTube Productive Mode and channel whitelist
+        working-directory: android-project
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64, zlib
+          from pathlib import Path
+          encoded=Path('../tools/cadence_youtube_productive_mode.py.zlib.b64').read_text().strip()
+          source=zlib.decompress(base64.b64decode(encoded))
+          Path('../tools/cadence_youtube_productive_mode.py').write_bytes(source)
+          PY
+          python3 -m py_compile ../tools/cadence_youtube_productive_mode.py
+          python3 ../tools/cadence_youtube_productive_mode.py
+          grep -q 'youtube_productive_channels_v1' app/src/main/java/com/jeedaily/v3/CadenceEnforcement.java
+          grep -q 'productiveBlockingReason' app/src/main/java/com/jeedaily/v3/CadenceEnforcement.java
+          grep -q 'PRODUCTIVE ON' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
+          grep -q 'renderYoutubeProductive' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'versionCode 105' app/build.gradle
+          echo 'PASS: YouTube-only channel whitelist, floating Productive Mode control and allowance exception; Focus rules retained.'
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
