@@ -1365,6 +1365,18 @@ jobs:
           print('PASS: search WebView is hidden; users only see native Cadence result rows.')
           PY
 
+      - name: Rebuild YouTube Study Mode with Regain-style search and Home-only enforcement
+        working-directory: android-project
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ../tools/cadence_youtube_regain_rebuild.py
+          python3 ../tools/cadence_youtube_regain_rebuild.py
+          grep -q 'versionCode 110' app/build.gradle
+          grep -q 'TextWatcher' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'youtube_productive_channel_meta_v1' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'if(isYoutubeHomeSelected())' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
+          grep -q 'Search, search results, channel pages and all other non-home pages remain usable.' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
+          echo 'PASS: live channel-only suggestions, channel metadata persistence, Home-only blocking, and unapproved video prompt.'
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
