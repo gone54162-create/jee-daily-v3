@@ -82,9 +82,14 @@ if method_start<0: raise RuntimeError("Focus environment page not found")
 method_end=s.find("\n    private void ",method_start+10)
 if method_end<0: raise RuntimeError("Could not locate end of Focus environment page")
 method=s[method_start:method_end]
-scene_start=method.find('        content.addView(section("01  ·  SCENES")')
-own_start=method.find("        LinearLayout own=card();",scene_start)
-if scene_start<0 or own_start<0: raise RuntimeError("Scene chooser anchors not found")
+# Find the scene grid by its theme declaration. The section heading may
+# be reformatted by earlier pipeline passes, so do not depend on exact text.
+themes_start=method.find("        String[] themes=")
+own_start=method.find("        LinearLayout own=card();")
+if themes_start<0 or own_start<0 or own_start<=themes_start:
+    raise RuntimeError("Could not safely locate scene chooser and custom-wallpaper boundary")
+section_start=method.rfind("        content.addView(section(",0,themes_start)
+scene_start=section_start if section_start>=0 else method.rfind("\\n",0,themes_start)+1
 scene_code=r'''        content.addView(section("01  ·  SCENES"),m(-1,-2,0,0,0,8));
         String[] themes={"Winter's Hush","The Quiet Chapter","Fernhaven","Stillwater","After the Bell","The Daily Pour"};
         int[] sceneIds={R.drawable.focus_scene_winter_hush,R.drawable.focus_scene_quiet_chapter,
