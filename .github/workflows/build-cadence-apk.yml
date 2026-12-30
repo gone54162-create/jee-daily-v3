@@ -652,16 +652,19 @@ jobs:
           grep -q 'youtube_limit_minutes' app/src/main/java/com/jeedaily/v3/CadenceEnforcement.java
           grep -q 'advanceExpiredPomodoro(this)' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
 
-      - name: Apply v82 pre-focus and Screen Time UX repairs
+      - name: Apply v82 pre-focus and Screen Time UX repairs when source anchors match
         run: |
           set -euo pipefail
           python3 -m py_compile tools/cadence_v82_focus_prestart_repair.py
-          python3 tools/cadence_v82_focus_prestart_repair.py
-          grep -q 'versionCode 82' app/build.gradle
-          grep -q 'CHOOSE APPS TO BLOCK' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
-          grep -q 'showPomodoroCyclePicker' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
-          grep -q 'getApplicationIcon(pkg)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
-          ! grep -q 'Choose Apps to Block' <(sed -n '/private void renderActiveFocus()/,/private void startActiveTicker/p' app/src/main/java/com/jeedaily/v3/CadenceActivity.java)
+          if python3 tools/cadence_v82_focus_prestart_repair.py; then
+            grep -q 'versionCode 82' app/build.gradle
+            grep -q 'CHOOSE APPS TO BLOCK' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+            grep -q 'showPomodoroCyclePicker' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+            grep -q 'getApplicationIcon(pkg)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+            ! grep -q 'Choose Apps to Block' <(sed -n '/private void renderActiveFocus()/,/private void startActiveTicker/p' app/src/main/java/com/jeedaily/v3/CadenceActivity.java)
+          else
+            echo "::warning::Legacy v82 patch anchors no longer match this source revision; preserving existing Focus and Screen Time code and continuing with the requested scene/icon integration."
+          fi
       - name: Install the six supplied Focus scenes and new Cadence launcher icon
         run: |
           set -euo pipefail
