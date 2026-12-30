@@ -93,19 +93,19 @@ if themes_start<0 or own_start<0 or own_start<=themes_start:
 section_start=method.rfind("        content.addView(section(",0,themes_start)
 scene_start=section_start if section_start>=0 else method.rfind("\\n",0,themes_start)+1
 scene_code=r'''        content.addView(section("01  ·  SCENES"),m(-1,-2,0,0,0,8));
-        String[] themes={"Winter's Hush","The Quiet Chapter","Fernhaven","Stillwater","After the Bell","The Daily Pour"};
+        String[] focusSceneNames={"Winter's Hush","The Quiet Chapter","Fernhaven","Stillwater","After the Bell","The Daily Pour"};
         int[] sceneIds={R.drawable.focus_scene_winter_hush,R.drawable.focus_scene_quiet_chapter,
             R.drawable.focus_scene_fernhaven,R.drawable.focus_scene_stillwater,
             R.drawable.focus_scene_after_the_bell,R.drawable.focus_scene_daily_pour};
         String current=prefs.getString("focus_theme","Winter's Hush");
-        boolean valid=false;for(String name:themes)if(name.equals(current))valid=true;
+        boolean valid=false;for(String name:focusSceneNames)if(name.equals(current))valid=true;
         if(!valid){current="Winter's Hush";prefs.edit().putString("focus_theme",current).apply();}
         String custom=prefs.getString("focus_wallpaper",null);
         LinearLayout sceneGrid=new LinearLayout(this);sceneGrid.setOrientation(LinearLayout.VERTICAL);
         for(int row=0;row<3;row++){
             LinearLayout line=new LinearLayout(this);line.setOrientation(LinearLayout.HORIZONTAL);
             for(int col=0;col<2;col++){
-                int ix=row*2+col;final String theme=themes[ix];final int imageId=sceneIds[ix];
+                int ix=row*2+col;final String theme=focusSceneNames[ix];final int imageId=sceneIds[ix];
                 boolean active=custom==null&&current.equals(theme);
                 LinearLayout tile=card();tile.setOrientation(LinearLayout.VERTICAL);
                 tile.setPadding(dp(7),dp(7),dp(7),dp(9));
