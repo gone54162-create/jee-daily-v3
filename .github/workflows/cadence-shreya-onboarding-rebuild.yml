@@ -456,8 +456,17 @@ jobs:
               assert token not in qa, f'legacy cinematic route/resource still in QA: {token}'
           assert 'renderCadenzaIntro()' in java and 'Hey! I\'m Shreya.' in java
           assert 'shreyaAvatarFrame("welcome",260,300)' in java
+          qa_script=Path('tools/cadence_qa_screen_rebuild.py').read_text()
+          assert 'CadenceQuestionScore.play(this,scoreStyles[step])' in qa_script
+          assert 'CadenceQuestionScore.stop()' in qa_script
+          assert 'CadenceQuestionScore.java' in qa_script
+          score=Path('android-project/app/src/main/java/com/jeedaily/v3/CadenceQuestionScore.java')
+          assert score.is_file() and 'setDuration(1050)' in score.read_text()
+          for mood in ('calm','playful','intense'):
+              assert (Path('android-project/app/src/main/res/raw')/f'cadence_score_{mood}.wav').is_file()
+
           gradle=Path('android-project/app/build.gradle').read_text()
-          assert 'versionCode 101' in gradle and "versionName '2.01'" in gradle
+          assert 'versionCode 102' in gradle and "versionName '2.02'" in gradle
           print('PASS: 16 behaviour questions, 4 chapters, separate Shreya sprite, no cinematic cutscene routing; Cadence 2.01')
           PY
       - name: Set up Gradle
