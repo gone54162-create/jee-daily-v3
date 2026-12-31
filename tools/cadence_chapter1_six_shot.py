@@ -3,15 +3,23 @@ import re, shutil
 
 root=Path(".")
 project=root/"android-project" if (root/"android-project").is_dir() else root
-assets=root/"chapter1-assets"
 dest=project/"app/src/main/res/drawable-nodpi"
 dest.mkdir(parents=True,exist_ok=True)
+from PIL import Image
+source_images=[
+    root/"art/onboarding/storyboards/file_000000001bdc9211ba9ceb599d4e213e.png",
+    root/"art/onboarding/storyboards/file_00000000d0d092119d01a4d6caf171ac.png",
+    root/"art/onboarding/storyboards/file_00000000e7409211800947033b115997.png",
+    root/"art/onboarding/storyboards/file_00000000ece4921190f89ddbe48ab9d9.png",
+    root/"art/onboarding/backgrounds/chapter_1_bedroom.png",
+    root/"art/onboarding/backgrounds/chapter_2_classroom.png",
+]
 names=["ch1_01_establishing.jpg","ch1_02_study_desk.jpg","ch1_03_phone_closeup.jpg","ch1_04_bed_window.jpg","ch1_05_reverse_angle.jpg","ch1_06_closing_transition.jpg"]
-for name in names:
-    src=assets/name
+for src,name in zip(source_images,names):
     if not src.is_file() or src.stat().st_size<10000:
-        raise SystemExit(f"Missing or invalid Chapter 1 image: {src}")
-    shutil.copy2(src,dest/name)
+        raise SystemExit(f"Missing or invalid committed Chapter 1 artwork: {src}")
+    with Image.open(src) as im:
+        im.convert("RGB").save(dest/name,"JPEG",quality=94,optimize=True)
 
 p=project/"app/src/main/java/com/jeedaily/v3/CadenceActivity.java"
 s=p.read_text()
