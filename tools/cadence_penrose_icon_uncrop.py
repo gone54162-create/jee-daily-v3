@@ -5,7 +5,7 @@ from PIL import Image, ImageEnhance, ImageFilter, ImageOps, ImageDraw
 
 ROOT=Path(__file__).resolve().parents[1]
 SOURCE=ROOT/"tools"/"cadence_penrose_icon.jpg.b64"
-RES=Path("android-project/app/src/main/res")
+RES=Path("app/src/main/res")
 if not SOURCE.exists(): raise SystemExit("approved Penrose source missing")
 original=Image.open(BytesIO(base64.b64decode(SOURCE.read_text().strip(),validate=True))).convert("RGB")
 if original.width<128 or original.height<128: raise SystemExit("Penrose source unexpectedly small")
