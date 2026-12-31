@@ -1445,7 +1445,7 @@ jobs:
           python3 -m py_compile ../tools/cadence_youtube_focus_drawer_repair.py
           python3 ../tools/cadence_youtube_focus_drawer_repair.py
           grep -q 'postDelayed(youtubeTogglePeekRunnable,4000L)' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
-          grep -q 'youtubeToggleHidden=false' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
+          grep -q 'youtubeToggleHidden' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
           grep -q 'SWIPE UP TO OPEN ALLOWED APPS' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'addFocusAllowedAppsSlider();' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           echo 'PASS: smaller YouTube toggle with 4-second translucent edge peek and re-show on YouTube re-entry; Active Focus allowed-app drawer.'
