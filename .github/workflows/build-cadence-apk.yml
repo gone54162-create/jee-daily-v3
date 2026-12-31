@@ -677,6 +677,26 @@ jobs:
           test -s app/src/main/res/drawable-nodpi/focus_scene_daily_pour.jpg
           echo 'PASS: six Focus scenes and supplied launcher icon are integrated before APK packaging.'
 
+      - name: Download the six Chapter 1 backgrounds from the approved Issue 7 upload
+        run: |
+          set -euo pipefail
+          mkdir -p chapter1-assets
+          curl -fLsS 'https://github.com/user-attachments/assets/c2cd8a77-b8a4-4ee6-a991-4ccf0c06eb8f' -o chapter1-assets/ch1_01_establishing.jpg
+          curl -fLsS 'https://github.com/user-attachments/assets/a976b235-cf55-4966-a3c1-ee177d158519' -o chapter1-assets/ch1_02_study_desk.jpg
+          curl -fLsS 'https://github.com/user-attachments/assets/6067b34e-eb54-45e3-ad2d-075c608f965c' -o chapter1-assets/ch1_03_phone_closeup.jpg
+          curl -fLsS 'https://github.com/user-attachments/assets/e9ffa13f-b0d6-4322-8b54-6adfa583324a' -o chapter1-assets/ch1_04_bed_window.jpg
+          curl -fLsS 'https://github.com/user-attachments/assets/9b9cd149-2c87-427a-a746-f6c8441994e4' -o chapter1-assets/ch1_05_reverse_angle.jpg
+          curl -fLsS 'https://github.com/user-attachments/assets/350f0486-7cc0-440b-8e5c-92a84b66eb3e' -o chapter1-assets/ch1_06_closing_transition.jpg
+          test "$(find chapter1-assets -type f | wc -l)" -eq 6
+          for f in chapter1-assets/*; do test "$(stat -c%s "$f")" -gt 10000; done
+
+      - name: Integrate the six-shot Chapter 1 cutscene only
+        run: |
+          python3 -m py_compile tools/cadence_chapter1_six_shot.py
+          python3 tools/cadence_chapter1_six_shot.py
+          grep -q 'chapter1Shot' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'ch1_06_closing_transition' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+
       - name: Export final compiled source for inspection
         run: zip -qr /tmp/cadence-final-source.zip app/src/main/java app/src/main/res app/src/main/AndroidManifest.xml app/build.gradle
       - name: Upload final compiled source
