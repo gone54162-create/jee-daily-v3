@@ -394,7 +394,7 @@ m=re.search(r"versionCode\s+(\d+)",gradle)
 if not m: raise SystemExit("Gradle versionCode missing")
 next_code=int(m.group(1))+1
 gradle=gradle[:m.start()]+f"versionCode {next_code}"+gradle[m.end():]
-gradle=re.sub(r"versionName\\s+['\\\"][^'\\\"]+['\\\"]",f"versionName '1.{next_code%100:02d}'",gradle,count=1)
+gradle=re.sub(r"versionName\s+['\"][^'\"]+['\"]",f"versionName '1.{next_code%100:02d}'",gradle,count=1)
 g.write_text(gradle,encoding="utf-8")
 
 SERVICE.write_text(s,encoding="utf-8")
