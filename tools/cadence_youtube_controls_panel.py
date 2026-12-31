@@ -345,7 +345,7 @@ if "String identity=currentYoutubeCreatorIdentity();" not in s:
             if(!url.isEmpty()){int ua=url.lastIndexOf('@');String urlHandle=ua>=0?url.substring(ua):"";if(label.startsWith("@")&&!urlHandle.isEmpty()&&label.equalsIgnoreCase(urlHandle))return true;}
         }
         return false;
-    }''
+    }'''
     s=replace_method(s,"private boolean isApprovedYoutubeChannelVisible()",approved)
 
 # Make turning Productive Mode OFF clear every sub-mode. Turning it ON does not
