@@ -2,6 +2,12 @@ name: Build Cadence V4 APK
 # Rebuild after persisted Penrose repairs; validate Shreya PCM-to-WAV synthesis before APK compilation.
 
 on:
+  push:
+    branches:
+      - v4/chapter1-six-shot-safe
+  pull_request:
+    branches:
+      - v4/onboarding-cinematic-rebuild-safe
   workflow_dispatch:
 
 permissions:
