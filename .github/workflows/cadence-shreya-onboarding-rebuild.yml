@@ -1438,6 +1438,17 @@ jobs:
           grep -q 'MotionEvent.ACTION_MOVE' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
           grep -q 'getApplicationIcon' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
           echo 'PASS: draggable app-icon toggle and temporary hide behaviour applied.'
+      - name: Apply compact YouTube idle-peek and Active Focus allowed-app drawer
+        working-directory: android-project
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ../tools/cadence_youtube_focus_drawer_repair.py
+          python3 ../tools/cadence_youtube_focus_drawer_repair.py
+          grep -q 'postDelayed(youtubeTogglePeekRunnable,4000L)' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
+          grep -q 'youtubeToggleHidden=false' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
+          grep -q 'SWIPE UP TO OPEN ALLOWED APPS' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          grep -q 'addFocusAllowedAppsSlider();' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          echo 'PASS: smaller YouTube toggle with 4-second translucent edge peek and re-show on YouTube re-entry; Active Focus allowed-app drawer.'
       - name: Apply only the requested Focus scenes and launcher icon
         working-directory: android-project
         run: |
@@ -1499,7 +1510,7 @@ jobs:
           mkdir -p /tmp/cadence-dex-check
           unzip -oq "$APK" 'classes*.dex' -d /tmp/cadence-dex-check
           cat /tmp/cadence-dex-check/classes*.dex | strings > /tmp/cadence-dex-strings.txt
-          for marker in 'Search installed apps' 'Daily allowance apps' 'Choose apps to block' 'BLOCKED DURING FOCUS' 'NO DAILY LIMIT' 'allowancePackages' 'focusSelectedPackages' 'youtube_productive_channels_v1' 'youtube_productive_restricted' 'YouTube Productive Mode' 'Block Recommendations' 'Block Sidebars' 'Block Homepage' 'Add channel' 'youtubei/v1/search' 'HIDE ICON UNTIL YOUTUBE REOPENS' 'block_recommendations' 'block_sidebars' 'block_homepage' 'hideYoutubeToggleTemporarily'; do
+          for marker in 'Search installed apps' 'Daily allowance apps' 'Choose apps to block' 'BLOCKED DURING FOCUS' 'NO DAILY LIMIT' 'allowancePackages' 'focusSelectedPackages' 'youtube_productive_channels_v1' 'youtube_productive_restricted' 'YouTube Productive Mode' 'Block Recommendations' 'Block Sidebars' 'Block Homepage' 'Add channel' 'youtubei/v1/search' 'HIDE ICON UNTIL YOUTUBE REOPENS' 'block_recommendations' 'block_sidebars' 'block_homepage' 'hideYoutubeToggleTemporarily' 'SWIPE UP TO OPEN ALLOWED APPS' 'ALLOWED APPS' 'postDelayed' 'youtubeToggleHidden=false'; do
             if grep -Fq "$marker" /tmp/cadence-dex-strings.txt; then
               echo "PASS: packaged DEX contains $marker"
             else
