@@ -124,16 +124,7 @@ if "private void hideYoutubeToggleTemporarily()" not in s:
     if anchor not in s: raise SystemExit("controls cleanup anchor missing")
     s=s.replace(anchor,helper+anchor,1)
 
-# Add HIDE ICON alongside the panel close control.
-needle='''        close.setOnClickListener(v->removeYoutubeControls());'''
-if needle in s and "hideYoutubeToggleTemporarily();" not in s:
-    replacement=r'''        close.setOnClickListener(v->removeYoutubeControls());
-        TextView hide=new TextView(this);hide.setText("HIDE ICON UNTIL YOUTUBE REOPENS");
-        hide.setGravity(Gravity.CENTER);hide.setTextColor(0xffcbb2e4);hide.setTextSize(10);
-        hide.setTypeface(null,android.graphics.Typeface.BOLD);
-        panel.addView(hide,new LinearLayout.LayoutParams(-1,dp(34)));
-        hide.setOnClickListener(v->hideYoutubeToggleTemporarily());'''
-    s=s.replace(needle,replacement,1)
+# Automatic edge-peek replaces the old manual hide-until-reopen row.
 
 # Never block a watch page when YouTube has not exposed a reliable creator identity.
 # This avoids false-positive blocks of approved channels while the page is still loading.
@@ -141,25 +132,21 @@ watch_sig="private boolean shouldBlockUnapprovedYoutubeWatch(boolean approved)"
 if watch_sig in s:
     repl=r'''    private boolean shouldBlockUnapprovedYoutubeWatch(boolean approved){
         android.content.SharedPreferences prefs=getSharedPreferences("youtube_productive_runtime_v1",MODE_PRIVATE);
-        if(approved){
-            prefs.edit().remove("watch_pending_since").apply();
-            return false;
-        }
+        if(approved){prefs.edit().remove("watch_pending_since").apply();return false;}
         String identity="";
-        try{identity=currentYoutubeChannelLabel();}catch(Exception ignored){}
+        try{identity=currentYoutubeCreatorIdentity();}catch(Exception ignored){}
         if(identity==null||identity.trim().isEmpty()){
             prefs.edit().remove("watch_pending_since").apply();
             return false;
         }
-        long now=System.currentTimeMillis();
-        long since=prefs.getLong("watch_pending_since",0L);
+        long now=System.currentTimeMillis();long since=prefs.getLong("watch_pending_since",0L);
         if(since<=0L||now<since){
             prefs.edit().putLong("watch_pending_since",now).apply();
             handler.postDelayed(()->{if(YOUTUBE.equals(foregroundPackage))evaluate(YOUTUBE);},850L);
             return false;
         }
         return now-since>=800L;
-    }'''
+    }
     s=replace_method(s,watch_sig,repl)
 
 # When YouTube is entered again, clear a prior temporary hide before showing the icon.
