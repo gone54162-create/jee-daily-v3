@@ -54,7 +54,8 @@ method=r'''    private void updateYoutubeProductiveButton(){
             android.view.View icon=existing.getChildAt(0);
             if(icon instanceof android.widget.ImageView){
                 android.graphics.drawable.GradientDrawable frame=new android.graphics.drawable.GradientDrawable();
-                frame.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+                frame.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+                frame.setCornerRadius(dp(13));
                 frame.setColor(active?0xff21152d:0xff17141d);
                 frame.setStroke(dp(2),active?0xffbd8be9:0xff6f6479);
                 existing.setBackground(frame);
@@ -64,7 +65,8 @@ method=r'''    private void updateYoutubeProductiveButton(){
         }
         android.widget.FrameLayout frame=new android.widget.FrameLayout(this);
         android.graphics.drawable.GradientDrawable bg=new android.graphics.drawable.GradientDrawable();
-        bg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        bg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+        bg.setCornerRadius(dp(13));
         bg.setColor(active?0xff21152d:0xff17141d);
         bg.setStroke(dp(2),active?0xffbd8be9:0xff6f6479);
         frame.setBackground(bg);frame.setElevation(dp(12));frame.setClickable(true);
