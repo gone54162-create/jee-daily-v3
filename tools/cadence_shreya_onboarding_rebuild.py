@@ -143,7 +143,7 @@ new_method = r'''
             CadenceUiSounds.play(this,"select");
             Runnable advance=()->{
                 int chapterIndex=step<=3?0:step<=7?1:step<=10?2:step<=13?3:4;
-                boolean chapterEnd=step==3||step==7||step==10||step==13||step==16;
+                boolean chapterEnd=step==7||step==10||step==13||step==16; // Chapter 1 has no cutscene; continue directly to Chapter 2 questions.
                 if(chapterEnd){p.edit().putInt("story_step",chapterIndex).putInt("resume_step",step+1).apply();stopCinematicScore();show("shreya_story");}
                 else{p.edit().putInt("step",step+1).apply();show("shreya_onboarding");}
             };
