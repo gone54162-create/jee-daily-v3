@@ -297,7 +297,7 @@ g=re.sub(r"versionName\s+['\"][^'\"]+['\"]",f"versionName '1.{v%100:02d}'",g,cou
 gradle.write_text(g,encoding="utf-8")
 
 assert "postDelayed(youtubeTogglePeekRunnable,4500L)" in s
-assert "frame.animate().alpha(.40f)" in s
+assert "frame.animate().alpha(.32f)" in s
 assert "youtubeToggleHidden=false" in event
 assert "addFocusAllowedAppsSlider();" in a
 assert "CadenceEnforcement.focusSelectedPackages(this)" in a
