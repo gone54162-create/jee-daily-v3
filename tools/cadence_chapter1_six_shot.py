@@ -2,8 +2,9 @@ from pathlib import Path
 import re, shutil
 
 root=Path(".")
+project=root/"android-project" if (root/"android-project").is_dir() else root
 assets=root/"chapter1-assets"
-dest=root/"app/src/main/res/drawable-nodpi"
+dest=project/"app/src/main/res/drawable-nodpi"
 dest.mkdir(parents=True,exist_ok=True)
 names=["ch1_01_establishing.jpg","ch1_02_study_desk.jpg","ch1_03_phone_closeup.jpg","ch1_04_bed_window.jpg","ch1_05_reverse_angle.jpg","ch1_06_closing_transition.jpg"]
 for name in names:
@@ -12,7 +13,7 @@ for name in names:
         raise SystemExit(f"Missing or invalid Chapter 1 image: {src}")
     shutil.copy2(src,dest/name)
 
-p=root/"app/src/main/java/com/jeedaily/v3/CadenceActivity.java"
+p=project/"app/src/main/java/com/jeedaily/v3/CadenceActivity.java"
 s=p.read_text()
 def once(old,new,label):
     global s
