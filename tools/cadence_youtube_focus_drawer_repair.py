@@ -296,10 +296,10 @@ g=g[:m.start()]+f"versionCode {v}"+g[m.end():]
 g=re.sub(r"versionName\s+['\"][^'\"]+['\"]",f"versionName '1.{v%100:02d}'",g,count=1)
 gradle.write_text(g,encoding="utf-8")
 
-assert "postDelayed(youtubeTogglePeekRunnable,4000L)" in s
+assert "postDelayed(youtubeTogglePeekRunnable,4500L)" in s
 assert "frame.animate().alpha(.40f)" in s
 assert "youtubeToggleHidden=false" in event
 assert "addFocusAllowedAppsSlider();" in a
 assert "CadenceEnforcement.focusSelectedPackages(this)" in a
 assert "SWIPE UP TO OPEN ALLOWED APPS" in a
-print(f"PASS: compact idle-peek YouTube icon, hide-reset lifecycle, Active Focus allowed-app swipe drawer, version 1.{v%100:02d}")
+print(f"PASS: violet Penrose toggle edge-peek, YouTube re-entry reset, Active Focus allowed-app swipe drawer, version 1.{v%100:02d}")
