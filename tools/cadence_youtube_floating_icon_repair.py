@@ -146,7 +146,7 @@ if watch_sig in s:
             return false;
         }
         return now-since>=800L;
-    }
+    }'''
     s=replace_method(s,watch_sig,repl)
 
 # When YouTube is entered again, clear a prior temporary hide before showing the icon.
