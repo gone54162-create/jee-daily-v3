@@ -42,7 +42,7 @@ repl = '''        final String[] chapterOneLines={
             "This is the starting frame, not the final picture. Cadence will help you build a routine through small repeatable choices."
         };
         final String storyLine=scene[0]==0?chapterOneLines[chapter1Shot[0]]:dialogue[scene[0]];
-        LinearLayout copy=new LinearLayout(this);copy.setOrientation(LinearLayout.VERTICAL);'''
+        LinearLayout copy=new LinearLayout(this);copy.setOrientation(LinearLayout.VERTICAL);TextView title=txt(titles[scene[0]],21,0xfffaf7ff,true);'''
 if needle not in s: raise SystemExit("Dialogue copy block not found")
 s = s.replace(needle, repl, 1)
 s = s.replace('TextView words=txt(dialogue[scene[0]],13,0xffe7e0ee,false);', 'TextView words=txt(storyLine,13,0xffe7e0ee,false);', 1)
