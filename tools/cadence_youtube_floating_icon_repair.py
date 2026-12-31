@@ -166,7 +166,7 @@ s=s.replace("boolean enteringYoutube=YOUTUBE.equals(pkg)&&!YOUTUBE.equals(foregr
 
 # Clear the temporary hide on the first event that enters YouTube, regardless of the event-handler variant.
 s=s.replace('String pkg=e.getPackageName().toString();',
-            'String pkg=e.getPackageName().toString();\\n        if(YOUTUBE.equals(pkg)&&!YOUTUBE.equals(foregroundPackage))youtubeToggleHidden=false;',1)
+            'String pkg=e.getPackageName().toString();\n        if(YOUTUBE.equals(pkg)&&!YOUTUBE.equals(foregroundPackage))youtubeToggleHidden=false;',1)
 
 P.write_text(s)
 print("PASS: draggable Cadence app-icon overlay, tap-to-open settings, temporary hide/reset on YouTube re-entry, and fail-open handling when channel identity is unavailable.")
