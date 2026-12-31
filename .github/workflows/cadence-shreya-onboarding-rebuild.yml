@@ -54,8 +54,6 @@ jobs:
         run: |
           python3 -m py_compile tools/cadence_shreya_onboarding_rebuild.py tools/cadence_cinematic_transition_repair.py tools/generate_shreya_scenes.py tools/generate_cadenza_scenes.py tools/cadence_cadenza_identity.py tools/cadence_cadenza_actor_scale.py tools/cadence_app_polish.py
           python3 tools/cadence_shreya_onboarding_rebuild.py android-project
-          python3 -m py_compile tools/cadence_shreya_final_bridge.py
-          python3 tools/cadence_shreya_final_bridge.py android-project
           grep -q 'heightPixels\*0.27f' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'answerScroll.animate()' android-project/app/src/main/java/com/jeedaily/v3/CadenceActivity.java
       - name: Apply Cadenza identity and cinematic actor scale
@@ -1533,6 +1531,11 @@ jobs:
           test -s app/src/main/res/mipmap-mdpi/cadence_launcher.jpg
           test -s app/src/main/res/mipmap-xxxhdpi/cadence_launcher.jpg
           echo 'PASS: full Penrose artwork retained with safe margins in all launcher densities.'
+      - name: Apply final Shreya-to-Cadence journey bridge after all onboarding patches
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/cadence_shreya_final_bridge.py
+          python3 tools/cadence_shreya_final_bridge.py android-project
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
