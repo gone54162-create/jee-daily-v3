@@ -50,16 +50,34 @@ if "private void scheduleYoutubeTogglePeek(" not in s:
             int width=getResources().getDisplayMetrics().widthPixels;
             youtubeToggleRestX=lp.x;youtubeToggleRestY=lp.y;
             boolean dockRight=lp.x>width/2;
-            lp.x=dockRight?Math.max(0,width-dp(22)):-dp(26);
+            lp.x=dockRight?Math.max(0,width-dp(24)):-dp(24);
             youtubeTogglePeeked=true;
-            frame.animate().alpha(.40f).setDuration(220L).start();
+            frame.animate().alpha(.32f).setDuration(260L).start();
             try{wm.updateViewLayout(frame,lp);}catch(Exception ignored){}
         };
-        handler.postDelayed(youtubeTogglePeekRunnable,4000L);
+        handler.postDelayed(youtubeTogglePeekRunnable,4500L);
     }
 '''
     if anchor not in s: raise SystemExit("temporary hide anchor missing")
     s=s.replace(anchor,helper+anchor,1)
+
+if "private android.view.View createYoutubePenroseGlyph()" not in s:
+    s=s.replace("    private void updateYoutubeProductiveButton()",r'''    private android.view.View createYoutubePenroseGlyph(){
+        return new android.view.View(this){
+            private final android.graphics.Paint p=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            @Override protected void onDraw(android.graphics.Canvas c){
+                super.onDraw(c);float u=Math.min(getWidth(),getHeight()),cx=getWidth()/2f,cy=getHeight()/2f;
+                c.save();c.translate(cx-u*.43f,cy-u*.43f);c.scale(u/48f,u/48f);
+                p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeCap(android.graphics.Paint.Cap.ROUND);p.setStrokeJoin(android.graphics.Paint.Join.ROUND);
+                p.setStrokeWidth(6.2f);p.setColor(0xffa66be8);
+                android.graphics.Path outer=new android.graphics.Path();outer.moveTo(24,4);outer.lineTo(43,37);outer.lineTo(5,37);outer.close();c.drawPath(outer,p);
+                p.setStrokeWidth(3.2f);p.setColor(0xffd6b5ff);
+                android.graphics.Path inner=new android.graphics.Path();inner.moveTo(24,11);inner.lineTo(36,32);inner.lineTo(12,32);inner.close();c.drawPath(inner,p);
+                p.setStrokeWidth(2f);p.setColor(0xfff0e3ff);c.drawLine(24,4,24,11,p);c.drawLine(43,37,36,32,p);c.drawLine(5,37,12,32,p);
+                c.restore();
+            }
+        };
+    }'''+"\n    private void updateYoutubeProductiveButton()",1)
 
 method=r'''    private void updateYoutubeProductiveButton(){
         if(!YOUTUBE.equals(foregroundPackage)){
@@ -73,28 +91,22 @@ method=r'''    private void updateYoutubeProductiveButton(){
         boolean active=CadenceEnforcement.youtubeProductiveActive(this);
         if(youtubeProductiveButton instanceof android.widget.FrameLayout&&youtubeProductiveButton.getParent()!=null){
             android.widget.FrameLayout existing=(android.widget.FrameLayout)youtubeProductiveButton;
-            android.view.View icon=existing.getChildAt(0);
-            if(icon instanceof android.widget.ImageView){
-                android.graphics.drawable.GradientDrawable frameBg=new android.graphics.drawable.GradientDrawable();
-                frameBg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-                frameBg.setColor(active?0xff21152d:0xff17141d);
-                frameBg.setStroke(dp(1),active?0xffbd8be9:0xff6f6479);
-                existing.setBackground(frameBg);
-                existing.setContentDescription(active?"Cadence Productive Mode on. Tap for settings.":"Cadence Productive Mode off. Tap for settings.");
-            }
+            android.graphics.drawable.GradientDrawable frameBg=new android.graphics.drawable.GradientDrawable();
+            frameBg.setColor(active?0xf51d1528:0xf518161d);frameBg.setCornerRadius(dp(13));
+            frameBg.setStroke(dp(1),active?0xffbd8be9:0xff786b88);
+            existing.setBackground(frameBg);
+            existing.setContentDescription(active?"Cadence YouTube Productive Mode on. Tap for settings.":"Cadence YouTube Productive Mode off. Tap for settings.");
             return;
         }
         android.widget.FrameLayout frame=new android.widget.FrameLayout(this);
         android.graphics.drawable.GradientDrawable bg=new android.graphics.drawable.GradientDrawable();
-        bg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        bg.setCornerRadius(dp(13));
         bg.setColor(active?0xff21152d:0xff17141d);
         bg.setStroke(dp(1),active?0xffbd8be9:0xff6f6479);
         frame.setBackground(bg);frame.setElevation(dp(9));frame.setClickable(true);
-        android.widget.ImageView icon=new android.widget.ImageView(this);
-        icon.setImageDrawable(getPackageManager().getApplicationIcon(getApplicationInfo()));
-        icon.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        android.view.View glyph=createYoutubePenroseGlyph();
         android.widget.FrameLayout.LayoutParams ip=new android.widget.FrameLayout.LayoutParams(dp(34),dp(34),Gravity.CENTER);
-        frame.addView(icon,ip);
+        frame.addView(glyph,ip);
         frame.setContentDescription("Cadence YouTube settings");
         WindowManager.LayoutParams lp=new WindowManager.LayoutParams(
             dp(48),dp(48),WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
