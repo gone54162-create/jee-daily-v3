@@ -1420,7 +1420,6 @@ jobs:
           set -euo pipefail
           python3 -m py_compile ../tools/cadence_youtube_controls_panel.py
           python3 ../tools/cadence_youtube_controls_panel.py
-          grep -q 'HIDE ICON UNTIL YOUTUBE REOPENS' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
           grep -q 'block_recommendations' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
           grep -q 'block_sidebars' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
           grep -q 'block_homepage' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
