@@ -286,9 +286,8 @@ creator_helper=r'''    private String currentYoutubeCreatorIdentity(){
                 String rid=n.getViewIdResourceName();rid=rid==null?"":rid.toLowerCase(java.util.Locale.ROOT);
                 CharSequence tx=n.getText(),cd=n.getContentDescription();
                 String text=tx==null?"":tx.toString().trim(),desc=cd==null?"":cd.toString().trim();
-                boolean creatorNode=rid.contains("video_owner")||rid.contains("channel_name")||
-                    rid.contains("owner_name")||rid.contains("author_name")||rid.contains("creator_name")||
-                    rid.contains("channel_avatar")||desc.toLowerCase(java.util.Locale.ROOT).contains("go to channel");
+                boolean creatorNode=rid.contains("video_owner")||rid.contains("owner_name")||
+                    rid.contains("author_name")||rid.contains("creator_name");
                 if(creatorNode){
                     String value=!text.isEmpty()?text:desc;
                     java.util.regex.Matcher m=channelId.matcher(value);
