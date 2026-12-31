@@ -55,7 +55,7 @@ new_block = r"""
         // Speak each onboarding scene once; the neural service has no Android TTS fallback.
         if(prefs.getInt("spoken_step",-1)!=step){
             prefs.edit().putInt("spoken_step",step).apply();
-            speakShreya(speech);
+            /* Audio deferred by product scope: onboarding is visual-only. */
         }
 
         if(step==12){
@@ -141,9 +141,9 @@ new_block = r"""
         }
 
         if(step==0||step==9||step==10||step==11||step==12||step==16){
-            if(prefs.getInt("spoken_step",-1)!=step){prefs.edit().putInt("spoken_step",step).apply();speakShreya(speech);}
+            if(prefs.getInt("spoken_step",-1)!=step){prefs.edit().putInt("spoken_step",step).apply();/* Audio deferred by product scope: onboarding is visual-only. */}
         } else if(prefs.getInt("spoken_step",-1)!=step){
-            prefs.edit().putInt("spoken_step",step).apply();speakShreya(speech);
+            prefs.edit().putInt("spoken_step",step).apply();/* Audio deferred by product scope: onboarding is visual-only. */
         }
         if(step>0&&step<16){
             Button back=button("Back");back.setOnClickListener(v->{prefs.edit().putInt("step",step-1).apply();show("shreya_onboarding");});content.addView(back,m(-1,dp(42),0,0,0,6));
