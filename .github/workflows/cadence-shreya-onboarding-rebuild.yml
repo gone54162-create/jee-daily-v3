@@ -1461,7 +1461,7 @@ jobs:
           grep -q 'focus_allowed_apps' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'renderFocusAllowedAppsPage' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'addFocusAllowedAppsEdgeHandle(root)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
-          grep -q 'R.mipmap.cadence_launcher' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
+          grep -q 'createYoutubePenroseGlyph' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
           echo 'PASS: separate full-page Allowed Apps view and redesigned native Cadence floating icon.'
       - name: Apply only the requested Focus scenes and launcher icon
         working-directory: android-project
