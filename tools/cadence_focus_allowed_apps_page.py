@@ -110,8 +110,6 @@ if "private void addFocusAllowedAppsEdgeHandle(" not in a:
         TextView note=txt("These apps are not blocked by this Focus session. Opening one will not end your session.",10,0xffb9b0c4,false);
         note.setPadding(dp(2),0,dp(2),dp(12));content.addView(note,new LinearLayout.LayoutParams(-1,-2));
 
-        android.widget.ScrollView scroll=new android.widget.ScrollView(this);
-        scroll.setFillViewport(false);scroll.setVerticalScrollBarEnabled(false);
         android.widget.GridLayout grid=new android.widget.GridLayout(this);grid.setColumnCount(3);
         android.content.pm.PackageManager pm=getPackageManager();
         java.util.Set<String> blocked=CadenceEnforcement.focusSelectedPackages(this);
@@ -151,8 +149,7 @@ if "private void addFocusAllowedAppsEdgeHandle(" not in a:
                 cell.setMargins(dp(4),dp(4),dp(4),dp(4));grid.addView(tile,cell);
             }
         }
-        scroll.addView(grid,new android.widget.ScrollView.LayoutParams(-1,-2));
-        content.addView(scroll,new LinearLayout.LayoutParams(-1,0,1f));
+        content.addView(grid,new LinearLayout.LayoutParams(-1,-2));
         TextView footer=txt("‹  BACK TO FOCUS SESSION",9,0xffc7a9e9,true);footer.setGravity(Gravity.CENTER);
         footer.setPadding(0,dp(13),0,dp(7));footer.setOnClickListener(v->show("active_focus"));
         content.addView(footer,new LinearLayout.LayoutParams(-1,dp(38)));
