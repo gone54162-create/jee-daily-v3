@@ -273,47 +273,79 @@ if "private void clearYoutubeRecommendationMasks()" not in s:
     anchor="    private void updateYoutubeProductiveButton()"
     s=s.replace(anchor,runtime_helpers+"\n"+anchor,1)
 
+creator_helper=r'''    private String currentYoutubeCreatorIdentity(){
+        AccessibilityNodeInfo root=null;try{root=getRootInActiveWindow();}catch(Exception ignored){}
+        if(root==null)return "";
+        java.util.ArrayDeque<AccessibilityNodeInfo> q=new java.util.ArrayDeque<>();q.add(root);
+        java.util.regex.Pattern channelId=java.util.regex.Pattern.compile("UC[A-Za-z0-9_-]{22}");
+        int seen=0;
+        while(!q.isEmpty()&&seen++<1800){
+            AccessibilityNodeInfo n=q.removeFirst();
+            try{
+                if(!n.isVisibleToUser())continue;
+                String rid=n.getViewIdResourceName();rid=rid==null?"":rid.toLowerCase(java.util.Locale.ROOT);
+                CharSequence tx=n.getText(),cd=n.getContentDescription();
+                String text=tx==null?"":tx.toString().trim(),desc=cd==null?"":cd.toString().trim();
+                boolean creatorNode=rid.contains("video_owner")||rid.contains("channel_name")||
+                    rid.contains("owner_name")||rid.contains("author_name")||rid.contains("creator_name")||
+                    rid.contains("channel_avatar")||desc.toLowerCase(java.util.Locale.ROOT).contains("go to channel");
+                if(creatorNode){
+                    String value=!text.isEmpty()?text:desc;
+                    java.util.regex.Matcher m=channelId.matcher(value);
+                    if(m.find())return "id:"+m.group();
+                    String lower=value.toLowerCase(java.util.Locale.ROOT);
+                    int go=lower.lastIndexOf("go to channel");
+                    if(go>=0)value=value.substring(go+"go to channel".length()).trim();
+                    value=value.replaceAll("(?i)\\b(channel|verified|subscribe|subscribed)\\b"," ").trim();
+                    if(!value.isEmpty()&&value.length()<100)return "label:"+value;
+                }
+                for(int i=0;i<n.getChildCount();i++){AccessibilityNodeInfo child=n.getChild(i);if(child!=null)q.addLast(child);}
+            }catch(Exception ignored){}
+        }
+        return "";
+    }
+'''
+if "private String currentYoutubeCreatorIdentity()" not in s:
+    anchor="    private void updateYoutubeProductiveButton()"
+    s=s.replace(anchor,creator_helper+"\n"+anchor,1)
+
+
 # Use canonical channel IDs whenever YouTube exposes one; only fall back to the
 # existing exact handle/title comparison when the accessibility tree has no ID.
-if "String liveChannelId=currentYoutubeChannelId();" not in s:
+if "String identity=currentYoutubeCreatorIdentity();" not in s:
     approved=r'''    private boolean isApprovedYoutubeChannelVisible(){
         if(!YOUTUBE.equals(foregroundPackage))return false;
         java.util.Set<String> allowed=CadenceEnforcement.youtubeProductiveChannels(this);
         if(allowed.isEmpty())return false;
-        String liveChannelId=currentYoutubeChannelId();
-        try{
-            org.json.JSONObject metadata=new org.json.JSONObject(
-                getSharedPreferences("youtube_productive_channel_meta_v1",MODE_PRIVATE).getString("items","{}"));
-            if(!liveChannelId.isEmpty()){
-                for(String channel:allowed){
-                    org.json.JSONObject item=metadata.optJSONObject(channel);
-                    if(item!=null&&liveChannelId.equals(item.optString("channelId","")))return true;
-                }
-                return false;
-            }
-        }catch(Exception ignored){}
-        String label=currentYoutubeChannelLabel();
-        if(label==null||label.trim().isEmpty())return false;
-        label=label.trim();
-        String normalized=CadenceEnforcement.normalizeYoutubeChannel(label);
-        for(String channel:allowed){
-            if(channel==null||channel.isEmpty())continue;
-            String saved=CadenceEnforcement.normalizeYoutubeChannel(channel);
-            if(!normalized.isEmpty()&&normalized.equalsIgnoreCase(saved))return true;
-            if(label.equalsIgnoreCase(saved))return true;
+        String identity=currentYoutubeCreatorIdentity();
+        if(identity.isEmpty())return false;
+        org.json.JSONObject metadata;
+        try{metadata=new org.json.JSONObject(getSharedPreferences("youtube_productive_channel_meta_v1",MODE_PRIVATE).getString("items","{}"));}
+        catch(Exception ex){metadata=new org.json.JSONObject();}
+        if(identity.startsWith("id:")){
+            String live=identity.substring(3);
+            for(String key:allowed){org.json.JSONObject item=metadata.optJSONObject(key);if(item!=null&&live.equals(item.optString("channelId","")))return true;}
+            return false;
         }
-        try{
-            org.json.JSONObject metadata=new org.json.JSONObject(
-                getSharedPreferences("youtube_productive_channel_meta_v1",MODE_PRIVATE).getString("items","{}"));
-            for(String channel:allowed){
-                org.json.JSONObject item=metadata.optJSONObject(channel);
-                if(item==null)continue;
-                String title=item.optString("title","").trim();
-                if(!title.isEmpty()&&title.equalsIgnoreCase(label))return true;
-            }
-        }catch(Exception ignored){}
+        String label=identity.substring(6).trim();
+        String normalizedLabel=CadenceEnforcement.normalizeYoutubeChannel(label);
+        for(String key:allowed){
+            if(key==null||key.trim().isEmpty())continue;
+            org.json.JSONObject item=metadata.optJSONObject(key);
+            String title=item==null?"":item.optString("title","").trim();
+            String url=item==null?"":item.optString("url","").trim();
+            String normalizedKey=CadenceEnforcement.normalizeYoutubeChannel(key);
+            String normalizedTitle=CadenceEnforcement.normalizeYoutubeChannel(title);
+            String normalizedUrl=CadenceEnforcement.normalizeYoutubeChannel(url);
+            if(label.equalsIgnoreCase(title)||(!normalizedLabel.isEmpty()&&normalizedLabel.equalsIgnoreCase(normalizedTitle)))return true;
+            if(!normalizedLabel.isEmpty()&&normalizedLabel.equalsIgnoreCase(normalizedKey))return true;
+            if(!normalizedLabel.isEmpty()&&normalizedLabel.equalsIgnoreCase(normalizedUrl))return true;
+            String handle=key;int at=handle.lastIndexOf('@');if(at>=0)handle=handle.substring(at);
+            if(label.startsWith("@")&&label.equalsIgnoreCase(handle))return true;
+            if(!url.isEmpty()){int ua=url.lastIndexOf('@');String urlHandle=ua>=0?url.substring(ua):"";if(label.startsWith("@")&&!urlHandle.isEmpty()&&label.equalsIgnoreCase(urlHandle))return true;}
+        }
         return false;
-    }'''
+    }''
     s=replace_method(s,"private boolean isApprovedYoutubeChannelVisible()",approved)
 
 # Make turning Productive Mode OFF clear every sub-mode. Turning it ON does not
