@@ -182,13 +182,14 @@ stop=r'''    private void stopYoutubePlaybackAndDismissMiniPlayer(){
     }'''
 s=insert_before(s,"    private void routeFromYoutubeRestriction()",stop)
 route=r'''    private void routeFromYoutubeRestriction(){
-        stopYoutubePlaybackAndDismissMiniPlayer();
-        handler.postDelayed(()->stopYoutubePlaybackAndDismissMiniPlayer(),180L);
-        if(youtubeControl("block_homepage")){
-            handler.postDelayed(()->openYoutubeSearch(),220L);
-        }else{
-            handler.postDelayed(()->performGlobalAction(GLOBAL_ACTION_HOME),220L);
-        }
+        removeShreyaGuardOverlay();
+        handler.postDelayed(()->{
+            stopYoutubePlaybackAndDismissMiniPlayer();
+            if(youtubeControl("block_homepage")){
+                openYoutubeSearch();
+                handler.postDelayed(()->stopYoutubePlaybackAndDismissMiniPlayer(),350L);
+            }else performGlobalAction(GLOBAL_ACTION_HOME);
+        },160L);
     }'''
 s=replace_method(s,"private void routeFromYoutubeRestriction()",route)
 
