@@ -388,6 +388,15 @@ if "removeShreyaGuardOverlay();super.onDestroy();" not in s:
     if "super.onDestroy();" in s:
         s=s.replace("super.onDestroy();","removeShreyaGuardOverlay();super.onDestroy();",1)
 
+g=Path("app/build.gradle")
+gradle=g.read_text(encoding="utf-8")
+m=re.search(r"versionCode\\s+(\\d+)",gradle)
+if not m: raise SystemExit("Gradle versionCode missing")
+next_code=int(m.group(1))+1
+gradle=gradle[:m.start()]+f"versionCode {next_code}"+gradle[m.end():]
+gradle=re.sub(r"versionName\\s+['\\\"][^'\\\"]+['\\\"]",f"versionName '1.{next_code%100:02d}'",gradle,count=1)
+g.write_text(gradle,encoding="utf-8")
+
 SERVICE.write_text(s,encoding="utf-8")
 
 # Compile-time guards: this patch must be applied after the existing YouTube
