@@ -390,7 +390,7 @@ if "removeShreyaGuardOverlay();super.onDestroy();" not in s:
 
 g=Path("app/build.gradle")
 gradle=g.read_text(encoding="utf-8")
-m=re.search(r"versionCode\\s+(\\d+)",gradle)
+m=re.search(r"versionCode\s+(\d+)",gradle)
 if not m: raise SystemExit("Gradle versionCode missing")
 next_code=int(m.group(1))+1
 gradle=gradle[:m.start()]+f"versionCode {next_code}"+gradle[m.end():]
