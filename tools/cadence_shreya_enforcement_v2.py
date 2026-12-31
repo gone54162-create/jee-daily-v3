@@ -335,3 +335,5 @@ for marker in ["youtubeChannelToken","stopYoutubePlaybackAndDismissMiniPlayer",
                "WindowManager.LayoutParams.MATCH_PARENT","850L","handle:"]:
     if marker not in s:raise RuntimeError("Missing generated marker "+marker)
 print("PASS: faster creator matching, handle/ID/title whitelist matching, full-screen Shreya overlays, and YouTube player/miniplayer stop path.")
+
+# Workflow-trigger commit: v1.14 includes the full-screen route lifecycle correction.
