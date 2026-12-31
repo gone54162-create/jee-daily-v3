@@ -1415,7 +1415,6 @@ jobs:
           grep -q 'Subscriber count unavailable' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           echo 'PASS: sidebar scroll grace and subscriber-count labels applied.'
       - name: Add YouTube Productive Mode floating controls and master-locked sub-modes
-        continue-on-error: true
         working-directory: android-project
         run: |
           set -euo pipefail
@@ -1426,7 +1425,11 @@ jobs:
           grep -q 'block_sidebars' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
           grep -q 'block_homepage' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
           grep -q 'youtubeControl("block_homepage")' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
-          echo 'PASS: floating YouTube settings panel, master dependency, and independent sub-mode preferences applied.'
+          grep -q 'youtubeControl("block_sidebars")' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
+          grep -q 'RECOMMENDATIONS BLOCKED' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
+          grep -q 'currentYoutubeChannelId' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
+          grep -q 'setYoutubeProductiveMasterFromActivity' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
+          echo 'PASS: independent homepage/sidebar/recommendation enforcement, canonical channel-ID approval, and unified master state applied.'
           exit 0
       - name: Add draggable Cadence app-icon toggle over YouTube
         working-directory: android-project
@@ -1530,7 +1533,7 @@ jobs:
           mkdir -p /tmp/cadence-dex-check
           unzip -oq "$APK" 'classes*.dex' -d /tmp/cadence-dex-check
           cat /tmp/cadence-dex-check/classes*.dex | strings > /tmp/cadence-dex-strings.txt
-          for marker in 'Search installed apps' 'Daily allowance apps' 'Choose apps to block' 'BLOCKED DURING FOCUS' 'NO DAILY LIMIT' 'allowancePackages' 'focusSelectedPackages' 'youtube_productive_channels_v1' 'youtube_productive_restricted' 'YouTube Productive Mode' 'Block Recommendations' 'Block Sidebars' 'Block Homepage' 'Add channel' 'youtubei/v1/search' 'HIDE ICON UNTIL YOUTUBE REOPENS' 'block_recommendations' 'block_sidebars' 'block_homepage' 'hideYoutubeToggleTemporarily' 'focus_allowed_apps' 'Allowed apps' 'postDelayed' 'youtubeToggleHidden'; do
+          for marker in 'Search installed apps' 'Daily allowance apps' 'Choose apps to block' 'BLOCKED DURING FOCUS' 'NO DAILY LIMIT' 'allowancePackages' 'focusSelectedPackages' 'youtube_productive_channels_v1' 'youtube_productive_restricted' 'YouTube Productive Mode' 'Block Recommendations' 'Block Sidebars' 'Block Homepage' 'Add channel' 'youtubei/v1/search' 'HIDE ICON UNTIL YOUTUBE REOPENS' 'block_recommendations' 'block_sidebars' 'block_homepage' 'RECOMMENDATIONS BLOCKED' 'hideYoutubeToggleTemporarily' 'focus_allowed_apps' 'Allowed apps' 'postDelayed' 'youtubeToggleHidden'; do
             if grep -Fq "$marker" /tmp/cadence-dex-strings.txt; then
               echo "PASS: packaged DEX contains $marker"
             else
