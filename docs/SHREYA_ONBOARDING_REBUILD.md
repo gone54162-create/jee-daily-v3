@@ -1,6 +1,6 @@
 # Shreya onboarding visual correction
 
-The isolated onboarding rebuild preserves the existing 17-question answer model, five chapter transitions, saved preferences and all non-onboarding app pages.
+The isolated onboarding rebuild preserves the existing 17-question answer model, saved preferences and all non-onboarding app pages. Chapter 1's placeholder cutscene is removed; after its questions, onboarding proceeds directly to Chapter 2 questions. Later chapter transitions remain unchanged.
 
 Visual acceptance requirements:
 - Five distinct, original 1080x1920 portrait environments generated at native resolution.
