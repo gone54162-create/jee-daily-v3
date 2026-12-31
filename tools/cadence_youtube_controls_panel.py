@@ -167,6 +167,303 @@ s=s.replace("removeYoutubeProductiveButton();removeYoutubePrompt();super.onDestr
 s=s.replace("removeYoutubeProductiveButton();removeYoutubePrompt();",
             "removeYoutubeProductiveButton();removeYoutubePrompt();removeYoutubeControls();",1)
 
+
+# Runtime enforcement for the three independent YouTube surfaces.
+# Recommendation cards are covered with touch-blocking accessibility overlays;
+# the navigation drawer is dismissed only when its own switch is enabled.
+if "youtubeRecommendationMasks" not in s:
+    marker="private android.view.View youtubeControlsOverlay;"
+    if marker not in s: raise SystemExit("recommendation overlay field anchor missing")
+    s=s.replace(marker,marker+"""
+    private final java.util.ArrayList<android.view.View> youtubeRecommendationMasks=new java.util.ArrayList<>();
+    private long lastYoutubeRecommendationMaskAt=0L;""",1)
+
+def clearYoutubeRecommendationMasks():
+    for mask in new java.util.ArrayList<>(youtubeRecommendationMasks):
+        try:
+            if(wm!=null)wm.removeView(mask)
+        except Exception:
+            pass
+    youtubeRecommendationMasks.clear()
+
+def helper_method(src, signature, body, anchor):
+    if signature not in src:
+        if anchor not in src: raise SystemExit("runtime helper insertion anchor missing: "+anchor)
+        return src.replace(anchor,body+"\n"+anchor,1)
+    return src
+
+if "private void clearYoutubeRecommendationMasks()" not in s:
+    runtime_helpers=r'''
+    private void clearYoutubeRecommendationMasks(){
+        if(wm==null)wm=(WindowManager)getSystemService(WINDOW_SERVICE);
+        for(android.view.View mask:new java.util.ArrayList<>(youtubeRecommendationMasks)){
+            try{if(wm!=null)wm.removeView(mask);}catch(Exception ignored){}
+        }
+        youtubeRecommendationMasks.clear();
+    }
+    private void refreshYoutubeRecommendationMasks(){
+        if(!youtubeControl("block_recommendations")){
+            clearYoutubeRecommendationMasks();return;
+        }
+        if(!YOUTUBE.equals(foregroundPackage)||wm==null)return;
+        long now=System.currentTimeMillis();
+        if(now-lastYoutubeRecommendationMaskAt<180L&&!youtubeRecommendationMasks.isEmpty())return;
+        lastYoutubeRecommendationMaskAt=now;
+        clearYoutubeRecommendationMasks();
+        AccessibilityNodeInfo root=null;
+        try{root=getRootInActiveWindow();}catch(Exception ignored){}
+        if(root==null)return;
+        java.util.ArrayDeque<AccessibilityNodeInfo> queue=new java.util.ArrayDeque<>();
+        queue.add(root);int visited=0,masked=0;
+        while(!queue.isEmpty()&&visited++<1800&&masked<24){
+            AccessibilityNodeInfo node=queue.removeFirst();
+            try{
+                if(!node.isVisibleToUser())continue;
+                String rawId=node.getViewIdResourceName();
+                String id=rawId==null?"":rawId.toLowerCase(java.util.Locale.ROOT);
+                boolean recommendation=id.contains("compact_video_renderer")||
+                    id.contains("rich_item_renderer")||id.contains("reel_item_renderer")||
+                    id.contains("recommendation")||id.contains("related_video")||
+                    id.endsWith(":id/video_renderer");
+                if(recommendation){
+                    android.graphics.Rect bounds=new android.graphics.Rect();
+                    node.getBoundsInScreen(bounds);
+                    int width=bounds.width(),height=bounds.height();
+                    if(width>=dp(150)&&height>=dp(55)&&bounds.top>=dp(24)){
+                        TextView cover=new TextView(this);
+                        cover.setText("RECOMMENDATIONS BLOCKED");
+                        cover.setTextColor(0xffe5d3f7);cover.setTextSize(9);
+                        cover.setTypeface(null,android.graphics.Typeface.BOLD);
+                        cover.setGravity(Gravity.CENTER);
+                        cover.setBackground(productiveRecommendationMaskBackground());
+                        cover.setClickable(true);cover.setFocusable(false);
+                        WindowManager.LayoutParams lp=new WindowManager.LayoutParams(
+                            width,height,WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|
+                            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                            PixelFormat.TRANSLUCENT);
+                        lp.gravity=Gravity.TOP|Gravity.LEFT;lp.x=bounds.left;lp.y=bounds.top;
+                        try{wm.addView(cover,lp);youtubeRecommendationMasks.add(cover);masked++;}
+                        catch(Exception ex){android.util.Log.w("CadenceYouTube","Could not mask recommendation",ex);}
+                        continue;
+                    }
+                }
+                for(int i=0;i<node.getChildCount();i++){
+                    AccessibilityNodeInfo child=node.getChild(i);
+                    if(child!=null)queue.addLast(child);
+                }
+            }catch(Exception ignored){}
+        }
+    }
+    private android.graphics.drawable.GradientDrawable productiveRecommendationMaskBackground(){
+        android.graphics.drawable.GradientDrawable bg=new android.graphics.drawable.GradientDrawable();
+        bg.setColor(0xf51b1722);bg.setCornerRadius(dp(13));
+        bg.setStroke(dp(1),0xff76558f);return bg;
+    }
+    private String currentYoutubeChannelId(){
+        AccessibilityNodeInfo root=null;
+        try{root=getRootInActiveWindow();}catch(Exception ignored){}
+        if(root==null)return "";
+        java.util.ArrayDeque<AccessibilityNodeInfo> queue=new java.util.ArrayDeque<>();
+        queue.add(root);int visited=0;
+        java.util.regex.Pattern pattern=java.util.regex.Pattern.compile("UC[A-Za-z0-9_-]{22}");
+        while(!queue.isEmpty()&&visited++<1600){
+            AccessibilityNodeInfo node=queue.removeFirst();
+            try{
+                CharSequence text=node.getText(),description=node.getContentDescription();
+                String combined=(text==null?"":text.toString())+" "+(description==null?"":description.toString());
+                java.util.regex.Matcher matcher=pattern.matcher(combined);
+                if(matcher.find())return matcher.group();
+                for(int i=0;i<node.getChildCount();i++){
+                    AccessibilityNodeInfo child=node.getChild(i);
+                    if(child!=null)queue.addLast(child);
+                }
+            }catch(Exception ignored){}
+        }
+        return "";
+    }
+'''
+    anchor="    private void updateYoutubeProductiveButton()"
+    s=s.replace(anchor,runtime_helpers+"\n"+anchor,1)
+
+# Use canonical channel IDs whenever YouTube exposes one; only fall back to the
+# existing exact handle/title comparison when the accessibility tree has no ID.
+if "String liveChannelId=currentYoutubeChannelId();" not in s:
+    approved=r'''    private boolean isApprovedYoutubeChannelVisible(){
+        if(!YOUTUBE.equals(foregroundPackage))return false;
+        java.util.Set<String> allowed=CadenceEnforcement.youtubeProductiveChannels(this);
+        if(allowed.isEmpty())return false;
+        String liveChannelId=currentYoutubeChannelId();
+        try{
+            org.json.JSONObject metadata=new org.json.JSONObject(
+                getSharedPreferences("youtube_productive_channel_meta_v1",MODE_PRIVATE).getString("items","{}"));
+            if(!liveChannelId.isEmpty()){
+                for(String channel:allowed){
+                    org.json.JSONObject item=metadata.optJSONObject(channel);
+                    if(item!=null&&liveChannelId.equals(item.optString("channelId","")))return true;
+                }
+                return false;
+            }
+        }catch(Exception ignored){}
+        String label=currentYoutubeChannelLabel();
+        if(label==null||label.trim().isEmpty())return false;
+        label=label.trim();
+        String normalized=CadenceEnforcement.normalizeYoutubeChannel(label);
+        for(String channel:allowed){
+            if(channel==null||channel.isEmpty())continue;
+            String saved=CadenceEnforcement.normalizeYoutubeChannel(channel);
+            if(!normalized.isEmpty()&&normalized.equalsIgnoreCase(saved))return true;
+            if(label.equalsIgnoreCase(saved))return true;
+        }
+        try{
+            org.json.JSONObject metadata=new org.json.JSONObject(
+                getSharedPreferences("youtube_productive_channel_meta_v1",MODE_PRIVATE).getString("items","{}"));
+            for(String channel:allowed){
+                org.json.JSONObject item=metadata.optJSONObject(channel);
+                if(item==null)continue;
+                String title=item.optString("title","").trim();
+                if(!title.isEmpty()&&title.equalsIgnoreCase(label))return true;
+            }
+        }catch(Exception ignored){}
+        return false;
+    }'''
+    s=replace_method(s,"private boolean isApprovedYoutubeChannelVisible()",approved)
+
+# Make turning Productive Mode OFF clear every sub-mode. Turning it ON does not
+# erase preferences; OFF already cleared them, and each switch remains independent.
+master=r'''    private void setYoutubeMaster(boolean enabled){
+        android.content.SharedPreferences.Editor edit=youtubeModePrefs().edit()
+            .putBoolean("master_enabled",enabled);
+        if(!enabled){
+            edit.putBoolean("block_recommendations",false)
+                .putBoolean("block_sidebars",false)
+                .putBoolean("block_homepage",false);
+            clearYoutubeRecommendationMasks();
+        }
+        edit.apply();
+        CadenceEnforcement.setYoutubeProductiveActive(this,enabled);
+        updateYoutubeProductiveButton();
+    }'''
+s=replace_method(s,"private void setYoutubeMaster(boolean enabled)",master)
+
+old=r'''            for(int i=0;i<3;i++){
+                android.view.View child=panel.getChildAt(i+3);
+                if(child instanceof android.widget.Switch)child.setEnabled(enabled);
+            }
+            for(int i=0;i<3;i++){
+                android.view.View child=panel.getChildAt(i+3);
+                if(child instanceof android.widget.Switch)((android.widget.Switch)child).setChecked(false);
+            }'''
+new=r'''            String[] keys={"block_recommendations","block_sidebars","block_homepage"};
+            for(int i=0;i<3;i++){
+                android.view.View child=panel.getChildAt(i+3);
+                if(child instanceof android.widget.Switch){
+                    android.widget.Switch sub=(android.widget.Switch)child;
+                    sub.setEnabled(enabled);
+                    sub.setChecked(enabled&&youtubeModePrefs().getBoolean(keys[i],false));
+                }
+            }'''
+if old in s:s=s.replace(old,new,1)
+else: raise SystemExit("master switch child handler not found")
+
+# Replace evaluator with independent surface enforcement while preserving Shorts,
+# approved-channel playback and unapproved-watch handling.
+evaluate=r'''    private void evaluate(String pkg){
+        if(pkg==null||pkg.isEmpty())return;
+        if(YOUTUBE.equals(pkg)){
+            boolean productive=CadenceEnforcement.youtubeProductiveActive(this);
+            if(!productive){
+                clearYoutubeRecommendationMasks();
+                clearYoutubeWatchPending();
+                removeYoutubePrompt();
+                String normal=CadenceEnforcement.productiveBlockingReason(this,pkg,false,false);
+                if(normal!=null)launchBlock(pkg,normal);
+                else{lastBlockedPackage="";lastBlockedReason="";}
+                return;
+            }
+            removeYoutubePrompt();
+            if(youtubeControl("block_sidebars")&&isYoutubeNavigationDrawerOpen()){
+                clearYoutubeRecommendationMasks();
+                clearYoutubeWatchPending();
+                performGlobalAction(GLOBAL_ACTION_BACK);
+                lastBlockedPackage="";lastBlockedReason="";
+                return;
+            }
+            if(isYoutubeHomeSelected()&&youtubeControl("block_homepage")){
+                clearYoutubeRecommendationMasks();
+                clearYoutubeWatchPending();
+                openYoutubeSearch();return;
+            }
+            refreshYoutubeRecommendationMasks();
+            boolean shorts=isShortsPlayerVisible();
+            if(shorts){
+                clearYoutubeWatchPending();
+                String shortsReason=CadenceEnforcement.productiveBlockingReason(this,pkg,true,false);
+                if(shortsReason!=null)launchBlock(pkg,shortsReason);
+                return;
+            }
+            if(isYoutubeWatchPage()){
+                boolean approved=isApprovedYoutubeChannelVisible();
+                if(!shouldBlockUnapprovedYoutubeWatch(approved)){
+                    lastBlockedPackage="";lastBlockedReason="";
+                    return;
+                }
+                String reason=CadenceEnforcement.productiveBlockingReason(this,pkg,false,approved);
+                if(reason!=null)launchBlock(pkg,reason);
+                else{lastBlockedPackage="";lastBlockedReason="";}
+                return;
+            }
+            clearYoutubeWatchPending();
+            lastBlockedPackage="";lastBlockedReason="";
+            return;
+        }
+        if(!pkg.equals(foregroundPackage))return;
+        clearYoutubeRecommendationMasks();
+        String reason=CadenceEnforcement.productiveBlockingReason(this,pkg,false,false);
+        if(reason==null){lastBlockedPackage="";lastBlockedReason="";return;}
+        launchBlock(pkg,reason);
+    }'''
+s=replace_method(s,"private void evaluate(String pkg)",evaluate)
+
+# Clear recommendation overlays when the service is destroyed or YouTube is left.
+s=s.replace("removeYoutubeProductiveButton();removeYoutubePrompt();removeYoutubeControls();super.onDestroy();",
+            "removeYoutubeProductiveButton();removeYoutubePrompt();removeYoutubeControls();clearYoutubeRecommendationMasks();super.onDestroy();",1)
+s=s.replace("removeYoutubeProductiveButton();removeYoutubePrompt();removeYoutubeControls();",
+            "removeYoutubeProductiveButton();removeYoutubePrompt();removeYoutubeControls();clearYoutubeRecommendationMasks();",1)
+
+# Centralize the main app-page master switch through the same preference contract.
+A=Path("app/src/main/java/com/jeedaily/v3/CadenceActivity.java")
+a=A.read_text()
+if "private void setYoutubeProductiveMasterFromActivity(boolean enabled)" not in a:
+    activity_helper=r'''    private void setYoutubeProductiveMasterFromActivity(boolean enabled){
+        android.content.SharedPreferences.Editor edit=getSharedPreferences("youtube_productive_controls_v1",0)
+            .edit().putBoolean("master_enabled",enabled);
+        if(!enabled){
+            edit.putBoolean("block_recommendations",false)
+                .putBoolean("block_sidebars",false)
+                .putBoolean("block_homepage",false);
+        }
+        edit.apply();
+        CadenceEnforcement.setYoutubeProductiveActive(this,enabled);
+    }
+'''
+    anchor="    private void renderYoutubeProductive()"
+    if anchor not in a: raise SystemExit("Activity Productive Mode insertion anchor missing")
+    a=a.replace(anchor,activity_helper+"\n"+anchor,1)
+a=a.replace("CadenceEnforcement.setYoutubeProductiveActive(this,enabled);",
+            "setYoutubeProductiveMasterFromActivity(enabled);",1 if "private void setYoutubeProductiveMasterFromActivity" not in a else 0)
+# The first occurrence above is in helper if inserted, so target the listener specifically.
+if "modeSwitch.setOnCheckedChangeListener((button,enabled)->{" in a:
+    start=a.index("modeSwitch.setOnCheckedChangeListener((button,enabled)->{")
+    end=a.index("});",start)
+    block=a[start:end]
+    block=block.replace("CadenceEnforcement.setYoutubeProductiveActive(this,enabled);",
+                        "setYoutubeProductiveMasterFromActivity(enabled);")
+    a=a[:start]+block+a[end:]
+A.write_text(a)
+
+S.write_text(s)
+
 S.write_text(s)
 
 # Bump version safely from the current source value.
