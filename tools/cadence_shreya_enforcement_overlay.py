@@ -56,7 +56,6 @@ helpers=r'''    private void removeShreyaGuardOverlay(){
     }
 
     private void routeFromYoutubeRestriction(){
-        removeShreyaGuardOverlay();
         if(youtubeControl("block_homepage"))openYoutubeSearch();
         else performGlobalAction(GLOBAL_ACTION_HOME);
     }
@@ -71,7 +70,8 @@ helpers=r'''    private void removeShreyaGuardOverlay(){
                 handler.postDelayed(()->{
                     if(!kind.equals(shreyaGuardKind))return;
                     if(youtubeFallback)routeFromYoutubeRestriction();
-                    else{removeShreyaGuardOverlay();performGlobalAction(GLOBAL_ACTION_HOME);}
+                    else performGlobalAction(GLOBAL_ACTION_HOME);
+                    handler.postDelayed(()->{if(kind.equals(shreyaGuardKind))removeShreyaGuardOverlay();},1500L);
                 },420L);
             }
             return;
@@ -119,8 +119,9 @@ helpers=r'''    private void removeShreyaGuardOverlay(){
             handler.postDelayed(()->{
                 if(!kind.equals(shreyaGuardKind))return;
                 if(youtubeFallback)routeFromYoutubeRestriction();
-                else{removeShreyaGuardOverlay();performGlobalAction(GLOBAL_ACTION_HOME);}
-            },520L);
+                else performGlobalAction(GLOBAL_ACTION_HOME);
+                handler.postDelayed(()->{if(kind.equals(shreyaGuardKind))removeShreyaGuardOverlay();},1500L);
+            },900L);
             handler.postDelayed(()->{if(kind.equals(shreyaGuardKind))removeShreyaGuardOverlay();},2600L);
         }
     }
@@ -194,7 +195,7 @@ helpers=r'''    private void removeShreyaGuardOverlay(){
         TextView brand=new TextView(this);brand.setText("SHREYA  ·  CHANNEL CHECK");
         brand.setTextColor(0xffcaa8f0);brand.setTextSize(9);brand.setTypeface(null,android.graphics.Typeface.BOLD);
         words.addView(brand);
-        TextView question=new TextView(this);question.setText("Approve this channel?");
+        TextView question=new TextView(this);question.setText("Add this channel to approved channels?");
         question.setTextColor(0xfff8f2ff);question.setTextSize(16);question.setTypeface(null,android.graphics.Typeface.BOLD);
         LinearLayout.LayoutParams qp=new LinearLayout.LayoutParams(-1,-2);qp.topMargin=dp(5);words.addView(question,qp);
         TextView name=new TextView(this);name.setText(creator);name.setTextColor(0xffd2c5df);name.setTextSize(12);
