@@ -43,7 +43,7 @@ if hit("Need a hand?") or hit("Focus"):
 capture("shreya-first-question")
 print("VISIBLE first onboarding question after Shreya introduction")
 steps=[(None,"Enter the story"),("JEE","Continue"),("4–6 hours","Continue"),("Shorts / Reels / endless feeds","Continue"),("Study / deep work","Continue"),("I start well, then lose momentum","Continue"),("1 hour","Continue"),("Video lessons → notes → practice","Continue"),("Physics","Continue"),("Keep my phone away during focus","Continue"),(None,"Continue"),("Protect one 45–60 minute study block","Continue"),("Yes, this is realistic","Continue"),("Show up for the first ten minutes","Continue"),("Evening","Continue"),(None,"Continue"),(None,"Begin your story")]
-chapter_ends={3:1,7:2,10:3,13:4,16:5}
+chapter_ends={7:2,10:3,13:4,16:5}  # Chapter 1 cutscene intentionally removed.
 for i,(choice,button) in enumerate(steps):
  if choice:tap(choice)
  if i==1:
