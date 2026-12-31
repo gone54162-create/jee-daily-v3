@@ -195,13 +195,9 @@ method=r'''    private void updateYoutubeProductiveButton(){
         surface.setColor(0xf51b1724);surface.setCornerRadius(dp(14));
         surface.setStroke(dp(1),active?0xffb58ae4:0xff655873);
         frame.setBackground(surface);frame.setElevation(dp(8));frame.setClickable(true);
-        android.widget.ImageView icon=new android.widget.ImageView(this);
-        icon.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
-        icon.setAdjustViewBounds(true);icon.setPadding(dp(3),dp(3),dp(3),dp(3));
-        try{icon.setImageResource(R.mipmap.cadence_launcher);}
-        catch(Exception ex){icon.setImageDrawable(getPackageManager().getApplicationIcon(getApplicationInfo()));}
+        android.view.View glyph=createYoutubePenroseGlyph();
         android.widget.FrameLayout.LayoutParams ip=new android.widget.FrameLayout.LayoutParams(dp(32),dp(32),Gravity.CENTER);
-        frame.addView(icon,ip);
+        frame.addView(glyph,ip);
         android.view.View indicator=new android.view.View(this);
         android.graphics.drawable.GradientDrawable dot=new android.graphics.drawable.GradientDrawable();
         dot.setShape(android.graphics.drawable.GradientDrawable.OVAL);
@@ -249,6 +245,6 @@ SVC.write_text(s,encoding="utf-8")
 assert 'focus_allowed_apps' in a and 'renderFocusAllowedAppsPage()' in a
 assert 'addFocusAllowedAppsEdgeHandle(root)' in a
 assert 'addFocusAllowedAppsSlider();' not in a
-assert 'R.mipmap.cadence_launcher' in s and 'dp(44),dp(44)' in s
-assert 'postDelayed(youtubeTogglePeekRunnable,4000L)' in s
-print("PASS: dedicated Focus allowed-apps page + edge swipe handle; uncropped app resource in compact Cadence-styled YouTube toggle.")
+assert 'createYoutubePenroseGlyph' in s and 'dp(44),dp(44)' in s
+assert 'postDelayed(youtubeTogglePeekRunnable,4500L)' in s
+print("PASS: dedicated Focus allowed-apps page + edge swipe handle; violet Penrose glyph in compact YouTube toggle.")
