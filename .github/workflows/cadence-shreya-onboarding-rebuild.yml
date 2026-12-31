@@ -1428,6 +1428,16 @@ jobs:
           grep -q 'youtubeControl("block_homepage")' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
           echo 'PASS: floating YouTube settings panel, master dependency, and independent sub-mode preferences applied.'
           exit 0
+      - name: Add draggable Cadence app-icon toggle over YouTube
+        working-directory: android-project
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ../tools/cadence_youtube_floating_icon_repair.py
+          python3 ../tools/cadence_youtube_floating_icon_repair.py
+          grep -q 'hideYoutubeToggleTemporarily' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
+          grep -q 'MotionEvent.ACTION_MOVE' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
+          grep -q 'getApplicationIcon' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
+          echo 'PASS: draggable app-icon toggle and temporary hide behaviour applied.'
       - name: Apply only the requested Focus scenes and launcher icon
         working-directory: android-project
         run: |
