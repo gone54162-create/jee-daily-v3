@@ -7,7 +7,7 @@ s=P.read_text(encoding="utf-8")
 if "import android.widget.FrameLayout;" not in s:
     import_anchor="import android.widget.LinearLayout;"
     if import_anchor not in s: raise RuntimeError("LinearLayout import anchor missing")
-    s=s.replace(import_anchor,import_anchor+"\nimport android.widget.FrameLayout;",1)
+    s=s.replace(import_anchor,import_anchor+chr(10)+"import android.widget.FrameLayout;",1)
 
 def replace_method(src, signature, replacement):
     start=src.index(signature); brace=src.index("{",start)
