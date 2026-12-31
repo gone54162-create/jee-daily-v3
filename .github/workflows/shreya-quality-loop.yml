@@ -83,9 +83,9 @@ jobs:
           if capture_missing:
               raise SystemExit("Full onboarding emulator capture contract missing: "+", ".join(capture_missing))
           if "speakShreya(speech)" in s:
-    raise SystemExit("Onboarding must remain visual-only; TTS is deferred")
+              raise SystemExit("Onboarding must remain visual-only; TTS is deferred")
           if "Your next chapter starts here" not in s:
-              raise SystemExit("Final scene or neural voice integration is missing")
+              raise SystemExit("Final onboarding scene is missing")
           print("Onboarding visual contract and full-flow capture checks passed.")
           print("Static checks do not prove cinematic quality; emulator screenshots/video and human visual review are still required.")
           PY
