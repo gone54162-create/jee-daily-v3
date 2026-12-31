@@ -1499,7 +1499,7 @@ jobs:
           mkdir -p /tmp/cadence-dex-check
           unzip -oq "$APK" 'classes*.dex' -d /tmp/cadence-dex-check
           cat /tmp/cadence-dex-check/classes*.dex | strings > /tmp/cadence-dex-strings.txt
-          for marker in 'Search installed apps' 'Daily allowance apps' 'Choose apps to block' 'BLOCKED DURING FOCUS' 'NO DAILY LIMIT' 'allowancePackages' 'focusSelectedPackages' 'youtube_productive_channels_v1' 'youtube_productive_restricted' 'PRODUCTIVE ON' 'YouTube Productive Mode' 'Add channel' 'youtubei/v1/search' 'CADENCE  ·  YOUTUBE CONTROLS' 'block_recommendations' 'block_sidebars' 'block_homepage' 'hideYoutubeToggleTemporarily'; do
+          for marker in 'Search installed apps' 'Daily allowance apps' 'Choose apps to block' 'BLOCKED DURING FOCUS' 'NO DAILY LIMIT' 'allowancePackages' 'focusSelectedPackages' 'youtube_productive_channels_v1' 'youtube_productive_restricted' 'YouTube Productive Mode' 'Block Recommendations' 'Block Sidebars' 'Block Homepage' 'Add channel' 'youtubei/v1/search' 'CADENCE  ·  YOUTUBE CONTROLS' 'block_recommendations' 'block_sidebars' 'block_homepage' 'hideYoutubeToggleTemporarily'; do
             if grep -Fq "$marker" /tmp/cadence-dex-strings.txt; then
               echo "PASS: packaged DEX contains $marker"
             else
