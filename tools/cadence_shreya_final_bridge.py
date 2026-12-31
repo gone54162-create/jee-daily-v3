@@ -33,13 +33,13 @@ def method_bounds(text, signature):
                 return start, i + 1
     raise SystemExit("Unbalanced Java method: " + signature)
 
-# Route only the normal completion action from the final story chapter into the bridge.
-start, end = method_bounds(source, "    private void renderShreyaStory()")
+# Route the final onboarding question into the dedicated Shreya bridge.
+start, end = method_bounds(source, "    private void renderCadenzaOnboarding()")
 story = source[start:end]
-old = 'CadenceUiSounds.play(this,"complete");show("focus");'
+old = 'show("focus");'
 if story.count(old) != 1:
-    raise SystemExit("Expected exactly one final-story completion action; found " + str(story.count(old)))
-story = story.replace(old, 'CadenceUiSounds.play(this,"complete");showShreyaFinalBridge();', 1)
+    raise SystemExit("Expected exactly one final onboarding dashboard route; found " + str(story.count(old)))
+story = story.replace(old, 'showShreyaFinalBridge();', 1)
 source = source[:start] + story + source[end:]
 
 bridge = r"""
