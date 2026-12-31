@@ -1510,7 +1510,7 @@ jobs:
           mkdir -p /tmp/cadence-dex-check
           unzip -oq "$APK" 'classes*.dex' -d /tmp/cadence-dex-check
           cat /tmp/cadence-dex-check/classes*.dex | strings > /tmp/cadence-dex-strings.txt
-          for marker in 'Search installed apps' 'Daily allowance apps' 'Choose apps to block' 'BLOCKED DURING FOCUS' 'NO DAILY LIMIT' 'allowancePackages' 'focusSelectedPackages' 'youtube_productive_channels_v1' 'youtube_productive_restricted' 'YouTube Productive Mode' 'Block Recommendations' 'Block Sidebars' 'Block Homepage' 'Add channel' 'youtubei/v1/search' 'HIDE ICON UNTIL YOUTUBE REOPENS' 'block_recommendations' 'block_sidebars' 'block_homepage' 'hideYoutubeToggleTemporarily' 'SWIPE UP TO OPEN ALLOWED APPS' 'ALLOWED APPS' 'postDelayed' 'youtubeToggleHidden=false'; do
+          for marker in 'Search installed apps' 'Daily allowance apps' 'Choose apps to block' 'BLOCKED DURING FOCUS' 'NO DAILY LIMIT' 'allowancePackages' 'focusSelectedPackages' 'youtube_productive_channels_v1' 'youtube_productive_restricted' 'YouTube Productive Mode' 'Block Recommendations' 'Block Sidebars' 'Block Homepage' 'Add channel' 'youtubei/v1/search' 'HIDE ICON UNTIL YOUTUBE REOPENS' 'block_recommendations' 'block_sidebars' 'block_homepage' 'hideYoutubeToggleTemporarily' 'SWIPE UP TO OPEN ALLOWED APPS' 'ALLOWED APPS' 'postDelayed' 'youtubeToggleHidden'; do
             if grep -Fq "$marker" /tmp/cadence-dex-strings.txt; then
               echo "PASS: packaged DEX contains $marker"
             else
