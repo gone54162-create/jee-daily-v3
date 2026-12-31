@@ -11,3 +11,8 @@ Visual acceptance requirements:
 - Shreya is positioned immediately above the answer area based on its measured height.
 
 The workflow validates image dimensions, file size, image decoding, Java patch anchors and APK integrity before publishing an APK. A successful build is not considered visual sign-off; emulator screenshots must still be inspected.
+
+
+## Final onboarding hand-off
+
+After the last interpretation chapter, Shreya appears on the sunrise environment with the message “Your journey begins.” and the line “Small steps. Better days. A stronger you.” The dashboard opens only after the user selects “Enter Cadence”. The dedicated bridge patch is applied after all other onboarding/UI patch scripts and before Gradle setup.
