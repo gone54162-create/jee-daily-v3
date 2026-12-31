@@ -37,6 +37,77 @@ e=ENFORCEMENT.read_text(encoding="utf-8")
 if "private String currentYoutubeCreatorIdentity()" not in s:
     raise SystemExit("creator identity reader missing; refusing to install an unreliable prompt")
 
+watch_method=r'''    private boolean isYoutubeWatchPage(){
+        if(!YOUTUBE.equals(foregroundPackage))return false;
+        AccessibilityNodeInfo root=null;try{root=getRootInActiveWindow();}catch(Exception ignored){}
+        if(root==null)return false;
+        java.util.ArrayDeque<AccessibilityNodeInfo> q=new java.util.ArrayDeque<>();q.add(root);
+        boolean player=false,subscribe=false,share=false,owner=false,views=false,playControl=false;
+        int seen=0;
+        while(!q.isEmpty()&&seen++<1800){
+            AccessibilityNodeInfo node=q.removeFirst();
+            try{
+                if(!node.isVisibleToUser())continue;
+                String rawId=node.getViewIdResourceName();
+                String rid=rawId==null?"":rawId.toLowerCase(java.util.Locale.ROOT);
+                if(rid.contains("watch_player")||rid.contains("watch_page")||
+                   rid.contains("video_player")||rid.contains("watch_metadata")||
+                   rid.contains("player_container")||rid.contains("player_view")||
+                   rid.contains("video_details")||rid.contains("watch_fragment"))player=true;
+                if(rid.contains("video_owner")||rid.contains("owner_name")||
+                   rid.contains("author_name")||rid.contains("creator_name")||
+                   rid.contains("channel_name")||rid.contains("channel_title"))owner=true;
+                CharSequence tx=node.getText(),cd=node.getContentDescription();
+                String label=((tx==null?"":tx.toString())+" "+(cd==null?"":cd.toString())).trim().toLowerCase(java.util.Locale.ROOT);
+                if(label.equals("subscribe")||label.equals("subscribed")||label.contains("subscribe to"))subscribe=true;
+                if(label.equals("share")||label.startsWith("share "))share=true;
+                if(label.contains(" views")||label.endsWith(" views")||label.contains("viewers"))views=true;
+                if(label.equals("pause")||label.startsWith("pause ")||label.equals("play")||label.startsWith("play video"))playControl=true;
+                for(int i=0;i<node.getChildCount();i++){AccessibilityNodeInfo child=node.getChild(i);if(child!=null)q.addLast(child);}
+            }catch(Exception ignored){}
+        }
+        return player||(subscribe&&share&&(owner||views||playControl));
+    }'''
+if "private boolean isYoutubeWatchPage()" in s:
+    s=replace_method(s,"private boolean isYoutubeWatchPage()",watch_method)
+else:
+    s=s.replace("    private void evaluate(String pkg)",watch_method+"\n    private void evaluate(String pkg)",1)
+
+creator_method=r'''    private String currentYoutubeCreatorIdentity(){
+        AccessibilityNodeInfo root=null;try{root=getRootInActiveWindow();}catch(Exception ignored){}
+        if(root==null)return "";
+        java.util.ArrayDeque<AccessibilityNodeInfo> q=new java.util.ArrayDeque<>();q.add(root);
+        java.util.regex.Pattern channelId=java.util.regex.Pattern.compile("UC[A-Za-z0-9_-]{22}");
+        int seen=0;
+        while(!q.isEmpty()&&seen++<2000){
+            AccessibilityNodeInfo node=q.removeFirst();
+            try{
+                if(!node.isVisibleToUser())continue;
+                String rawId=node.getViewIdResourceName();
+                String rid=rawId==null?"":rawId.toLowerCase(java.util.Locale.ROOT);
+                CharSequence tx=node.getText(),cd=node.getContentDescription();
+                String text=tx==null?"":tx.toString().trim();
+                String desc=cd==null?"":cd.toString().trim();
+                boolean creatorNode=rid.contains("video_owner")||rid.contains("owner_name")||
+                    rid.contains("author_name")||rid.contains("creator_name")||
+                    rid.contains("channel_name")||rid.contains("channel_title")||
+                    rid.contains("channel_header")||rid.contains("video_author");
+                String value=creatorNode?(!text.isEmpty()?text:desc):"";
+                if(creatorNode){
+                    java.util.regex.Matcher m=channelId.matcher(text+" "+desc);
+                    if(m.find())return "id:"+m.group();
+                    String lower=value.toLowerCase(java.util.Locale.ROOT);
+                    if(lower.startsWith("go to channel"))value=value.substring("go to channel".length()).trim();
+                    value=value.replaceAll("(?i)\\b(channel|verified|subscribe|subscribed|button)\\b"," ").trim();
+                    if(!value.isEmpty()&&value.length()<100)return "label:"+value;
+                }
+                for(int i=0;i<node.getChildCount();i++){AccessibilityNodeInfo child=node.getChild(i);if(child!=null)q.addLast(child);}
+            }catch(Exception ignored){}
+        }
+        return "";
+    }'''
+s=replace_method(s,"private String currentYoutubeCreatorIdentity()",creator_method)
+
 fields="""    private android.view.View shreyaGuardOverlay;
     private String shreyaGuardKind="";
     private String shreyaPendingYoutubeIdentity="";
