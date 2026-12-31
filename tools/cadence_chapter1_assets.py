@@ -30,7 +30,7 @@ repl = '''        ImageView backdrop=new ImageView(this);backdrop.setScaleType(I
         int rid=scene[0]==0?getResources().getIdentifier(String.format(java.util.Locale.ROOT,"ch1_%02d_%s",chapter1Shot[0]+1,new String[]{"establishing","study_desk","phone_closeup","bed_window","reverse_angle","closing_transition"}[chapter1Shot[0]]),"drawable",getPackageName()):getResources().getIdentifier("cadence_scene_"+backgrounds[scene[0]],"drawable",getPackageName());
         if(rid!=0)backdrop.setImageResource(rid);'''
 if needle not in s: raise SystemExit("Backdrop resource line not found")
-s = s.replace(needle, repl.replace(needle, '        LinearLayout copy=new LinearLayout(this);copy.setOrientation(LinearLayout.VERTICAL);'), 1)
+s = s.replace(needle, repl.replace(needle, '        LinearLayout copy=new LinearLayout(this);copy.setOrientation(LinearLayout.VERTICAL);TextView title=txt(titles[scene[0]],21,0xfffaf7ff,true);'), 1)
 
 needle = '        LinearLayout copy=new LinearLayout(this);copy.setOrientation(LinearLayout.VERTICAL);copy.setGravity(Gravity.CENTER_VERTICAL);TextView title=txt(titles[scene[0]],21,0xfffaf7ff,true);'
 repl = '''        final String[] chapterOneLines={
