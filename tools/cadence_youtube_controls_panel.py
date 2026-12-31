@@ -178,19 +178,6 @@ if "youtubeRecommendationMasks" not in s:
     private final java.util.ArrayList<android.view.View> youtubeRecommendationMasks=new java.util.ArrayList<>();
     private long lastYoutubeRecommendationMaskAt=0L;""",1)
 
-def clearYoutubeRecommendationMasks():
-    for mask in new java.util.ArrayList<>(youtubeRecommendationMasks):
-        try:
-            if(wm!=null)wm.removeView(mask)
-        except Exception:
-            pass
-    youtubeRecommendationMasks.clear()
-
-def helper_method(src, signature, body, anchor):
-    if signature not in src:
-        if anchor not in src: raise SystemExit("runtime helper insertion anchor missing: "+anchor)
-        return src.replace(anchor,body+"\n"+anchor,1)
-    return src
 
 if "private void clearYoutubeRecommendationMasks()" not in s:
     runtime_helpers=r'''
