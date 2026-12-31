@@ -1463,6 +1463,18 @@ jobs:
           grep -q 'addFocusAllowedAppsEdgeHandle(root)' app/src/main/java/com/jeedaily/v3/CadenceActivity.java
           grep -q 'createYoutubePenroseGlyph' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
           echo 'PASS: separate full-page Allowed Apps view and redesigned native Cadence floating icon.'
+      - name: Add Shreya enforcement overlays for daily limits and YouTube
+        working-directory: android-project
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ../tools/cadence_shreya_enforcement_overlay.py
+          python3 ../tools/cadence_shreya_enforcement_overlay.py
+          grep -q 'showShreyaYoutubeApproval' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
+          grep -q 'isYoutubeCreatorApprovedWithFallback' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
+          grep -q 'Daily limit reached' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
+          grep -q 'Shorts are blocked' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
+          grep -q 'shreya_pose_0' app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java
+          echo 'PASS: Shreya allowance, Shorts and creator approval overlays installed.'
       - name: Apply only the requested Focus scenes and launcher icon
         working-directory: android-project
         run: |
@@ -1533,7 +1545,7 @@ jobs:
           mkdir -p /tmp/cadence-dex-check
           unzip -oq "$APK" 'classes*.dex' -d /tmp/cadence-dex-check
           cat /tmp/cadence-dex-check/classes*.dex | strings > /tmp/cadence-dex-strings.txt
-          for marker in 'Search installed apps' 'Daily allowance apps' 'Choose apps to block' 'BLOCKED DURING FOCUS' 'NO DAILY LIMIT' 'allowancePackages' 'focusSelectedPackages' 'youtube_productive_channels_v1' 'youtube_productive_restricted' 'YouTube Productive Mode' 'Block Recommendations' 'Block Sidebars' 'Block Homepage' 'Add channel' 'youtubei/v1/search' 'block_recommendations' 'block_sidebars' 'block_homepage' 'RECOMMENDATIONS BLOCKED' 'hideYoutubeToggleTemporarily' 'focus_allowed_apps' 'Allowed apps' 'postDelayed' 'youtubeToggleHidden'; do
+          for marker in 'Search installed apps' 'Daily allowance apps' 'Choose apps to block' 'BLOCKED DURING FOCUS' 'NO DAILY LIMIT' 'allowancePackages' 'focusSelectedPackages' 'youtube_productive_channels_v1' 'youtube_productive_restricted' 'YouTube Productive Mode' 'Block Recommendations' 'Block Sidebars' 'Block Homepage' 'Add channel' 'youtubei/v1/search' 'block_recommendations' 'block_sidebars' 'block_homepage' 'RECOMMENDATIONS BLOCKED' 'hideYoutubeToggleTemporarily' 'focus_allowed_apps' 'Allowed apps' 'postDelayed' 'youtubeToggleHidden' 'Approve this channel?' 'Daily limit reached' 'Shorts are blocked' 'SHREYA'; do
             if grep -Fq "$marker" /tmp/cadence-dex-strings.txt; then
               echo "PASS: packaged DEX contains $marker"
             else
@@ -1545,6 +1557,6 @@ jobs:
       - name: Upload rebuilt APK
         uses: actions/upload-artifact@v4
         with:
-          name: cadence-youtube-fix-v1.12
+          name: cadence-shreya-enforcement-v1.13
           path: android-project/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
