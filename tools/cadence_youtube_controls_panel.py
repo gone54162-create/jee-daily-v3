@@ -10,12 +10,12 @@ def replace_method(src, signature, replacement):
     while i<len(src):
         ch=src[i]; nxt=src[i+1] if i+1<len(src) else ""
         if line:
-            if ch=="\\n": line=False
+            if ch=="\n": line=False
         elif block:
             if ch=="*" and nxt=="/": block=False; i+=1
         elif quote:
             if esc: esc=False
-            elif ch=="\\\\": esc=True
+            elif ch=="\\": esc=True
             elif ch==quote: quote=None
         elif ch=="/" and nxt=="/": line=True; i+=1
         elif ch=="/" and nxt=="*": block=True; i+=1
