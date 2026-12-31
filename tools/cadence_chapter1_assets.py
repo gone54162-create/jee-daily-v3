@@ -2,7 +2,7 @@ from pathlib import Path
 import shutil, sys
 
 root = Path(sys.argv[1])
-assets = root / "chapter1-assets"
+assets = root.parent / "chapter1-assets"
 dest = root / "app/src/main/res/drawable-nodpi"
 dest.mkdir(parents=True, exist_ok=True)
 mapping = {
