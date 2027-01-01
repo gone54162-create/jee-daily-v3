@@ -65,16 +65,19 @@ story_method = r'''
         stage.setBackgroundColor(0xff08070d);
         stage.setClipChildren(true);
         final class BedroomFilmView extends View {
-            final android.graphics.Paint p=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG|android.graphics.Paint.FILTER_BITMAP_FLAG);
-            final android.graphics.Bitmap bg;
+            final android.graphics.Paint p=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            final android.graphics.Bitmap[] backgrounds=new android.graphics.Bitmap[6];
             final android.graphics.Bitmap[] poses=new android.graphics.Bitmap[9];
             final long started=android.os.SystemClock.uptimeMillis();
             float t=0f;
             int shot=-1;
             BedroomFilmView(android.content.Context c){super(c);
-                int bid=getResources().getIdentifier("cadence_chapter_1","drawable",getPackageName());
-                if(bid==0)throw new IllegalStateException("Missing Bedroom environment");
-                bg=android.graphics.BitmapFactory.decodeResource(getResources(),bid);
+                int[] sceneIds={R.drawable.cadence_ch1_01,R.drawable.cadence_ch1_02,R.drawable.cadence_ch1_03,
+                    R.drawable.cadence_ch1_04,R.drawable.cadence_ch1_05,R.drawable.cadence_ch1_06};
+                for(int i=0;i<sceneIds.length;i++){
+                    backgrounds[i]=android.graphics.BitmapFactory.decodeResource(getResources(),sceneIds[i]);
+                    if(backgrounds[i]==null)throw new IllegalStateException("Missing Chapter 1 scene "+(i+1));
+                }
                 int[] ids={R.drawable.shreya_pose_0,R.drawable.shreya_pose_1,R.drawable.shreya_pose_2,
                     R.drawable.shreya_pose_3,R.drawable.shreya_pose_4,R.drawable.shreya_pose_5,
                     R.drawable.shreya_pose_6,R.drawable.shreya_pose_7,R.drawable.shreya_pose_8};
@@ -90,23 +93,25 @@ story_method = r'''
             }
             void background(android.graphics.Canvas c,int camera,float progress){
                 float w=getWidth(),h=getHeight();
-                float[][] crops={
-                    {0f,0f,1f,1f},{.03f,.24f,.63f,.86f},{.30f,.05f,.98f,.76f},
-                    {.05f,.12f,.95f,.94f},{.28f,.02f,1f,.72f}
-                };
-                float[] r=crops[camera];
-                android.graphics.Rect src=new android.graphics.Rect((int)(bg.getWidth()*r[0]),(int)(bg.getHeight()*r[1]),
-                    (int)(bg.getWidth()*r[2]),(int)(bg.getHeight()*r[3]));
-                android.graphics.RectF dst=new android.graphics.RectF(0,0,w,h);
-                c.drawBitmap(bg,src,dst,p);
-                fill(c,0x30080512);c.drawRect(0,0,w,h,p);
-                // Parallax foreground layers are deliberately independent of the background plate.
+                android.graphics.Bitmap plate=backgrounds[Math.max(0,Math.min(5,camera))];
+                if(plate==null)return;
+                float target=w/h,source=(float)plate.getWidth()/plate.getHeight();
+                float sw=plate.getWidth(),sh=plate.getHeight();
+                if(source>target)sw=sh*target;else sh=sw/target;
+                float travel=(progress-.5f)*.035f;
+                float left=(plate.getWidth()-sw)*(.5f+travel),top=(plate.getHeight()-sh)*.5f;
+                android.graphics.Rect src=new android.graphics.Rect((int)Math.max(0,left),(int)Math.max(0,top),
+                    (int)Math.min(plate.getWidth(),left+sw),(int)Math.min(plate.getHeight(),top+sh));
+                c.save();float push=1.015f+.025f*progress;
+                c.translate(w*.5f,h*.5f);c.scale(push,push);c.translate(-w*.5f,-h*.5f);
+                c.drawBitmap(plate,src,new android.graphics.RectF(0,0,w,h),p);c.restore();
+                fill(c,0x24080512);c.drawRect(0,0,w,h,p);
                 float drift=(float)Math.sin(t*1.15f)*dp(5);
                 fill(c,0x1cbd9af0);c.drawOval(w*.72f+drift,h*.06f,w*.98f+drift,h*.32f,p);
-                for(int i=0;i<16;i++){
-                    float x=(i*71f+t*dp(17))%(w+dp(20))-dp(10);
-                    float y=(i*113f+((float)Math.sin(t+i)*dp(8)))%(h*.72f);
-                    fill(c,0x4bcbb5e8);c.drawCircle(x,y,dp(1+(i%3)),p);
+                for(int i=0;i<12;i++){
+                    float x=(i*71f+t*dp(12))%(w+dp(20))-dp(10);
+                    float y=(i*113f+((float)Math.sin(t+i)*dp(6)))%(h*.72f);
+                    fill(c,0x35cbb5e8);c.drawCircle(x,y,dp(1+(i%3)),p);
                 }
             }
             void actor(android.graphics.Canvas c,int pose,float x,float y,float width,float height,float bob,float alpha){
@@ -158,9 +163,17 @@ story_method = r'''
                 fill(c,0x886c4a94);c.drawCircle(w*.53f,h*.48f,dp(5)+(float)Math.sin(t*2)*dp(2),p);
                 subtitle(c,"Your attention is valuable. Where does it go?");
             }
-            void drawAnalysis(android.graphics.Canvas c,float q){
+            void drawBedWindow(android.graphics.Canvas c,float q){
                 float w=getWidth(),h=getHeight();
                 background(c,3,q);
+                float sway=(float)Math.sin(t*1.4f)*dp(5);
+                fill(c,0x338f6ab0);c.drawOval(w*.78f+sway,h*.08f,w*.98f+sway,h*.50f,p);
+                actor(c,2,w*.78f,h*.69f,dp(150),dp(180),-dp(2),1);
+                subtitle(c,"A little space can change the whole morning.");
+            }
+            void drawAnalysis(android.graphics.Canvas c,float q){
+                float w=getWidth(),h=getHeight();
+                background(c,4,q);
                 fill(c,0xb0080610);c.drawRect(0,0,w,h,p);
                 text(c,"YOUR ANSWERS",w*.10f,h*.16f,12,0xffd9b9fa);
                 String[] labels={"PHONE USE","ATTENTION PULL","PUSHED ASIDE"};
@@ -189,7 +202,7 @@ story_method = r'''
             }
             void drawSunrise(android.graphics.Canvas c,float q){
                 float w=getWidth(),h=getHeight();
-                background(c,4,q);
+                background(c,5,q);
                 // Warm light slowly expands across the room as Shreya turns toward the window.
                 float glow=.5f+.5f*(float)Math.sin(t*1.1f);
                 p.setShader(new android.graphics.RadialGradient(w*.78f,h*.25f,dp(250),
@@ -203,23 +216,19 @@ story_method = r'''
             @Override protected void onDraw(android.graphics.Canvas canvas){
                 super.onDraw(canvas);
                 t=(android.os.SystemClock.uptimeMillis()-started)/1000f;
-                float[] starts={0f,8.5f,17f,25.5f,37f,49f};
-                int s=t<8.5?0:t<17?1:t<25.5?2:t<37?3:4;
-                float q;
-                if(s==0)q=Math.min(1f,t/7.5f);
-                else if(s==1)q=Math.min(1f,(t-8.5f)/7.5f);
-                else if(s==2)q=Math.min(1f,(t-17f)/7.5f);
-                else if(s==3)q=Math.min(1f,(t-25.5f)/10f);
-                else q=Math.min(1f,(t-37f)/11f);
-                // Hard editorial cuts between five separately composed camera setups.
+                final float shotLength=5f;
+                int s=Math.min(5,(int)(t/shotLength));
+                float q=Math.max(0f,Math.min(1f,(t-s*shotLength)/shotLength));
+                // Six editorial shots, each using its own uploaded bedroom plate.
                 switch(s){
                     case 0:drawWide(canvas,q);break;
                     case 1:drawDesk(canvas,q);break;
                     case 2:drawCloseup(canvas,q);break;
-                    case 3:drawAnalysis(canvas,q);break;
+                    case 3:drawBedWindow(canvas,q);break;
+                    case 4:drawAnalysis(canvas,q);break;
                     default:drawSunrise(canvas,q);break;
                 }
-                if(t<49f)postInvalidateDelayed(16);
+                if(t<30f)postInvalidateDelayed(16);
             }
         }
         final BedroomFilmView film=new BedroomFilmView(this);
@@ -252,7 +261,7 @@ story_method = r'''
             continueButton.setVisibility(View.VISIBLE);
             continueButton.setAlpha(0f);
             continueButton.animate().alpha(1f).setDuration(500).start();
-        },49000);
+        },30000);
     }
 
     private void pStopBedroomStory(){
