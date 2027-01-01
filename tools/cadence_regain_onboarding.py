@@ -305,25 +305,88 @@ new_block = r"""
                 paint.setShader(new android.graphics.RadialGradient(pulseX,pulseY,dp(21),new int[]{0xfff0dfff,0x887d55b8,0x007d55b8},null,android.graphics.Shader.TileMode.CLAMP));c.drawCircle(pulseX,pulseY,dp(21),paint);paint.setShader(null);
                 fill(c,0xffe6d6f5);paint.setTextAlign(android.graphics.Paint.Align.CENTER);paint.setTextSize(dp(18));paint.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));c.drawText("A pattern, not a flaw",cx,cy+dp(105),paint);
             }else{
-                // A perspective focus cube and a rising route make the next step feel tangible.
-                float z=dp(43),dx=dp(27),dy=-dp(20),x0=cx-z,x1=cx+z,y0=cy-z*.55f,y1=cy+z*.55f;
-                android.graphics.Path top=new android.graphics.Path();top.moveTo(x0,y0);top.lineTo(x1,y0);top.lineTo(x1+dx,y0+dy);top.lineTo(x0+dx,y0+dy);top.close();
-                android.graphics.Path side=new android.graphics.Path();side.moveTo(x1,y0);side.lineTo(x1+dx,y0+dy);side.lineTo(x1+dx,y1+dy);side.lineTo(x1,y1);side.close();
-                android.graphics.Path front=new android.graphics.Path();front.moveTo(x0,y0);front.lineTo(x1,y0);front.lineTo(x1,y1);front.lineTo(x0,y1);front.close();
-                paint.setShader(new android.graphics.LinearGradient(x0,y0,x1,y1,new int[]{0x995e3c88,0x333b2759},null,android.graphics.Shader.TileMode.CLAMP));c.drawPath(front,paint);paint.setShader(null);
-                paint.setShader(new android.graphics.LinearGradient(x1,y0,x1+dx,y1,new int[]{0x887b56b0,0x222d1e49},null,android.graphics.Shader.TileMode.CLAMP));c.drawPath(side,paint);paint.setShader(null);
-                fill(c,0x553e2b62);c.drawPath(top,paint);
-                stroke(c,0xffb895e9,dp(2));c.drawPath(front,paint);c.drawPath(side,paint);c.drawPath(top,paint);
-                for(int i=0;i<5;i++){float gy=cy+dp(66+i*8);stroke(c,0x334e3a70,dp(1));c.drawLine(w*.13f,gy,w*.87f,gy,paint);}
-                android.graphics.Path route=new android.graphics.Path();route.moveTo(cx-dp(103),cy+dp(92));route.cubicTo(cx-dp(67),cy+dp(45),cx+dp(12),cy+dp(26),cx+dp(28),cy-dp(6));route.cubicTo(cx+dp(43),cy-dp(35),cx+dp(71),cy-dp(53),cx+dp(105),cy-dp(88));
-                stroke(c,0x557f5ab2,dp(8));c.drawPath(route,paint);stroke(c,0xffe1c5ff,dp(2.2f));c.drawPath(route,paint);
-                for(int i=0;i<5;i++){
-                    float reveal=Math.max(0f,Math.min(1f,(t-i*.2f)/1.1f));
-                    float u=i/4f,x=cx-dp(103)+dp(208)*u,y=cy+dp(92)-dp(180)*u;
-                    fill(c,0xfff0dfff);paint.setAlpha((int)(255*reveal));c.drawCircle(x,y,dp(3.2f),paint);paint.setAlpha(255);
+                // Scene 11: distractions orbit as separate fragments, then resolve into a
+                // perspective cube. The cube rotates in 3D projection and its route lights
+                // travel across the faces; this is a transformation, not camera drift.
+                float assemble=Math.max(0f,Math.min(1f,t/2.35f));
+                float ease=assemble*assemble*(3f-2f*assemble);
+                float cubeYaw=(float)Math.sin(t*.48f)*.23f;
+                float cubePitch=(float)Math.cos(t*.31f)*.10f;
+                float half=dp(43),depth=dp(35),focal=dp(280);
+                float[] vx={-1,1,1,-1,-1,1,1,-1};
+                float[] vy={-1,-1,1,1,-1,-1,1,1};
+                float[] vz={-1,-1,-1,-1,1,1,1,1};
+                float[] px=new float[8],py=new float[8],pz=new float[8];
+                for(int i=0;i<8;i++){
+                    float xx=vx[i]*half, yy=vy[i]*half, zz=vz[i]*depth;
+                    float rx=(float)(xx*Math.cos(cubeYaw)+zz*Math.sin(cubeYaw));
+                    float rz=(float)(-xx*Math.sin(cubeYaw)+zz*Math.cos(cubeYaw));
+                    float ry=(float)(yy*Math.cos(cubePitch)-rz*Math.sin(cubePitch));
+                    float rz2=(float)(yy*Math.sin(cubePitch)+rz*Math.cos(cubePitch));
+                    float perspective=focal/(focal+rz2+dp(150));
+                    px[i]=cx+rx*perspective;
+                    py[i]=cy+ry*perspective-dp(4);
+                    pz[i]=rz2;
                 }
-                fill(c,0xffe6d6f5);paint.setTextAlign(android.graphics.Paint.Align.CENTER);paint.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));paint.setTextSize(dp(19));c.drawText("One clear next step",cx,cy-dp(92),paint);
-                fill(c,0xffc7afd9);paint.setTextSize(dp(9));paint.setTypeface(android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.BOLD));c.drawText("START  ·  FOCUS  ·  GOAL",cx,cy+dp(112),paint);
+                int[][] faces={{0,1,2,3},{4,5,6,7},{0,1,5,4},{3,2,6,7},{0,3,7,4},{1,2,6,5}};
+                int[] faceColors={0x553e2b62,0x774b327c,0x995c3d91,0x66462d70,0x443b285b,0x884f347f};
+                for(int fi=0;fi<faces.length;fi++){
+                    android.graphics.Path face=new android.graphics.Path();
+                    face.moveTo(px[faces[fi][0]],py[faces[fi][0]]);
+                    for(int k=1;k<4;k++)face.lineTo(px[faces[fi][k]],py[faces[fi][k]]);
+                    face.close();fill(c,faceColors[fi]);c.drawPath(face,paint);
+                }
+                int[][] edges={{0,1},{1,2},{2,3},{3,0},{4,5},{5,6},{6,7},{7,4},{0,4},{1,5},{2,6},{3,7}};
+                for(int e=0;e<edges.length;e++){
+                    int i=edges[e][0],j=edges[e][1];
+                    float glow=.55f+.45f*(float)Math.sin(t*1.4f+e*.7f);
+                    stroke(c,e%3==0?0xffe8d0ff:0xffaa83df,dp(e%3==0?2.3f:1.35f));
+                    paint.setAlpha((int)(150+105*glow));c.drawLine(px[i],py[i],px[j],py[j],paint);paint.setAlpha(255);
+                }
+                // Five distraction tokens begin outside the cube and converge into its
+                // vertices. Their violet trails become one connected route as the cube forms.
+                String[] glyphs={"▶","◎","✦","⌁","▣"};
+                for(int i=0;i<glyphs.length;i++){
+                    float angle=(float)(-Math.PI*.88+i*Math.PI*.44+t*.08f);
+                    float radius=dp(116+(i%2)*13);
+                    float sx=cx+(float)Math.cos(angle)*radius;
+                    float sy=cy+(float)Math.sin(angle)*radius*.68f;
+                    int target=(i*3+1)%8;
+                    float x=sx+(px[target]-sx)*ease;
+                    float y=sy+(py[target]-sy)*ease;
+                    float tokenSize=dp(12)*(1f-.22f*ease);
+                    rect.set(x-tokenSize,y-tokenSize,x+tokenSize,y+tokenSize);
+                    fill(c,0xff302144);c.drawRoundRect(rect,dp(6),dp(6),paint);
+                    stroke(c,0x997e5bb0,dp(1));c.drawRoundRect(rect,dp(6),dp(6),paint);
+                    fill(c,0xfff0dfff);paint.setTextAlign(android.graphics.Paint.Align.CENTER);
+                    paint.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);paint.setTextSize(dp(10));
+                    c.drawText(glyphs[i],x,y+dp(3.5f),paint);
+                    float trailAlpha=(1f-ease)*.65f;
+                    stroke(c,(int)(trailAlpha*255)<<24|0x00b991f4,dp(1.2f));
+                    c.drawLine(sx,sy,x,y,paint);
+                }
+                // A route is drawn progressively across the finished geometry.
+                android.graphics.Path route=new android.graphics.Path();
+                route.moveTo(cx-dp(104),cy+dp(104));
+                route.cubicTo(cx-dp(75),cy+dp(48),cx-dp(5),cy+dp(42),cx+dp(20),cy+dp(4));
+                route.cubicTo(cx+dp(43),cy-dp(30),cx+dp(70),cy-dp(55),cx+dp(106),cy-dp(102));
+                android.graphics.PathMeasure measure=new android.graphics.PathMeasure(route,false);
+                android.graphics.Path visible=new android.graphics.Path();
+                measure.getSegment(0,measure.getLength()*Math.min(1f,Math.max(0f,(t-1.0f)/1.5f)),visible,true);
+                stroke(c,0x557f5ab2,dp(8));c.drawPath(visible,paint);
+                stroke(c,0xffe1c5ff,dp(2.2f));c.drawPath(visible,paint);
+                for(int i=0;i<5;i++){
+                    float reveal=Math.max(0f,Math.min(1f,(t-1.15f-i*.17f)/.8f));
+                    int target=(i*3+1)%8;
+                    fill(c,0xfff0dfff);paint.setAlpha((int)(255*reveal));
+                    c.drawCircle(px[target],py[target],dp(2.7f),paint);paint.setAlpha(255);
+                }
+                fill(c,0xffe6d6f5);paint.setTextAlign(android.graphics.Paint.Align.CENTER);
+                paint.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));
+                paint.setTextSize(dp(19));c.drawText("One clear next step",cx,cy-dp(104),paint);
+                fill(c,0xffc7afd9);paint.setTextSize(dp(9));
+                paint.setTypeface(android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.BOLD));
+                c.drawText("START  ·  FOCUS  ·  GOAL",cx,cy+dp(120),paint);
             }
             // Soft moving light sweep across the bottom edge.
             float sweep=(t*dp(34))%(w+dp(100))-dp(50);paint.setShader(new android.graphics.LinearGradient(sweep,0,sweep+dp(70),0,new int[]{0x00b991f4,0x337f5ab2,0x00b991f4},null,android.graphics.Shader.TileMode.CLAMP));c.drawRect(0,h-dp(3),w,h,paint);paint.setShader(null);
