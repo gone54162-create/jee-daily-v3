@@ -592,6 +592,14 @@ jobs:
           patch --dry-run -p1 < /tmp/cadence-youtube-permission-homefix.patch
           patch -p1 < /tmp/cadence-youtube-permission-homefix.patch
           python3 - <<'PY'
+          import base64, zlib
+          from pathlib import Path
+          patch=zlib.decompress(base64.b64decode(Path('tools/cadence_youtube_surface_overlay.patch.zlib.b64').read_text().strip()))
+          Path('/tmp/cadence-youtube-surface-overlay.patch').write_bytes(patch)
+          PY
+          patch --dry-run -p1 < /tmp/cadence-youtube-surface-overlay.patch
+          patch -p1 < /tmp/cadence-youtube-surface-overlay.patch
+          python3 - <<'PY'
           from pathlib import Path
           import re
           activity=Path('app/src/main/java/com/jeedaily/v3/CadenceActivity.java').read_text()
@@ -610,7 +618,12 @@ jobs:
             ('watch-page enforcement','isYoutubeWatchPage()' in service),
             ('channel identity check','isApprovedYoutubeChannelVisible()' in service),
             ('unapproved-channel message','youtube_channel_not_approved' in blocked),
+            ('Penrose permission reset','setEnabledState(boolean value)' in Path('app/src/main/java/com/jeedaily/v3/PenroseModeToggle.java').read_text()),
+            ('per-surface overlay enforcement','enforceYoutubeSurfaceControls()' in service and 'updateYoutubeSurface(' in service),
+            ('Home-tab false positive removed','tab_home' not in service),
           ]
+          if 'return "youtube_recommendations"' in service or 'return "youtube_comments"' in service or 'return "youtube_homepage"' in service:
+              raise SystemExit('Surface controls must not block the entire YouTube watch page')
           failed=[name for name,ok in checks if not ok]
           if failed: raise SystemExit('YouTube Productive Mode checks failed: '+', '.join(failed))
           gradle=Path('app/build.gradle')
