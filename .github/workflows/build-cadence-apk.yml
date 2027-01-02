@@ -669,6 +669,7 @@ jobs:
             ('stable channel metadata','youtube_productive_channel_meta_v1' in service and 'isYoutubeChannelContext' in service),
             ('no title-only allowlist','titleCounts' not in service),
             ('persistent in-YouTube Penrose toggle','updateYoutubeProductiveButton' in service and 'removeYoutubeProductiveButton' in service),
+            ('watch-owner scoped channel identity','watch_metadata' in service and 'video_owner' in service and 'related' in service),
             ('unapproved-channel message','youtube_channel_not_approved' in blocked),
             ('exact Penrose progress renderer reused','new PenroseProgressView(this,productiveState[0]?1f:0f)' in activity),
             ('per-surface overlay enforcement','enforceYoutubeSurfaceControls()' in service and 'updateYoutubeSurface(' in service),
