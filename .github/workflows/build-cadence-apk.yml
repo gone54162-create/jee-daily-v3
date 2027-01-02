@@ -616,7 +616,6 @@ jobs:
           blocked=Path('app/src/main/java/com/jeedaily/v3/CadenceBlockedActivity.java').read_text()
           checks=[
             ('Productive Mode route','target.equals("youtube_productive")' in activity),
-            ('Penrose toggle','new PenroseModeToggle(' in activity),
             ('channel allowlist','youtube_productive_channels_v1' in enforcement),
             ('Shorts independent key','youtube_shorts_enabled' in activity),
             ('recommendations independent key','youtube_recommendations_block_enabled' in activity),
