@@ -163,7 +163,7 @@ jobs:
           apk=app/build/outputs/apk/debug/app-debug.apk
           test -s "$apk"
           unzip -t "$apk" >/dev/null
-          for dex in $(unzip -Z1 "$apk" | grep '\.dex
+          for dex in $(unzip -Z1 "$apk" | grep '\\.dex'); do
             unzip -p "$apk" "$dex" | strings
           done > /tmp/cadence-apk-strings.txt
           grep -q 'youtube_productive' /tmp/cadence-apk-strings.txt
