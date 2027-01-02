@@ -624,6 +624,8 @@ jobs:
             ('Focus priority','CadenceStore.focusActive(this)' in service),
             ('watch-page enforcement','isYoutubeWatchPage()' in service),
             ('channel identity check','isApprovedYoutubeChannelVisible()' in service),
+            ('canonical channel resolver','resolveAndAddYoutubeChannel' in activity),
+            ('stable channel metadata','youtube_productive_channel_meta_v1' in service and 'titleCounts' in service),
             ('unapproved-channel message','youtube_channel_not_approved' in blocked),
             ('exact Penrose progress renderer reused','new PenroseProgressView(this,productiveState[0]?1f:0f)' in activity),
             ('per-surface overlay enforcement','enforceYoutubeSurfaceControls()' in service and 'updateYoutubeSurface(' in service),
