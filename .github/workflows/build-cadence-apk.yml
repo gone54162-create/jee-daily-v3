@@ -624,6 +624,14 @@ jobs:
           patch --dry-run -p1 < /tmp/cadence-youtube-touch-modal.patch
           patch -p1 < /tmp/cadence-youtube-touch-modal.patch
           python3 - <<'PY'
+          import base64, zlib
+          from pathlib import Path
+          patch=zlib.decompress(base64.b64decode(Path('tools/cadence_youtube_identity_strict.patch.zlib.b64').read_text().strip()))
+          Path('/tmp/cadence-youtube-identity-strict.patch').write_bytes(patch)
+          PY
+          patch --dry-run -p1 < /tmp/cadence-youtube-identity-strict.patch
+          patch -p1 < /tmp/cadence-youtube-identity-strict.patch
+          python3 - <<'PY'
           from pathlib import Path
           import re
           activity=Path('app/src/main/java/com/jeedaily/v3/CadenceActivity.java').read_text()
@@ -641,7 +649,8 @@ jobs:
             ('watch-page enforcement','isYoutubeWatchPage()' in service),
             ('channel identity check','isApprovedYoutubeChannelVisible()' in service),
             ('canonical channel resolver','resolveAndAddYoutubeChannel' in activity),
-            ('stable channel metadata','youtube_productive_channel_meta_v1' in service and 'titleCounts' in service),
+            ('stable channel metadata','youtube_productive_channel_meta_v1' in service and 'isYoutubeChannelContext' in service),
+            ('no title-only allowlist','titleCounts' not in service),
             ('unapproved-channel message','youtube_channel_not_approved' in blocked),
             ('exact Penrose progress renderer reused','new PenroseProgressView(this,productiveState[0]?1f:0f)' in activity),
             ('per-surface overlay enforcement','enforceYoutubeSurfaceControls()' in service and 'updateYoutubeSurface(' in service),
