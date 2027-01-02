@@ -428,6 +428,9 @@ jobs:
           p.write_text(s)
           PY
 
+      - name: Apply YouTube Productive Mode first-pass patch
+        run: python3 tools/cadence_youtube_productive_mode.py
+
       - name: Build Shreya first-launch onboarding
         run: python3 tools/cadence_shreya_onboarding.py
       - name: Build Shreya companion artwork, voice and page guidance
