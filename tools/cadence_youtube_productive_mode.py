@@ -158,6 +158,11 @@ oldblock='''        try {
             startActivity(block);
         } catch (Exception ignored) { }'''
 svc=svc.replace(oldblock,'        launchBlock(foreground);',1)
+svc=svc.replace('''        long now = System.currentTimeMillis();
+        if (foreground.equals(lastBlockedPackage) && now-lastLaunchAt < 1200L) return;
+        lastBlockedPackage = foreground;
+        lastLaunchAt = now;
+''','',1)
 insert='''
     private void launchBlock(String foreground) {
         long now=System.currentTimeMillis();
