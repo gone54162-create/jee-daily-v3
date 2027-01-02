@@ -163,7 +163,90 @@ jobs:
           apk=app/build/outputs/apk/debug/app-debug.apk
           test -s "$apk"
           unzip -t "$apk" >/dev/null
-          for dex in $(unzip -Z1 "$apk" | grep '\.dex); do
+          for dex in $(unzip -Z1 "$apk" | grep '\.dex
+            unzip -p "$apk" "$dex" | strings
+          done > /tmp/cadence-apk-strings.txt
+          grep -q 'youtube_productive' /tmp/cadence-apk-strings.txt
+          grep -q 'Resolving channel' /tmp/cadence-apk-strings.txt
+          grep -q 'Productive Mode' /tmp/cadence-apk-strings.txt
+          echo "APK integrity and Productive Mode string checks passed."
+
+      - name: Upload Cadence Productive Mode APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Cadence-YouTube-Productive-Mode
+          path: android-project/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Launch Cadence in Android emulator and capture smoke-test preview
+        timeout-minutes: 20
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: |
+            set -euo pipefail
+            adb install -r android-project/app/build/outputs/apk/debug/app-debug.apk
+            adb shell am start -n com.jeedaily.v3/.CadenceActivity
+            sleep 8
+            test -n "$(adb shell pidof com.jeedaily.v3 | tr -d '\r')"
+            adb shell screencap -p /sdcard/cadence-productive-smoke.png
+            adb pull /sdcard/cadence-productive-smoke.png /tmp/cadence-productive-smoke.png
+            test -s /tmp/cadence-productive-smoke.png
+
+      - name: Upload emulator smoke-test preview
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cadence-youtube-productive-smoke-preview
+          path: /tmp/cadence-productive-smoke.png
+          if-no-files-found: warn
+); do
+            unzip -p "$apk" "$dex" | strings
+          done > /tmp/cadence-apk-strings.txt
+          grep -q 'youtube_productive' /tmp/cadence-apk-strings.txt
+          grep -q 'Resolving channel' /tmp/cadence-apk-strings.txt
+          grep -q 'Productive Mode' /tmp/cadence-apk-strings.txt
+          echo "APK integrity and Productive Mode string checks passed."
+
+      - name: Upload Cadence Productive Mode APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Cadence-YouTube-Productive-Mode
+          path: android-project/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Launch Cadence in Android emulator and capture smoke-test preview
+        timeout-minutes: 20
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: |
+            adb install -r android-project/app/build/outputs/apk/debug/app-debug.apk
+            adb shell am start -n com.jeedaily.v3/.CadenceActivity
+            sleep 8
+            adb shell pidof com.jeedaily.v3
+            adb shell screencap -p /sdcard/cadence-productive-smoke.png
+            adb pull /sdcard/cadence-productive-smoke.png /tmp/cadence-productive-smoke.png
+            test -s /tmp/cadence-productive-smoke.png
+
+      - name: Upload emulator smoke-test preview
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cadence-youtube-productive-smoke-preview
+          path: /tmp/cadence-productive-smoke.png
+          if-no-files-found: warn
+); do
             unzip -p "$apk" "$dex" | strings
           done > /tmp/cadence-apk-strings.txt
           grep -q 'youtube_productive' /tmp/cadence-apk-strings.txt
