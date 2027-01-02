@@ -632,6 +632,14 @@ jobs:
           patch --dry-run -p1 < /tmp/cadence-youtube-identity-strict.patch
           patch -p1 < /tmp/cadence-youtube-identity-strict.patch
           python3 - <<'PY'
+          import base64, zlib
+          from pathlib import Path
+          patch=zlib.decompress(base64.b64decode(Path('tools/cadence_youtube_api23_compat.patch.zlib.b64').read_text().strip()))
+          Path('/tmp/cadence-youtube-api23-compat.patch').write_bytes(patch)
+          PY
+          patch --dry-run -p1 < /tmp/cadence-youtube-api23-compat.patch
+          patch -p1 < /tmp/cadence-youtube-api23-compat.patch
+          python3 - <<'PY'
           from pathlib import Path
           import re
           activity=Path('app/src/main/java/com/jeedaily/v3/CadenceActivity.java').read_text()
@@ -649,6 +657,7 @@ jobs:
             ('watch-page enforcement','isYoutubeWatchPage()' in service),
             ('channel identity check','isApprovedYoutubeChannelVisible()' in service),
             ('canonical channel resolver','resolveAndAddYoutubeChannel' in activity),
+            ('API 23 compatible title parsing','FROM_HTML_MODE_LEGACY' not in activity),
             ('stable channel metadata','youtube_productive_channel_meta_v1' in service and 'isYoutubeChannelContext' in service),
             ('no title-only allowlist','titleCounts' not in service),
             ('unapproved-channel message','youtube_channel_not_approved' in blocked),
