@@ -568,6 +568,52 @@ jobs:
           print('Adaptive onboarding and protected page definitions verified')
           PY
 
+      - name: Apply YouTube Productive Mode and independent controls
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64, zlib
+          from pathlib import Path
+          script=zlib.decompress(base64.b64decode(Path('tools/cadence_youtube_productive_mode.py.zlib.b64').read_text().strip()))
+          Path('tools/cadence_youtube_productive_mode.py').write_bytes(script)
+          patch=zlib.decompress(base64.b64decode(Path('tools/cadence_youtube_productive_followup.patch.zlib.b64').read_text().strip()))
+          Path('/tmp/cadence-youtube-followup.patch').write_bytes(patch)
+          PY
+          python3 -m py_compile tools/cadence_youtube_productive_mode.py
+          python3 tools/cadence_youtube_productive_mode.py
+          patch --dry-run -p1 < /tmp/cadence-youtube-followup.patch
+          patch -p1 < /tmp/cadence-youtube-followup.patch
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          activity=Path('app/src/main/java/com/jeedaily/v3/CadenceActivity.java').read_text()
+          enforcement=Path('app/src/main/java/com/jeedaily/v3/CadenceEnforcement.java').read_text()
+          service=Path('app/src/main/java/com/jeedaily/v3/CadenceAccessibilityService.java').read_text()
+          blocked=Path('app/src/main/java/com/jeedaily/v3/CadenceBlockedActivity.java').read_text()
+          checks=[
+            ('Productive Mode route','target.equals("youtube_productive")' in activity),
+            ('Penrose toggle','new PenroseModeToggle(' in activity),
+            ('channel allowlist','youtube_productive_channels_v1' in enforcement),
+            ('Shorts independent key','youtube_shorts_enabled' in activity),
+            ('recommendations independent key','youtube_recommendations_block_enabled' in activity),
+            ('homepage independent key','youtube_homepage_block_enabled' in activity),
+            ('comments independent key','youtube_comments_block_enabled' in activity),
+            ('Focus priority','CadenceStore.focusActive(this)' in service),
+            ('watch-page enforcement','isYoutubeWatchPage()' in service),
+            ('channel identity check','isApprovedYoutubeChannelVisible()' in service),
+            ('unapproved-channel message','youtube_channel_not_approved' in blocked),
+          ]
+          failed=[name for name,ok in checks if not ok]
+          if failed: raise SystemExit('YouTube Productive Mode checks failed: '+', '.join(failed))
+          gradle=Path('app/build.gradle')
+          source=gradle.read_text()
+          source,n1=re.subn(r'versionCode\\s+\\d+', 'versionCode 39', source, count=1)
+          source,n2=re.subn(r"versionName\\s+(['\\\"])[^'\\\"]+\\1", "versionName '1.38'", source, count=1)
+          if n1!=1 or n2!=1: raise SystemExit('YouTube Productive Mode version bump failed')
+          gradle.write_text(source)
+          print('PASS: Productive Mode UI, independent feature keys, allowlist and Focus policy checks')
+          PY
+
       - name: Export final compiled source for inspection
         run: zip -qr /tmp/cadence-final-source.zip app/src/main/java app/src/main/res app/src/main/AndroidManifest.xml app/build.gradle
       - name: Upload final compiled source
