@@ -71,6 +71,8 @@ new_block = r"""
             content.addView(plan,m(-1,-2,0,0,0,14));
             TextView note=txt("This target is connected to Cadence's daily Focus goal. You can edit it from Focus settings.",11,MUTED,false);note.setGravity(Gravity.CENTER);content.addView(note,m(-1,-2,0,0,0,12));
         } else if(step==13){
+            TextView title=txt(heading,22,WHITE,true);title.setGravity(Gravity.CENTER);content.addView(title,m(-1,-2,0,0,0,8));
+            TextView line=txt(speech,13,0xffe3d9ed,false);line.setGravity(Gravity.CENTER);content.addView(line,m(-1,-2,0,0,0,12));
             android.widget.EditText commitment=new android.widget.EditText(this);
             commitment.setText(prefs.getString("commitment","I will protect my first focused session and begin on time."));
             commitment.setTextColor(WHITE);commitment.setHintTextColor(MUTED);commitment.setHint("Write a commitment you can keep");commitment.setMinLines(3);commitment.setGravity(Gravity.TOP|Gravity.START);
@@ -78,11 +80,15 @@ new_block = r"""
             content.addView(commitment,m(-1,dp(112),0,dp(8),0,12));
             Button save=button("Save my commitment");save.setOnClickListener(v->{String value=commitment.getText().toString().trim();if(value.length()<8){android.widget.Toast.makeText(this,"Write one clear sentence first.",android.widget.Toast.LENGTH_SHORT).show();return;}prefs.edit().putString("commitment",value).apply();CadenceUiSounds.play(this,"save");prefs.edit().putInt("step",14).apply();show("shreya_onboarding");});content.addView(save,m(-1,dp(48),0,0,0,8));
         } else if(step==14){
+            TextView title=txt(heading,22,WHITE,true);title.setGravity(Gravity.CENTER);content.addView(title,m(-1,-2,0,0,0,8));
+            TextView line=txt(speech,13,0xffe3d9ed,false);line.setGravity(Gravity.CENTER);content.addView(line,m(-1,-2,0,0,0,12));
             onboardingChoiceCard("Morning · 6–8 AM",schedule,prefs,"schedule_choice");
             onboardingChoiceCard("Afternoon · 2–4 PM",schedule,prefs,"schedule_choice");
             onboardingChoiceCard("Evening · 6–8 PM",schedule,prefs,"schedule_choice");
             onboardingChoiceCard("Night · 8–10 PM",schedule,prefs,"schedule_choice");
         } else if(step==15){
+            TextView title=txt(heading,22,WHITE,true);title.setGravity(Gravity.CENTER);content.addView(title,m(-1,-2,0,0,0,8));
+            TextView line=txt(speech,13,0xffe3d9ed,false);line.setGravity(Gravity.CENTER);content.addView(line,m(-1,-2,0,0,0,12));
             boolean usage=shreyaUsageAllowed(),access=hasAccessibilityAccess();
             onboardingPermissionCard("Usage Access","Lets Cadence read Android's app foreground-time totals for Screen Time and allowance features. It does not read messages or the content of videos.",usage,()->openUsageAccess());
             onboardingPermissionCard("Accessibility access","Lets Cadence detect selected distracting apps and enforce the blocking features you choose. It can observe app/window changes; it does not read message contents.",access,()->beginRestrictedPermissionSetup("accessibility"));
@@ -134,10 +140,7 @@ new_block = r"""
                 if(choices!=null) onboardingChoices(prefs,key,choices);
             }
         } else {
-            if(step==13||step==14||step==15){
-                TextView title=txt(heading,22,WHITE,true);title.setGravity(Gravity.CENTER);content.addView(title,m(-1,-2,0,0,0,8));
-                TextView line=txt(speech,13,0xffe3d9ed,false);line.setGravity(Gravity.CENTER);content.addView(line,m(-1,-2,0,0,0,12));
-            }
+            // Headers for commitment, schedule and permission steps are placed before their controls.
         }
 
         if(step==0||step==9||step==10||step==11||step==12||step==16){
